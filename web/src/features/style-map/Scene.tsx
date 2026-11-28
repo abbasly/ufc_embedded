@@ -537,11 +537,11 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
         gap: 5,
         transition: "opacity 0.15s, border-color 0.15s",
         opacity: faded ? 0.45 : 1,
-        background: top ? `color-mix(in srgb, ${color} 18%, rgb(16,16,18) 82%)` : "rgba(16,16,18,0.85)",
-        border: `1px solid ${focused || top ? color : "rgba(255,255,255,0.18)"}`,
-        boxShadow: top ? `0 0 12px color-mix(in srgb, ${color} 45%, transparent)` : undefined,
-        borderRadius: 999,
-        padding: fighter.image ? "1px 7px 1px 1px" : "2px 7px",
+        background: "#18191c",
+        border: `1px solid ${focused ? color : top ? "#3d4047" : "#2f3137"}`,
+        borderLeft: `3px solid ${color}`,
+        borderRadius: 3,
+        padding: fighter.image ? "2px 7px 2px 3px" : "2px 7px",
         color: "#e9ecef",
         fontSize: focused || top ? 12 : 10.5,
         whiteSpace: "nowrap",
@@ -553,7 +553,7 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
         <img
           src={fighter.image.url}
           alt=""
-          style={{ width: photo, height: photo, borderRadius: "50%", objectFit: "cover", objectPosition: "top", transition: "width 0.15s, height 0.15s" }}
+          style={{ width: photo, height: photo, borderRadius: 2, objectFit: "cover", objectPosition: "top", transition: "width 0.15s, height 0.15s" }}
         />
       )}
       <span style={{ color: top ? color : "#868e96", fontWeight: 700, fontSize: "0.9em", fontVariantNumeric: "tabular-nums" }}>{rank}</span>
@@ -583,10 +583,11 @@ function ChampionLabel({ fighter, onClick, selected, compact, placed }: LabelPro
         alignItems: "center",
         gap: 4,
         transform: placed ? undefined : "translate(-50%, -130%)",
-        background: "rgba(20,20,20,0.75)",
-        border: `1px solid ${selected ? "white" : color}`,
-        borderRadius: 999,
-        padding: fighter.image ? "1px 6px 1px 1px" : "1px 6px",
+        background: "#18191c",
+        border: `1px solid ${selected ? "#3d4047" : "#2f3137"}`,
+        borderLeft: `3px solid ${selected ? "white" : color}`,
+        borderRadius: 3,
+        padding: fighter.image ? "2px 7px 2px 3px" : "2px 7px",
         color,
         fontSize: compact ? 10 : 11,
         fontWeight: selected ? 700 : undefined,
@@ -598,7 +599,7 @@ function ChampionLabel({ fighter, onClick, selected, compact, placed }: LabelPro
         <img
           src={fighter.image.url}
           alt=""
-          style={{ width: photo, height: photo, borderRadius: "50%", objectFit: "cover", objectPosition: "top" }}
+          style={{ width: photo, height: photo, borderRadius: 2, objectFit: "cover", objectPosition: "top" }}
         />
       )}
       {fighter.champion ? "🏆 " : ""}
@@ -671,7 +672,7 @@ function Floor({ dims }: { dims: Dims }) {
 const tooltipPhotoStyle = {
   width: 40,
   height: 40,
-  borderRadius: "50%",
+  borderRadius: 2,
   objectFit: "cover",
   objectPosition: "top",
 } as const;
@@ -681,10 +682,10 @@ const tooltipStyle = {
   alignItems: "center",
   gap: 8,
   transform: "translate(-50%, -120%)",
-  background: "rgba(20,20,20,0.9)",
-  border: "1px solid #444",
-  borderRadius: 6,
-  padding: "4px 8px",
+  background: "#18191c",
+  border: "1px solid #3d4047",
+  borderRadius: 3,
+  padding: "3px 9px 3px 3px",
   color: "#ddd",
   fontSize: 12,
   whiteSpace: "nowrap",
