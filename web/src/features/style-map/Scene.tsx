@@ -174,7 +174,7 @@ export function Scene(props: Props) {
           const visible = highlightChampions && !similarView && !math && f.id !== selectedId && isShown(f);
           return (
             <Html portal={labels} key={f.id} position={position(f)} zIndexRange={LABEL_Z} style={{ display: visible ? "block" : "none", pointerEvents: "auto" }}>
-              <ChampionLabel fighter={f} onClick={() => onSelect(f.id)} compact />
+              <ChampionLabel fighter={f} onClick={() => onSelect(f.id)} onHover={hover} compact />
             </Html>
           );
         })}
@@ -231,7 +231,7 @@ export function Scene(props: Props) {
           const f = byId.get(n.id);
           return (
             f && (
-              <div key={n.id} ref={(el) => setRef(overlay.current.items, n.id, el)} style={{ ...placedStyle, zIndex: n.id === focusId ? 2 : 1 }}>
+              <div key={n.id} ref={(el) => setRef(overlay.current.items, n.id, el)} data-focused={n.id === focusId || undefined} style={{ ...placedStyle, zIndex: n.id === focusId ? 2 : 1 }}>
                 <NeighbourLabel
                   fighter={f}
                   rank={i + 1}
@@ -280,6 +280,7 @@ const labelDelay = (i: number) => lineDelay(i) + 0.3;
 function LabelLayout({ overlay, center, anchors }: { overlay: React.RefObject<Overlay>; center: Vec3; anchors: { id: string; pos: Vec3 }[] }) {
   const { camera, size } = useThree();
   const shown = useRef(new Map<string, Box>()); // where each label is now (it glides to its spot)
+  const rest = useRef(new Map<string, { w: number; h: number }>()); // each label's size when not focused
   const v = useMemo(() => new Vector3(), []);
   useFrame((_, dt) => {
     const { selected, items, lines } = overlay.current;
@@ -296,7 +297,11 @@ function LabelLayout({ overlay, center, anchors }: { overlay: React.RefObject<Ov
     }
     const placed = anchors.flatMap((a) => {
       const el = items.get(a.id);
-      return el ? [{ id: a.id, el, p: project(a.pos), w: el.offsetWidth, h: el.offsetHeight }] : [];
+      if (!el) return [];
+      const focused = el.dataset.focused !== undefined;
+      const size = focused ? (rest.current.get(a.id) ?? { w: el.offsetWidth, h: el.offsetHeight }) : { w: el.offsetWidth, h: el.offsetHeight };
+      if (!focused) rest.current.set(a.id, size);
+      return [{ id: a.id, el, p: project(a.pos), ...size }];
     });
     const boxes = placeLabels(c, placed.map((l) => ({ ax: l.p.x, ay: l.p.y, w: l.w, h: l.h })), blocked, size.width, size.height);
     const glide = Math.min(1, dt * 10);
@@ -569,14 +574,17 @@ interface LabelProps {
   selected?: boolean;
   compact?: boolean; // small photo + last name, for always-on champion labels
   placed?: boolean; // positioned by LabelLayout rather than centred above its point
+  onHover?: (f: Fighter | null) => void; // hovering the label counts as hovering the fighter
 }
 
-function ChampionLabel({ fighter, onClick, selected, compact, placed }: LabelProps) {
+function ChampionLabel({ fighter, onClick, selected, compact, placed, onHover }: LabelProps) {
   const color = fighter.champion ? GOLD : "white";
   const photo = compact ? 16 : 22;
   return (
     <button
       onClick={onClick}
+      onPointerEnter={onHover && (() => onHover(fighter))}
+      onPointerLeave={onHover && (() => onHover(null))}
       title={fighter.name}
       style={{
         display: "flex",
