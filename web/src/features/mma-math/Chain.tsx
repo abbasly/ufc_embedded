@@ -1,10 +1,10 @@
-import { Anchor, Avatar, Badge, Group, HoverCard, Stack, Text, Tooltip } from "@mantine/core";
+import { Anchor, Avatar, Badge, Button, Group, HoverCard, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { Link } from "react-router-dom";
 
 import type { Fighter as StyleFighter, MmaFighter, StyleMapData } from "../../data/types";
 import { RecordText } from "../../components/RecordText";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
-import { FighterPageLink } from "../seo/FighterPageLink";
+import { FighterPageButton } from "../seo/FighterPageLink";
 import { GOLD, STYLE_COLORS, ordinal } from "../style-map/model";
 import { type Fight, isUpset } from "./graph";
 
@@ -81,6 +81,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
 
   // Shown instead of the trading card for fighters outside the predictor's data (legends).
   const details = (
+      <Paper p="sm" withBorder>
         <Stack gap={6}>
           <Text fw={600}>{fighter.name}</Text>
           <RecordText record={fighter.record} size="xs" />
@@ -112,10 +113,11 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
             </Text>
           )}
         </Stack>
+      </Paper>
   );
 
   return (
-    <HoverCard openDelay={120} withArrow shadow="md" width={280}>
+    <HoverCard openDelay={120} width={230} styles={{ dropdown: { background: "transparent", border: "none", boxShadow: "none", padding: 0 } }}>
       <HoverCard.Target>
         <Stack gap={2} align="center" w={70} style={{ opacity: faded ? 0.5 : 1, cursor: "default" }}>
           <Avatar
@@ -133,20 +135,20 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
           </Text>
         </Stack>
       </HoverCard.Target>
-      <HoverCard.Dropdown p={6}>
+      <HoverCard.Dropdown>
         <FighterTradingCard id={fighter.id} fallback={details} />
-        <Group justify="space-between" mt={6} px={4}>
+        <Group justify="center" gap={6} mt={8}>
           {style && (
-            <Anchor component={Link} to={`/fighter-lab?fighter=${fighter.id}`} size="xs">
-              Fighter Lab →
-            </Anchor>
+            <Button component={Link} to={`/fighter-lab?fighter=${fighter.id}`} size="compact-xs" variant="default">
+              Fighter Lab
+            </Button>
           )}
-          <FighterPageLink id={fighter.id} size="xs">
-            Fighter page →
-          </FighterPageLink>
-          <Anchor component={Link} to={`/predictor?a=${fighter.id}`} size="xs">
-            Predict a fight →
-          </Anchor>
+          <FighterPageButton id={fighter.id} size="compact-xs">
+            Fighter page
+          </FighterPageButton>
+          <Button component={Link} to={`/predictor?a=${fighter.id}`} size="compact-xs" variant="default">
+            Predict a fight
+          </Button>
         </Group>
       </HoverCard.Dropdown>
     </HoverCard>
