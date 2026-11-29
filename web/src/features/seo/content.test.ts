@@ -32,6 +32,10 @@ describe("search pages", () => {
         p.recent.forEach((r) => check(r.opponent.path));
         p.similar.forEach((s) => check(s.path));
         check(p.next?.fight ?? null);
+        check(p.similarPath);
+      } else if (p.kind === "similar") {
+        [...p.matches, ...p.division.rows].forEach((r) => check(r.path));
+        check(p.fighterPath);
       } else if (p.kind === "card") {
         p.fights.forEach((f) => [f.path, f.a.path, f.b.path].forEach(check));
       } else if (p.kind === "fight") {

@@ -200,3 +200,122 @@
   min-height: 42px;
   margin: 16px 0 4px;
 }
+
+/* "Fighters like X": ranked rows with a photo, where they fight and a similarity bar. Flat,
+   square, the row's style colour on the bar. */
+.seo-sim-style {
+  padding: 10px 14px;
+  border-left: 3px solid var(--style);
+  background: rgba(255, 255, 255, 0.03);
+}
+.seo-sims {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.seo-sim {
+  display: grid;
+  grid-template-columns: 22px 44px minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.seo-sim-place {
+  font-weight: 800;
+  text-align: right;
+  color: var(--mantine-color-dimmed, #909296);
+  font-variant-numeric: tabular-nums;
+}
+.seo-sim-photo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  background: rgba(255, 255, 255, 0.06);
+}
+.seo-sim-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.seo-sim-name {
+  font-weight: 700;
+  font-size: 16px;
+}
+.seo-sim-meta,
+.seo-sim-shared {
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-sim-shared {
+  font-style: italic;
+}
+.seo-sim-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.seo-sim-score b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.seo-sim-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.seo-sim-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--style);
+}
+@media (max-width: 30em) {
+  .seo-sim {
+    grid-template-columns: 18px 38px minmax(0, 1fr) 64px;
+    gap: 10px;
+  }
+  .seo-sim-photo {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* A fighter's "Explore": the site's tools about them, as flat tiles with a red edge. */
+.seo-explore {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.seo-explore a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid #e03131;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.seo-article .seo-explore a:hover {
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.05);
+}
+.seo-explore b {
+  color: var(--mantine-color-bright, inherit);
+}
+.seo-explore span {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--mantine-color-dimmed, #909296);
+}

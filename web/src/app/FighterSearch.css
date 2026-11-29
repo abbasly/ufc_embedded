@@ -1,0 +1,71 @@
+/* The fighter search (FighterSearch.tsx): a flat dark panel, square rows, the chosen one marked
+   in red on its left edge. */
+
+.fs-panel {
+  background: #18191c;
+  border: 1px solid #2f3137;
+}
+.fs-input input {
+  height: 52px;
+  font-size: 17px;
+}
+.fs-input {
+  border-bottom: 1px solid #2f3137;
+  padding-inline: 4px;
+}
+.fs-results {
+  padding: 4px 0;
+}
+.fs-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 14px;
+  box-shadow: inset 3px 0 0 transparent;
+}
+.fs-row[data-active] {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 3px 0 0 #e03131;
+}
+.fs-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-meta {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+.fs-keys {
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid #2f3137;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+.fs-keys kbd,
+.shortcut-keys kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 3px;
+  padding: 0 4px;
+  border: 1px solid #3d4047;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--mantine-color-text);
+}
+/* Phones have no keyboard to speak of. */
+@media (hover: none) {
+  .fs-keys,
+  .shortcut-keys {
+    display: none;
+  }
+}

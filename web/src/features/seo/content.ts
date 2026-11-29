@@ -5,7 +5,9 @@
 
 import { neighboursOf } from "../../data/styleMap";
 import type { MmaMathData, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
+import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
 import { headToHead, outcomes, winProb } from "../predictor/model";
+import { STYLE_COLORS } from "../style-map/model";
 
 export interface SeoData {
   predictor: PredictorData;
@@ -51,8 +53,32 @@ export interface FighterPage {
   recent: RecentRow[];
   style: { name: string; description: string; traits: string[] } | null;
   similar: (Link & { similarity: number })[];
+  similarPath: string | null; // the "fighters like X" page
+  explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
   next: { fight: string; opponent: string; card: string; date: string; chance: number | null } | null;
   id: string;
+}
+
+/** One fighter on a "fighters like X" page. */
+export interface SimilarRow extends Link {
+  similarity: number; // 0-100
+  image: string | null;
+  division: string;
+  record: string;
+  style: { name: string; color: string } | null;
+  shared: string[]; // stats both stand out in (top quarter), strongest first
+}
+
+export interface SimilarPage {
+  kind: "similar";
+  meta: Meta;
+  id: string;
+  name: string;
+  intro: string;
+  fighterPath: string;
+  style: { name: string; color: string; description: string; traits: string[] } | null;
+  matches: SimilarRow[]; // any division
+  division: { name: string; rows: SimilarRow[] }; // their own division
 }
 
 export interface CardPage {
@@ -89,7 +115,7 @@ export interface IndexPage {
   groups: { heading: string; links: { path: string; name: string; note?: string }[] }[];
 }
 
-export type SeoPageModel = FighterPage | CardPage | FightPage | IndexPage;
+export type SeoPageModel = FighterPage | SimilarPage | CardPage | FightPage | IndexPage;
 
 const SITE = "UFC Embedded";
 const NOT_ADVICE = "Predictions are for fun, not betting advice.";
@@ -119,6 +145,9 @@ const METHOD_WORDS: Record<string, string> = { "KO/TKO": "KO/TKO", SUB: "submiss
 const methodWord = (m: string) => METHOD_WORDS[m] ?? m;
 
 const fighterPath = (id: string) => `fighters/${id}`;
+export const similarPath = (id: string) => `fighters/${id}/similar`;
+const SIMILAR = 10; // fighters on a "fighters like X" page
+const SIMILAR_IN_DIVISION = 5;
 const cardName = (card: UpcomingCard) => card.name ?? `UFC card, ${longDate(card.date)}`;
 /** "UFC 334" out of "UFC 334: Gane vs. Hokit"; the whole name when there's no colon. */
 const shortCard = (name: string) => name.split(":")[0]!;
@@ -184,6 +213,13 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
   const namesakes = new Map<string, number>();
   for (const f of d.predictor.fighters) namesakes.set(f.name, (namesakes.get(f.name) ?? 0) + 1);
 
+  // For "Explore": MMA Math's chains of wins, the Elo order and each division's champion.
+  const wins = winsByFighter(d.mma.fights.map(toFight));
+  const byElo = [...d.predictor.fighters].sort((x, y) => y.elo - x.elo);
+  const eloPlace = new Map(byElo.map((f, i) => [f.id, i + 1]));
+  const championOf = new Map(d.predictor.fighters.filter((f) => f.champion).map((f) => [f.weight_class, f]));
+  const contenderOf = new Map(d.predictor.fighters.filter((f) => f.rank === 1).map((f) => [f.weight_class, f]));
+
   // The next scheduled fight of each fighter.
   const nextFight = new Map<string, { card: UpcomingCard; fight: UpcomingFight; opponent: string; me: "a" | "b" }>();
   for (const card of cards) {
@@ -231,6 +267,39 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     }
     const record = recordText(f.record);
     const rank = rankText(f);
+    const last = lastName(f.name);
+    const explore: FighterPage["explore"] = [];
+    if (style && cluster) {
+      explore.push({ href: `fighter-lab?fighter=${f.id}`, title: "Fighter Lab", text: `${last} on the 3D style map, with the 5 fighters closest in style` });
+      const other = d.styles.clusters.find((c) => c.id !== cluster.id && c.name !== "Low-volume all-rounders") ?? d.styles.clusters.find((c) => c.id !== cluster.id);
+      if (other)
+        explore.push({
+          href: `fighter-lab?math=${encodeURIComponent(`${f.id},-s:${cluster.id},+s:${other.id}`)}`,
+          title: "Fighter math",
+          text: `${last} − ${cluster.name} + ${other.name} = ?`,
+        });
+      explore.push({ href: `${similarPath(f.id)}/`, title: `Fighters like ${last}`, text: "The 10 most similar fighters, in any division and in theirs" });
+    }
+    // MMA Math: a chain of wins from them to their champion (or, for a champion, to the #1).
+    const target = f.champion ? contenderOf.get(f.weight_class) : championOf.get(f.weight_class);
+    const from = mmaIndex.get(f.id);
+    const to = target ? mmaIndex.get(target.id) : undefined;
+    const chain = from !== undefined && to !== undefined ? shortestChain(wins, from, to) : null;
+    if (target && chain)
+      explore.push({
+        href: `mma-math?winner=${f.id}&loser=${target.id}`,
+        title: "MMA Math",
+        text: `How ${last} "beats" ${lastName(target.name)} in ${chain.length} ${chain.length === 1 ? "step" : "steps"}`,
+      });
+    const opponent = nextFight.get(f.id);
+    const rival = opponent ? (opponent.me === "a" ? opponent.fight.b : opponent.fight.a) : (target?.id ?? null);
+    const rivalF = rival ? byId.get(rival) : undefined;
+    explore.push({
+      href: rivalF ? `predictor?a=${f.id}&b=${rivalF.id}` : `predictor?a=${f.id}`,
+      title: "Predictor",
+      text: rivalF ? `${last} vs ${lastName(rivalF.name)}: who wins, and how` : `${last} against anyone: who wins, and how`,
+    });
+    explore.push({ href: "ladder", title: "Elo ladder", text: `#${eloPlace.get(f.id)} of ${byElo.length} by Elo (${f.elo}), all divisions` });
     const intro = [
       `${f.name} is a ${f.weight_class} UFC fighter with a professional record of ${record}${rank ? `, currently ${f.champion ? "the" : "ranked"} ${rank}` : ""}.`,
       `Rated ${f.elo} on our Elo ladder, replayed from every UFC fight since 1994.`,
@@ -264,6 +333,8 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
         const other = styleById.get(n.id);
         return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity) }] : [];
       }),
+      similarPath: style && cluster ? similarPath(f.id) : null,
+      explore,
       next,
       meta: {
         path,
@@ -286,6 +357,78 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
         ],
       },
     });
+
+    // "Fighters like X": who fights most like them, in any division and in their own.
+    if (style && cluster) {
+      const row = (n: { id: string; similarity: number }): SimilarRow[] => {
+        const other = styleById.get(n.id);
+        if (!other) return [];
+        const otherCluster = d.styles.clusters.find((c) => c.id === other.cluster);
+        const shared = d.styles.features
+          .map((feature) => ({ label: feature.label, p: Math.min(style.percentiles[feature.key] ?? 0, other.percentiles[feature.key] ?? 0) }))
+          .filter((t) => t.p >= 0.75)
+          .sort((x, y) => y.p - x.p)
+          .slice(0, 2)
+          .map((t) => t.label.toLowerCase());
+        return [
+          {
+            path: byId.has(n.id) ? fighterPath(n.id) : null,
+            name: other.name,
+            similarity: Math.round(n.similarity),
+            image: other.image?.url ?? null,
+            division: other.weight_class,
+            record: recordText(other.record),
+            style: otherCluster ? { name: otherCluster.name, color: STYLE_COLORS[otherCluster.name] ?? "#999" } : null,
+            shared,
+          },
+        ];
+      };
+      // Any division, but men with men and women with women.
+      const women = (id: string) => styleById.get(id)?.weight_class.startsWith("Women") ?? false;
+      const matches = neighboursOf(d.styles, style, "all", 60)
+        .filter((n) => women(n.id) === women(f.id))
+        .slice(0, SIMILAR)
+        .flatMap(row);
+      const inDivision = neighboursOf(d.styles, style, "division", SIMILAR_IN_DIVISION).flatMap(row);
+      const top = matches[0];
+      const sPath = similarPath(f.id);
+      const sIntro = [
+        `The ${matches.length} UFC fighters whose fighting style is closest to ${f.name}'s, measured on 14 fight statistics (striking, grappling and defence) by a machine-learned style fingerprint.`,
+        top ? `The closest is ${top.name} (${top.similarity}/100).` : "",
+        `A score of 100 would be an identical style.`,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      add({
+        kind: "similar",
+        id: f.id,
+        name: f.name,
+        intro: sIntro,
+        fighterPath: path,
+        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: cluster.description, traits },
+        matches,
+        division: { name: f.weight_class, rows: inDivision },
+        meta: {
+          path: sPath,
+          title: `Fighters like ${label}: the most similar UFC fighters by style | ${SITE}`,
+          description: `Who fights like ${f.name}? The ${matches.length} most similar UFC fighters by fighting style${top ? `, led by ${top.name}` : ""}, and the closest in the ${f.weight_class} division.`,
+          jsonLd: [
+            {
+              "@context": "https://schema.org",
+              "@type": "ItemList",
+              name: `Fighters like ${f.name}`,
+              url: `${siteUrl}${sPath}/`,
+              itemListElement: matches.map((m, i) => ({ "@type": "ListItem", position: i + 1, name: m.name, ...(m.path ? { url: `${siteUrl}${m.path}/` } : {}) })),
+            },
+            breadcrumbs(siteUrl, [
+              { name: "Fighters", path: "fighters" },
+              { name: f.name, path },
+              { name: "Similar fighters", path: sPath },
+            ]),
+          ],
+        },
+      });
+    }
   }
 
   for (const card of cards) {

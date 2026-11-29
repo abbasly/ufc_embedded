@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from "rea
 
 import { accountsEnabled } from "../backend";
 import { ArenaBackdrop } from "../components/ArenaBackdrop";
+import { FighterSearch } from "./FighterSearch";
 import { PageLoader } from "../components/LogoLoader";
 import { AboutPage } from "../pages/AboutPage";
 import { ImpressumPage } from "../pages/ImpressumPage";
@@ -114,6 +115,7 @@ export function App() {
             <Group visibleFrom="sm" gap={0}>
               <NavTabs items={nav} active={pathname.startsWith("/fighters/") ? "/fighters" : pathname} placement="top" />
             </Group>
+            <FighterSearch />
             {/* Sign in / account menu: only when accounts are on (src/backend). */}
             {UserMenu && (
               <Group gap={0}>

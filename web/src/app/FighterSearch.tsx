@@ -1,0 +1,142 @@
+// Find any fighter from anywhere: the magnifier in the header, or "/" and Ctrl/⌘ K. Type a name,
+// pick with the arrow keys and Enter (or a click), land on their page. On a page with its own
+// fighter box (Fighter Lab's "Find a fighter", marked data-find-fighter), "/" goes to that one.
+
+import "./FighterSearch.css";
+
+import { ActionIcon, Avatar, Modal, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { useHotkeys } from "@mantine/hooks";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { usePredictor } from "../data/client";
+import { nameMatches } from "../features/seo/content";
+
+const SHOWN = 8;
+
+const searchIcon = (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4.5 4.5" />
+  </svg>
+);
+
+export function FighterSearch() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const navigate = useNavigate();
+  // The fighters come with the predictor's data: asked for once the search is first opened.
+  const [wanted, setWanted] = useState(false);
+  const { data } = usePredictor(wanted);
+
+  const show = () => {
+    setWanted(true);
+    setQuery("");
+    setActive(0);
+    setOpen(true);
+  };
+  useHotkeys([
+    [
+      "/",
+      () => {
+        const own = document.querySelector<HTMLInputElement>("[data-find-fighter] input, input[data-find-fighter]");
+        if (own) own.focus();
+        else show();
+      },
+    ],
+    ["mod+K", show],
+  ]);
+
+  const results = useMemo(() => {
+    if (!data || !query.trim()) return [];
+    return data.fighters
+      .filter((f) => nameMatches(f.name, query))
+      .sort((a, b) => (a.rank === null ? 99 : a.rank) - (b.rank === null ? 99 : b.rank) || b.elo - a.elo)
+      .slice(0, SHOWN);
+  }, [data, query]);
+
+  const go = (id: string) => {
+    setOpen(false);
+    navigate(`/fighters/${id}/`);
+  };
+
+  return (
+    <>
+      <Tooltip label="Find a fighter  ( / )" withArrow openDelay={400}>
+        <ActionIcon variant="subtle" color="gray" size="lg" onClick={show} aria-label="Find a fighter">
+          {searchIcon}
+        </ActionIcon>
+      </Tooltip>
+      <Modal
+        opened={open}
+        onClose={() => setOpen(false)}
+        withCloseButton={false}
+        padding={0}
+        size={440}
+        yOffset="12vh"
+        radius={3}
+        overlayProps={{ backgroundOpacity: 0.6, blur: 2 }}
+        classNames={{ content: "fs-panel" }}
+      >
+        <TextInput
+          data-autofocus
+          size="md"
+          variant="unstyled"
+          className="fs-input"
+          placeholder={data || !wanted ? "Find a fighter" : "Loading fighters…"}
+          aria-label="Find a fighter"
+          leftSection={searchIcon}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.currentTarget.value);
+            setActive(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setActive((i) => Math.min(i + 1, results.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setActive((i) => Math.max(i - 1, 0));
+            } else if (e.key === "Enter" && results[active]) {
+              go(results[active].id);
+            }
+          }}
+        />
+        {results.length > 0 && (
+          <div className="fs-results" role="listbox">
+            {results.map((f, i) => (
+              <UnstyledButton key={f.id} className="fs-row" data-active={i === active || undefined} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => go(f.id)}>
+                <Avatar src={f.image?.url} size={32} radius={3}>
+                  {f.name[0]}
+                </Avatar>
+                <span className="fs-name">{f.name}</span>
+                <span className="fs-meta">
+                  {f.champion ? `${f.weight_class} champion` : f.rank ? `#${f.rank} ${f.weight_class}` : f.weight_class}
+                </span>
+              </UnstyledButton>
+            ))}
+          </div>
+        )}
+        {query.trim() && data && results.length === 0 && (
+          <Text size="sm" c="dimmed" px="md" py="sm">
+            No fighter by that name. Only fighters active in the last 5 years have a page.
+          </Text>
+        )}
+        <div className="fs-keys">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> choose
+          </span>
+          <span>
+            <kbd>Enter</kbd> open
+          </span>
+          <span>
+            <kbd>Esc</kbd> close
+          </span>
+        </div>
+      </Modal>
+    </>
+  );
+}

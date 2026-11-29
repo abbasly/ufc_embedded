@@ -1,8 +1,8 @@
 import { Alert, Box, Button, Center, CloseButton, Grid, Group, MultiSelect, Paper, SegmentedControl, Select, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
+import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import "./StyleMap.css";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useSearchParams } from "react-router-dom";
 
@@ -99,6 +99,22 @@ export default function StyleMapPage() {
     return { terms, result, matches, view };
   }, [data, mathTerms, dims, sameDivision, replays]);
 
+  // Keys: Esc closes the sum or the fighter, M opens/closes fighter math, 2 and 3 switch the
+  // view; "/" jumps to "Find a fighter" (app/FighterSearch.tsx). Not while typing in a box.
+  const openMathRef = useRef<() => void>(() => undefined);
+  useHotkeys([
+    [
+      "Escape",
+      () => {
+        if (mathTerms) changeTerms(null);
+        else if (selectedId) select(null);
+      },
+    ],
+    ["m", () => (mathTerms ? changeTerms(null) : openMathRef.current())],
+    ["2", () => setDims(2)],
+    ["3", () => setDims(3)],
+  ]);
+
   const selected = data?.fighters.find((f) => f.id === selectedId) ?? null;
   // Worked out from the embedding (data/styleMap.ts); kept stable so the camera doesn't refly.
   // Above the early returns: hooks must run on every render, also while the data is loading.
@@ -122,6 +138,7 @@ export default function StyleMapPage() {
     }
     changeTerms(PRESETS.map((p) => presetTerms(data, p)).find((t) => t) ?? [{ sign: 1, ref: "" }, { sign: 1, ref: "" }]);
   };
+  openMathRef.current = openMath;
   const shownLayout: LayoutId = mathOpen ? "axes" : layout; // the arrows only add up on Style axes
 
   const showSimilar = similarView && selected !== null;
@@ -153,7 +170,12 @@ export default function StyleMapPage() {
             data={data.fighters.map((f) => ({ value: f.id, label: f.name })).sort((a, b) => a.label.localeCompare(b.label))}
             value={selectedId}
             onChange={select}
+            data-find-fighter
           />
+          <Text size="xs" c="dimmed" className="shortcut-keys" mt={-8}>
+            <kbd>/</kbd> find · <kbd>M</kbd> fighter math · <kbd>2</kbd>
+            <kbd>3</kbd> view · <kbd>Esc</kbd> close
+          </Text>
           <div>
             <Text size="sm" fw={500} mb={4}>Show</Text>
             <SegmentedControl

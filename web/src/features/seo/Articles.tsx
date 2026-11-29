@@ -3,9 +3,9 @@
 // (scripts/route-previews.mjs) and shown inside the app (SeoPage.tsx). Links are ordinary links:
 // every one of these pages exists as its own file.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
-import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel } from "./content";
+import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage, SimilarRow } from "./content";
 
 const base = import.meta.env.BASE_URL;
 const href = (path: string) => `${base}${path}/`;
@@ -97,10 +97,91 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
               </li>
             ))}
           </ul>
+          {page.similarPath && (
+            <p>
+              <a href={href(page.similarPath)}>All fighters like {page.name} →</a>
+            </p>
+          )}
+        </section>
+      )}
+      <section>
+        <h2>Explore {page.name}</h2>
+        <ul className="seo-explore">
+          {page.explore.map((e) => (
+            <li key={e.title}>
+              <a href={`${base}${e.href}`}>
+                <b>{e.title} →</b>
+                <span>{e.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/** One fighter on a "fighters like X" page: place, photo, name, where they fight, the score. */
+function SimilarItem({ row, place }: { row: SimilarRow; place: number }) {
+  return (
+    <li className="seo-sim" style={{ "--style": row.style?.color ?? "#868e96" } as CSSProperties}>
+      <span className="seo-sim-place">{place}</span>
+      {row.image ? <img className="seo-sim-photo" src={row.image} alt="" width={44} height={44} loading="lazy" /> : <span className="seo-sim-photo" />}
+      <span className="seo-sim-who">
+        <span className="seo-sim-name">
+          <Name link={row} />
+        </span>
+        <span className="seo-sim-meta">
+          {row.division} · {row.record}
+          {row.style && <> · {row.style.name}</>}
+        </span>
+        {row.shared.length > 0 && <span className="seo-sim-shared">Both stand out in {row.shared.join(" and ")}</span>}
+      </span>
+      <span className="seo-sim-score" aria-label={`Style similarity ${row.similarity} out of 100`}>
+        <b>{row.similarity}</b>
+        <span className="seo-sim-bar" aria-hidden>
+          <span style={{ width: `${row.similarity}%` }} />
+        </span>
+      </span>
+    </li>
+  );
+}
+
+function Similar({ page }: { page: SimilarPage }) {
+  return (
+    <>
+      <Crumbs trail={[{ name: "Fighters", path: "fighters" }, { name: page.name, path: page.fighterPath }, { name: "Similar fighters", path: null }]} />
+      <header>
+        <h1>Fighters like {page.name}</h1>
+        <p>{page.intro}</p>
+      </header>
+      {page.style && (
+        <p className="seo-sim-style" style={{ "--style": page.style.color } as CSSProperties}>
+          <b>{page.name}</b> is one of the <b>{page.style.name.toLowerCase()}</b>: {page.style.description.replace(/\.$/, "").toLowerCase()}.
+          {page.style.traits.length > 0 && <> Stands out for {page.style.traits.join(", ").toLowerCase()}.</>}
+        </p>
+      )}
+      <section>
+        <h2>Most similar, any division</h2>
+        <ol className="seo-sims">
+          {page.matches.map((row, i) => (
+            <SimilarItem key={row.name} row={row} place={i + 1} />
+          ))}
+        </ol>
+      </section>
+      {page.division.rows.length > 0 && (
+        <section>
+          <h2>Most similar at {page.division.name}</h2>
+          <ol className="seo-sims">
+            {page.division.rows.map((row, i) => (
+              <SimilarItem key={row.name} row={row} place={i + 1} />
+            ))}
+          </ol>
         </section>
       )}
       <p className="seo-links">
-        <a href={`${base}fighter-lab?fighter=${page.id}`}>See in Fighter Lab</a>
+        <a href={href(page.fighterPath)}>{page.name}'s record and next fight</a>
+        <a href={`${base}fighter-lab?fighter=${page.id}`}>See them together in Fighter Lab</a>
         <a href={`${base}predictor?a=${page.id}`}>Predict a fight</a>
       </p>
     </>
@@ -258,6 +339,7 @@ export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: 
   return (
     <article className="seo-article">
       {page.kind === "fighter" && <Fighter page={page} card={card} />}
+      {page.kind === "similar" && <Similar page={page} />}
       {page.kind === "card" && <Card page={page} />}
       {page.kind === "fight" && <Fight page={page} />}
       {page.kind === "index" && <Index page={page} search={search} />}

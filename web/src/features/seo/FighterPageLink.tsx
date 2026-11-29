@@ -5,7 +5,7 @@ import { Anchor, type AnchorProps, Button, type ButtonProps } from "@mantine/cor
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { usePredictor } from "../../data/client";
+import { usePredictor, useStyleMap } from "../../data/client";
 
 function useFighterPage(id: string): string | null {
   const { data } = usePredictor();
@@ -16,6 +16,17 @@ export function FighterPageButton({ id, children, ...props }: ButtonProps & { id
   const to = useFighterPage(id);
   return to ? (
     <Button component={Link} to={to} variant="default" {...props}>
+      {children}
+    </Button>
+  ) : null;
+}
+
+/** To the "fighters like X" page: for fighters with a page and a fighting style. */
+export function SimilarFightersButton({ id, children, ...props }: ButtonProps & { id: string; children: ReactNode }) {
+  const page = useFighterPage(id);
+  const { data } = useStyleMap();
+  return page && data?.fighters.some((f) => f.id === id) ? (
+    <Button component={Link} to={`${page}similar/`} variant="default" {...props}>
       {children}
     </Button>
   ) : null;
