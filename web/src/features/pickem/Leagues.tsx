@@ -87,6 +87,13 @@ export function Leagues({ selected, setSelected }: Props) {
   const champions = useLeagueChampions(league?.id ?? null);
   const crowned = new Set(reigning(champions.data ?? []).map((c) => c.displayName));
   const rows = league ? standings : showFriends ? friendsBoard : everyone;
+  // The model plays on every board: a league's or your friends' totals get its row too (from the
+  // overall board, which already has it), in its place by points.
+  const modelRow = everyone.data?.find((r) => r.displayName === MODEL_PLAYER);
+  const boardRows =
+    (league || showFriends) && rows.data && modelRow && !rows.data.some((r) => r.displayName === MODEL_PLAYER)
+      ? [...rows.data, modelRow].sort((a, b) => b.points - a.points || b.correct - a.correct || a.displayName.localeCompare(b.displayName))
+      : rows.data;
   const cardDate = lastCard ? new Date(`${lastCard.startsOn}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
   const boards = [
     { value: EVERYONE, label: "Everyone" },
@@ -125,9 +132,9 @@ export function Leagues({ selected, setSelected }: Props) {
         {raceScores.data && (!league || standings.data) && (!showFriends || friendsBoard.data) && (
           <RaceChart
             scores={raceScores.data}
-            players={league ? standings.data!.map((r) => r.displayName) : showFriends ? friendsBoard.data!.map((r) => r.displayName) : undefined}
+            players={league || showFriends ? [...(boardRows ?? []).map((r) => r.displayName), MODEL_PLAYER] : undefined}
             me={profile?.displayName}
-            withModel={!league && !showFriends}
+            withModel
           />
         )}
         {league && card.data && (
@@ -166,7 +173,7 @@ export function Leagues({ selected, setSelected }: Props) {
                 Total points, all cards
               </Text>
             )}
-            <Standings rows={rows.data} loading={rows.isPending && rows.fetchStatus !== "idle"} me={profile?.displayName} inLeague={!!league} crowned={league ? crowned : undefined} />
+            <Standings rows={boardRows} loading={rows.isPending && rows.fetchStatus !== "idle"} me={profile?.displayName} inLeague={!!league} crowned={league ? crowned : undefined} />
           </>
         )}
 
