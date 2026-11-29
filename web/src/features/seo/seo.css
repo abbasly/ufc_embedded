@@ -179,7 +179,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .seo-card {
-    grid-row: 1;
     width: min(300px, 100%);
     margin: 12px auto 4px;
   }
@@ -595,5 +594,118 @@
   .seo-history th,
   .seo-history td {
     padding: 6px 4px;
+  }
+}
+
+/* ---- A fighter page's top, compact: smaller name and intro, tight stat tiles, a narrower card ---- */
+.seo-profile {
+  gap: 20px;
+}
+.seo-profile h1 {
+  margin: 4px 0 6px;
+  font-size: clamp(24px, 4vw, 30px);
+}
+.seo-profile .seo-tags {
+  margin-bottom: 6px;
+}
+.seo-profile .seo-tag {
+  font-size: 12px;
+}
+.seo-profile .seo-intro {
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.seo-profile .seo-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.seo-profile .seo-facts div {
+  flex: 1 1 auto;
+  padding: 5px 8px;
+  border-radius: 3px;
+}
+.seo-profile .seo-facts dt {
+  font-size: 11px;
+}
+.seo-profile .seo-facts dd {
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* The stats beside the card: two columns (profile and striking, shot selection and grappling). */
+.seo-profile .seo-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  margin-top: 12px;
+}
+.seo-profile .seo-style-line {
+  margin-bottom: 6px;
+}
+@media (max-width: 30em) {
+  .seo-profile .seo-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The card back at full size, and under it a jump to the fight history with the form guide. */
+.seo-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.seo-form-mini {
+  display: inline-flex;
+  margin: 0;
+  gap: 3px;
+}
+.seo-form-mini span {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+#fight-history {
+  scroll-margin-top: 72px; /* clear of the fixed header */
+}
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+@media (max-width: 720px) {
+  .seo-card-col {
+    grid-row: 1;
+  }
+}
+
+/* Fighter pages use the width: the stats sit four across beside the card. */
+.seo-article.seo-fighter,
+.seo-article.seo-similar {
+  max-width: 1240px;
+  padding-inline: clamp(16px, 3vw, 32px);
+}
+.seo-fighter .seo-profile {
+  gap: 36px;
+}
+.seo-fighter .seo-profile .seo-stats {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 24px;
+}
+.seo-fighter .seo-intro,
+.seo-fighter .seo-style-line {
+  max-width: 760px;
+}
+@media (max-width: 30em) {
+  .seo-fighter .seo-profile .seo-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

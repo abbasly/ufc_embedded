@@ -360,10 +360,9 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
       facts: [
         { label: "Record", value: record },
         { label: "Division", value: f.weight_class },
-        ...(rank ? [{ label: "Rank", value: rank }] : []),
         { label: "Elo rating", value: String(f.elo) },
         { label: "Peak Elo", value: String(f.elo_peak) },
-        { label: "Last fight", value: longDate(f.last_fight) },
+        { label: "Last fight", value: new Date(`${f.last_fight}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) },
       ],
       stats: { record, elo: f.elo, rank, division: f.weight_class },
       recent,
@@ -377,7 +376,8 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
           }
         : null,
       history,
-      similar: (style ? neighboursOf(d.styles, style, "all") : []).flatMap((n) => {
+      // Men with men and women with women, as on the "fighters like X" page.
+      similar: (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === f.weight_class.startsWith("Women")).slice(0, 5) : []).flatMap((n) => {
         const other = styleById.get(n.id);
         return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
       }),

@@ -43,37 +43,33 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           <header className="seo-head">
             <div>
               <h1>{page.name}</h1>
-              {page.style && (
+              {page.stats.rank && (
                 <p className="seo-tags">
-                  <span className="seo-tag" style={{ "--style": page.style.color } as CSSProperties}>
-                    {page.style.name}
-                  </span>
-                  {page.stats.rank && <span className="seo-tag">{page.stats.rank}</span>}
+                  <span className="seo-tag">{page.stats.rank}</span>
+                </p>
+              )}
+              {page.style && (
+                <p className="seo-style-line" style={{ "--style": page.style.color } as CSSProperties}>
+                  <b>{page.style.name}</b> · {page.style.description}
                 </p>
               )}
               <p className="seo-intro">{page.intro}</p>
             </div>
           </header>
-          <dl className="seo-facts">
-            {page.facts.map((f) => (
-              <div key={f.label}>
-                <dt>{f.label}</dt>
-                <dd>{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
-        <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
-      </div>
-      {page.style && (
-        <section className="seo-style" style={{ "--style": page.style.color } as CSSProperties}>
-          <h2>Fighting style and career stats</h2>
-          <p className="seo-style-line">
-            <b>{page.style.name}</b> · {page.style.description}
-          </p>
-          <div className="seo-stats">
-            {page.style.groups.map((g) => (
+          {/* The profile and the career stats, together beside the card (like UFC Stats). */}
+          <div className="seo-stats" style={{ "--style": page.style?.color ?? "#868e96" } as CSSProperties}>
+            <div>
+              <h3>Profile</h3>
+              <ul>
+                {page.facts.map((f) => (
+                  <li key={f.label}>
+                    <span className="seo-stat-label">{f.label}</span>
+                    <b>{f.value}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {page.style?.groups.map((g) => (
               <div key={g.name}>
                 <h3>{g.name}</h3>
                 <ul>
@@ -90,9 +86,25 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
               </div>
             ))}
           </div>
-          <p className="seo-note">Per UFC fight time. Bars: where {page.name.split(" ").at(-1)} ranks among active fighters; bold = top 20%.</p>
-        </section>
-      )}
+          {page.style && <p className="seo-note">Per UFC fight time. Bars: where {page.name.split(" ").at(-1)} ranks among active fighters; bold = top 20%.</p>}
+        </div>
+        {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
+        <div className="seo-card-col">
+          <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
+          {page.history.length > 0 && (
+            <a className="seo-jump" href="#fight-history">
+              <span className="seo-form seo-form-mini" aria-hidden>
+                {[...page.recent].reverse().map((r) => (
+                  <span key={`${r.date}${r.opponent.name}`} data-result={r.result}>
+                    {r.result}
+                  </span>
+                ))}
+              </span>
+              All {page.history.length} UFC fights ↓
+            </a>
+          )}
+        </div>
+      </div>
       {page.next && (
         <section>
           <h2>Next fight</h2>
@@ -106,7 +118,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
         </section>
       )}
       {page.history.length > 0 && (
-        <section>
+        <section id="fight-history">
           <h2>UFC fight history</h2>
           {/* The form guide: the last five, oldest on the left. */}
           <p className="seo-form" aria-label="Last five fights, oldest to latest">
@@ -409,7 +421,7 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
 /** Inside the app: ``card`` is the fighter's trading card, ``search`` the box on the fighters list. */
 export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: ReactNode; search?: ReactNode }) {
   return (
-    <article className="seo-article">
+    <article className={`seo-article seo-${page.kind}`}>
       {page.kind === "fighter" && <Fighter page={page} card={card} />}
       {page.kind === "similar" && <Similar page={page} />}
       {page.kind === "card" && <Card page={page} />}
