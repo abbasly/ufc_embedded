@@ -124,7 +124,7 @@ export interface IndexPage {
   meta: Meta;
   heading: string;
   intro: string;
-  groups: { heading: string; links: { path: string; name: string; note?: string }[] }[];
+  groups: { heading: string; links: { path: string; name: string; note?: string; image?: string | null }[] }[];
 }
 
 export type SeoPageModel = FighterPage | SimilarPage | CardPage | FightPage | IndexPage;
@@ -612,7 +612,7 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
       .sort(([, x], [, y]) => y.length - x.length)
       .map(([heading, fighters]) => ({
         heading,
-        links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record) })),
+        links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record), image: f.image?.url ?? null })),
       })),
     meta: {
       path: "fighters",

@@ -688,24 +688,104 @@ html {
 }
 
 /* Fighter pages use the width: the stats sit four across beside the card. */
-.seo-article.seo-fighter,
-.seo-article.seo-similar {
+.seo-article.seo-page-fighter,
+.seo-article.seo-page-similar {
   max-width: 1240px;
   padding-inline: clamp(16px, 3vw, 32px);
 }
-.seo-fighter .seo-profile {
+.seo-page-fighter .seo-profile {
   gap: 36px;
 }
-.seo-fighter .seo-profile .seo-stats {
+.seo-page-fighter .seo-profile .seo-stats {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px 24px;
 }
-.seo-fighter .seo-intro,
-.seo-fighter .seo-style-line {
+.seo-page-fighter .seo-intro,
+.seo-page-fighter .seo-style-line {
   max-width: 760px;
 }
 @media (max-width: 30em) {
-  .seo-fighter .seo-profile .seo-stats {
+  .seo-page-fighter .seo-profile .seo-stats {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---- The fighters list: a centred search, the best matches with photos, the full list below ---- */
+.seo-article[data-index="fighters"] {
+  max-width: 1240px;
+  padding-inline: clamp(16px, 3vw, 32px);
+}
+.seo-finder {
+  max-width: 640px;
+  margin: 28px auto 36px;
+  text-align: center;
+}
+.seo-finder h1 {
+  margin-bottom: 6px;
+}
+.seo-finder > p {
+  color: var(--mantine-color-dimmed, #909296);
+  font-size: 15px;
+}
+.seo-search {
+  min-height: 56px;
+  margin: 18px 0 0;
+  text-align: left;
+}
+.seo-search input {
+  height: 56px;
+  font-size: 18px;
+  border-radius: 3px;
+  background: #18191c;
+  border: 1px solid #3d4047;
+}
+.seo-search input:focus {
+  border-color: #e03131;
+}
+.seo-quick {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.seo-quick a {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  color: var(--mantine-color-bright, inherit);
+}
+.seo-article .seo-quick a:hover,
+.seo-article .seo-quick a[data-first] {
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 3px 0 0 #e03131;
+}
+.seo-quick .seo-photo {
+  grid-row: span 2;
+}
+.seo-quick b {
+  font-size: 14px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-quick span {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.seo-list-heading {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }

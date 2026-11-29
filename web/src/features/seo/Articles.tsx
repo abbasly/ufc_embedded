@@ -395,12 +395,22 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
   return (
     <>
       <Crumbs trail={[{ name: page.heading, path: null }]} />
-      <header>
-        <h1>{page.heading}</h1>
-        <p>{page.intro}</p>
-      </header>
-      {/* Empty in the static page: the space is kept, so the list doesn't jump when the box arrives. */}
-      {page.meta.path === "fighters" && <div className="seo-search">{search}</div>}
+      {page.meta.path === "fighters" ? (
+        <>
+          <header className="seo-finder">
+            <h1>{page.heading}</h1>
+            <p>{page.intro}</p>
+            {/* Empty in the static page: the space is kept, so the list doesn't jump when the box arrives. */}
+            <div className="seo-search">{search}</div>
+          </header>
+          <h2 className="seo-list-heading">All fighters, by division</h2>
+        </>
+      ) : (
+        <header>
+          <h1>{page.heading}</h1>
+          <p>{page.intro}</p>
+        </header>
+      )}
       {page.groups.map((g) => (
         <section key={g.heading}>
           <h2>{g.heading}</h2>
@@ -421,7 +431,7 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
 /** Inside the app: ``card`` is the fighter's trading card, ``search`` the box on the fighters list. */
 export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: ReactNode; search?: ReactNode }) {
   return (
-    <article className={`seo-article seo-${page.kind}`}>
+    <article className={`seo-article seo-page-${page.kind}`} data-index={page.kind === "index" ? page.meta.path : undefined}>
       {page.kind === "fighter" && <Fighter page={page} card={card} />}
       {page.kind === "similar" && <Similar page={page} />}
       {page.kind === "card" && <Card page={page} />}
