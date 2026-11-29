@@ -290,10 +290,10 @@
 /* A fighter's "Explore": the site's tools about them, as flat tiles with a red edge. */
 .seo-explore {
   list-style: none;
-  margin: 0;
+  margin: 4px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 8px;
 }
 .seo-explore a {
@@ -301,7 +301,7 @@
   flex-direction: column;
   gap: 2px;
   height: 100%;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-left: 3px solid #e03131;
   border-radius: 3px;
@@ -315,7 +315,141 @@
   color: var(--mantine-color-bright, inherit);
 }
 .seo-explore span {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--mantine-color-dimmed, #909296);
+}
+
+/* ---- A fighter's page: tags, form guide, results with photos, style bars, similar tiles ---- */
+.seo-intro {
+  color: var(--mantine-color-dimmed, #909296);
+  font-size: 15px;
+}
+.seo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.seo-tag {
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid var(--style, rgba(255, 255, 255, 0.4));
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mantine-color-bright, inherit);
+}
+.seo-photo {
+  display: block;
+  flex: none;
+  border-radius: 3px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  background: rgba(255, 255, 255, 0.06);
+}
+.seo-form {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 10px;
+}
+.seo-form span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: #c92a2a;
+}
+.seo-form span[data-result="W"] {
+  background: #2b8a3e;
+}
+.seo-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.seo-results li {
+  display: grid;
+  grid-template-columns: 40px 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.seo-results-how {
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+  white-space: nowrap;
+}
+.seo-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 520px;
+}
+.seo-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+.seo-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.seo-similar {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.seo-similar li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+.seo-similar .seo-photo {
+  grid-row: span 2;
+}
+.seo-similar a,
+.seo-similar li > :nth-child(2) {
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.25;
+  align-self: end;
+}
+.seo-similar b {
+  align-self: start;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-similar b::after {
+  content: " / 100";
+  font-weight: 400;
+}
+@media (max-width: 30em) {
+  .seo-results li {
+    grid-template-columns: 36px 28px minmax(0, 1fr);
+  }
+  .seo-results-how {
+    grid-column: 3;
+    margin-top: -8px;
+  }
+  .seo-bars li {
+    grid-template-columns: minmax(0, 1fr) 90px 28px;
+  }
 }

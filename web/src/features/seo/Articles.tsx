@@ -29,6 +29,11 @@ function Crumbs({ trail }: { trail: { name: string; path: string | null }[] }) {
   );
 }
 
+/** A small square photo, or an empty square of the same size. */
+function Photo({ url, size }: { url: string | null; size: number }) {
+  return url ? <img className="seo-photo" src={url} alt="" width={size} height={size} loading="lazy" /> : <span className="seo-photo" style={{ width: size, height: size }} />;
+}
+
 function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
   return (
     <>
@@ -38,7 +43,15 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           <header className="seo-head">
             <div>
               <h1>{page.name}</h1>
-              <p>{page.intro}</p>
+              {page.style && (
+                <p className="seo-tags">
+                  <span className="seo-tag" style={{ "--style": page.style.color } as CSSProperties}>
+                    {page.style.name}
+                  </span>
+                  {page.stats.rank && <span className="seo-tag">{page.stats.rank}</span>}
+                </p>
+              )}
+              <p className="seo-intro">{page.intro}</p>
             </div>
           </header>
           <dl className="seo-facts">
@@ -49,6 +62,17 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
               </div>
             ))}
           </dl>
+          {/* The site's tools, about this fighter: up here, beside the card. */}
+          <ul className="seo-explore">
+            {page.explore.map((e) => (
+              <li key={e.title}>
+                <a href={`${base}${e.href}`}>
+                  <b>{e.title} →</b>
+                  <span>{e.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
         <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
@@ -68,13 +92,27 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
       {page.recent.length > 0 && (
         <section>
           <h2>Recent UFC results</h2>
-          <ul className="seo-list">
+          {/* The form guide: oldest on the left, the latest fight on the right. */}
+          <p className="seo-form" aria-label="Form, oldest to latest">
+            {[...page.recent].reverse().map((r) => (
+              <span key={`${r.date}${r.opponent.name}`} data-result={r.result}>
+                {r.result}
+              </span>
+            ))}
+          </p>
+          <ul className="seo-results">
             {page.recent.map((r) => (
               <li key={`${r.date}${r.opponent.name}`}>
                 <span className="seo-result" data-result={r.result}>
                   {r.result === "W" ? "Win" : "Loss"}
-                </span>{" "}
-                vs <Name link={r.opponent} /> · {r.method} · {dateText(r.date)}
+                </span>
+                <Photo url={r.opponent.image} size={32} />
+                <span className="seo-results-who">
+                  vs <Name link={r.opponent} />
+                </span>
+                <span className="seo-results-how">
+                  {r.method} · {dateText(r.date)}
+                </span>
               </li>
             ))}
           </ul>
@@ -82,18 +120,37 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
       )}
       {page.style && (
         <section>
-          <h2>Fighting style: {page.style.name}</h2>
-          <p>{page.style.description}</p>
-          {page.style.traits.length > 0 && <p>Stands out for: {page.style.traits.join(", ").toLowerCase()}.</p>}
+          <h2>Fighting style</h2>
+          <p className="seo-sim-style" style={{ "--style": page.style.color } as CSSProperties}>
+            <b>{page.style.name}.</b> {page.style.description}
+          </p>
+          {page.style.bars.length > 0 && (
+            <>
+              <h3>Stands out for (percentile among active fighters)</h3>
+              <ul className="seo-bars">
+                {page.style.bars.map((t) => (
+                  <li key={t.label}>
+                    <span>{t.label}</span>
+                    <span className="seo-sim-bar" style={{ "--style": page.style!.color } as CSSProperties} aria-hidden>
+                      <span style={{ width: `${t.pct}%` }} />
+                    </span>
+                    <b>{t.pct}</b>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
       {page.similar.length > 0 && (
         <section>
           <h2>Most similar fighters</h2>
-          <ul className="seo-list">
+          <ul className="seo-similar">
             {page.similar.map((s) => (
               <li key={s.name}>
-                <Name link={s} /> · {s.similarity}/100
+                <Photo url={s.image} size={56} />
+                <Name link={s} />
+                <b>{s.similarity}</b>
               </li>
             ))}
           </ul>
@@ -104,19 +161,6 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           )}
         </section>
       )}
-      <section>
-        <h2>Explore {page.name}</h2>
-        <ul className="seo-explore">
-          {page.explore.map((e) => (
-            <li key={e.title}>
-              <a href={`${base}${e.href}`}>
-                <b>{e.title} →</b>
-                <span>{e.text}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

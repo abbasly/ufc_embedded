@@ -37,7 +37,7 @@ export interface FightSummary {
 
 export interface RecentRow {
   result: "W" | "L";
-  opponent: Link;
+  opponent: Link & { image: string | null };
   method: string;
   date: string;
 }
@@ -51,8 +51,8 @@ export interface FighterPage {
   facts: { label: string; value: string }[];
   stats: { record: string; elo: number; rank: string | null; division: string };
   recent: RecentRow[];
-  style: { name: string; description: string; traits: string[] } | null;
-  similar: (Link & { similarity: number })[];
+  style: { name: string; color: string; description: string; traits: string[]; bars: { label: string; pct: number }[] } | null;
+  similar: (Link & { similarity: number; image: string | null })[];
   similarPath: string | null; // the "fighters like X" page
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
   next: { fight: string; opponent: string; card: string; date: string; chance: number | null } | null;
@@ -233,14 +233,14 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     const path = fighterPath(f.id);
     const style = styleById.get(f.id);
     const cluster = style ? d.styles.clusters.find((c) => c.id === style.cluster) : undefined;
-    const traits = style
+    const standouts = style
       ? d.styles.features
           .map((feature) => ({ label: feature.label, p: style.percentiles[feature.key] ?? 0 }))
           .filter((t) => t.p >= 0.8)
           .sort((x, y) => y.p - x.p)
           .slice(0, 4)
-          .map((t) => t.label)
       : [];
+    const traits = standouts.map((t) => t.label);
     const me = mmaIndex.get(f.id);
     const recent: RecentRow[] =
       me === undefined
@@ -251,7 +251,8 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
             .reverse()
             .map(([w, l, date, method]) => {
               const other = d.mma.fighters[w === me ? l : w]!;
-              return { result: w === me ? "W" : "L", opponent: { path: byId.has(other.id) ? fighterPath(other.id) : null, name: other.name }, method, date };
+              const photo = byId.get(other.id)?.image?.url ?? styleById.get(other.id)?.image?.url ?? null;
+              return { result: w === me ? "W" : "L", opponent: { path: byId.has(other.id) ? fighterPath(other.id) : null, name: other.name, image: photo }, method, date };
             });
     const upcoming = nextFight.get(f.id);
     let next: FighterPage["next"] = null;
@@ -328,10 +329,18 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
       ],
       stats: { record, elo: f.elo, rank, division: f.weight_class },
       recent,
-      style: cluster ? { name: cluster.name, description: cluster.description, traits } : null,
+      style: cluster
+        ? {
+            name: cluster.name,
+            color: STYLE_COLORS[cluster.name] ?? "#999",
+            description: cluster.description,
+            traits,
+            bars: standouts.map((t) => ({ label: t.label, pct: Math.round(t.p * 100) })),
+          }
+        : null,
       similar: (style ? neighboursOf(d.styles, style, "all") : []).flatMap((n) => {
         const other = styleById.get(n.id);
-        return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity) }] : [];
+        return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
       }),
       similarPath: style && cluster ? similarPath(f.id) : null,
       explore,
