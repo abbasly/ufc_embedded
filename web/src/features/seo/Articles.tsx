@@ -397,13 +397,22 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
       <Crumbs trail={[{ name: page.heading, path: null }]} />
       {page.meta.path === "fighters" ? (
         <>
+          {/* The search fills the first screen, in its middle; the full list waits below it. */}
           <header className="seo-finder">
-            <h1>{page.heading}</h1>
-            <p>{page.intro}</p>
-            {/* Empty in the static page: the space is kept, so the list doesn't jump when the box arrives. */}
-            <div className="seo-search">{search}</div>
+            <div className="seo-finder-box">
+              <h1>{page.heading}</h1>
+              <p>{page.intro}</p>
+              {/* Empty in the static page: the space is kept, so nothing jumps when the box arrives. */}
+              <div className="seo-search">{search}</div>
+            </div>
+            <a className="seo-finder-more" href="#all-fighters">
+              All {page.groups.reduce((n, g) => n + g.links.length, 0)} fighters, by division
+              <span aria-hidden>↓</span>
+            </a>
           </header>
-          <h2 className="seo-list-heading">All fighters, by division</h2>
+          <h2 className="seo-list-heading" id="all-fighters">
+            All fighters, by division
+          </h2>
         </>
       ) : (
         <header>

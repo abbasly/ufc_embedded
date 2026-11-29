@@ -86,7 +86,14 @@
   fill: none;
   stroke: transparent;
   stroke-width: 14;
-  cursor: default;
+  cursor: pointer;
+}
+.race-dot {
+  cursor: pointer;
+}
+.race-name {
+  text-decoration: none;
+  color: inherit;
 }
 .race-dot {
   fill: var(--surface);

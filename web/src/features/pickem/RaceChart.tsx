@@ -7,12 +7,15 @@ import "./RaceChart.css";
 
 import { Text, UnstyledButton } from "@mantine/core";
 import { useEffect, useId, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { PlayerAvatar } from "../../auth/PlayerAvatar";
 import { type Race, RACE_TOP as TOP } from "./race";
 import { MODEL_PLAYER } from "./scoring";
 
 const MAX_CARDS = 8;
+/** A player's page (the same address as playerPath in Leagues.tsx). */
+const profileOf = (name: string) => `/u/${encodeURIComponent(name)}`;
 const ROW = 30; // px between places
 const PAD_TOP = 12;
 const LEFT = 26; // the place numbers
@@ -44,6 +47,12 @@ export function RaceChart({ race: full, me }: Props) {
   const clip = useId().replace(/:/g, "");
   const [seen, setSeen] = useState(false);
   const [active, setActive] = useState<{ name: string; card: number } | null>(null);
+  // A player's line or name opens their page. On touch screens a tap on a line only picks it
+  // out (it's how you follow it there); their name still opens the page.
+  const navigate = useNavigate();
+  const open = (name: string) => {
+    if (matchMedia("(hover: hover)").matches) navigate(profileOf(name));
+  };
 
   // Draw the lines in once the chart is on screen.
   useEffect(() => {
@@ -131,7 +140,7 @@ export function RaceChart({ race: full, me }: Props) {
                   return (
                     <g key={l.displayName} className="race-line" data-kind={kind(l.displayName)} data-dim={dim || undefined} data-on={active?.name === l.displayName || undefined}>
                       <path d={curve(pts)} className="race-path" />
-                      <path d={curve(pts)} className="race-hit" onMouseEnter={() => setActive({ name: l.displayName, card: n - 1 })} />
+                      <path d={curve(pts)} className="race-hit" onMouseEnter={() => setActive({ name: l.displayName, card: n - 1 })} onClick={() => open(l.displayName)} />
                       {pts.map(([px, py], i) => (
                         <circle
                           key={i}
@@ -140,6 +149,7 @@ export function RaceChart({ race: full, me }: Props) {
                           r={active?.name === l.displayName && active.card === i ? 5 : 3.5}
                           className="race-dot"
                           onMouseEnter={() => setActive({ name: l.displayName, card: i })}
+                          onClick={() => open(l.displayName)}
                         />
                       ))}
                     </g>
@@ -153,6 +163,8 @@ export function RaceChart({ race: full, me }: Props) {
               return (
                 <UnstyledButton
                   key={l.displayName}
+                  component={Link}
+                  to={profileOf(l.displayName)}
                   className="race-name"
                   data-kind={kind(l.displayName)}
                   data-dim={(active && active.name !== l.displayName) || undefined}
@@ -161,7 +173,7 @@ export function RaceChart({ race: full, me }: Props) {
                   onMouseEnter={() => setActive({ name: l.displayName, card: n - 1 })}
                   onFocus={() => setActive({ name: l.displayName, card: n - 1 })}
                   onBlur={() => setActive(null)}
-                  aria-label={`${l.displayName}: #${last.place}, ${last.total} points`}
+                  aria-label={`${l.displayName}: #${last.place}, ${last.total} points. Open their page`}
                 >
                   <PlayerAvatar name={l.displayName} avatar={l.avatar} size={18} />
                   <span className="race-name-text">{l.displayName}</span>

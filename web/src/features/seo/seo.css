@@ -715,10 +715,55 @@ html {
   max-width: 1240px;
   padding-inline: clamp(16px, 3vw, 32px);
 }
+/* The first screen: the search in its middle, a hint at the bottom that the list is below.
+   The height leaves out the header (56px) and, on phones, the tab bar (62px). */
 .seo-finder {
-  max-width: 640px;
-  margin: 28px auto 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100svh - 56px - 2 * var(--mantine-spacing-md, 16px) - 40px);
   text-align: center;
+}
+.seo-finder-box {
+  width: 100%;
+  max-width: 640px;
+  margin: auto 0; /* the middle of what's left */
+  padding-block: 24px;
+}
+.seo-finder-more {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed, #909296) !important;
+}
+.seo-finder-more span {
+  font-size: 18px;
+  animation: seo-nudge 1.8s ease-in-out infinite;
+}
+.seo-article .seo-finder-more:hover {
+  text-decoration: none;
+  color: var(--mantine-color-bright, #fff) !important;
+}
+@keyframes seo-nudge {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(4px); }
+}
+#all-fighters {
+  scroll-margin-top: 72px;
+}
+@media (max-width: 48em) {
+  .seo-finder {
+    min-height: calc(100svh - 56px - 62px - 2 * var(--mantine-spacing-xs, 10px) - 40px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-finder-more span {
+    animation: none;
+  }
 }
 .seo-finder h1 {
   margin-bottom: 6px;
