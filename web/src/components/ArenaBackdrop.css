@@ -1,7 +1,4 @@
-/* A page backdrop, fixed behind everything: a warm arena spotlight from above and a red haze
-   on the floor, optionally behind a faint chain-link fence like the octagon's (two sets of thin
-   diagonal lines) that fades into the dark towards the edges. Behind every page (App.tsx);
-   only the predictor shows the fence (MMA math has its octagon). */
+/* A page backdrop, fixed behind everything (App.tsx). */
 
 .arena-bg {
   position: fixed;
@@ -9,11 +6,4 @@
   z-index: -1;
   pointer-events: none;
   background: #18191c;
-}
-.arena-bg.with-fence {
-  background:
-    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, rgba(15, 16, 19, 0.85) 100%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 1.5px, transparent 1.5px 30px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0 1.5px, transparent 1.5px 30px),
-    #18191c;
 }

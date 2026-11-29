@@ -20,7 +20,7 @@ export interface Prediction {
 }
 
 const A_RED = "#fa5252";
-const B_LIGHT = "#dee2e6"; // neutral: the cards use blue, orange and purple for styles
+const B_LIGHT = "#339af0"; // the blue corner (Mantine blue.5, as on the page)
 const PHOTO = 290;
 const PHOTO_Y = 420;
 const LEFT = SIZE / 4;

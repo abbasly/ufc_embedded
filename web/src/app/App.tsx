@@ -97,8 +97,8 @@ export function App() {
   return (
     // The bottom tab bar only on phones (below "sm"): its height is 0 from there up.
     <AppShell header={{ height: 56 }} footer={{ height: { base: "calc(62px + env(safe-area-inset-bottom, 0px))", sm: 0 } }} padding={{ base: "xs", sm: "md" }}>
-      {/* The spotlit arena behind every page; the predictor also gets the cage fence. */}
-      <ArenaBackdrop fence={pathname === "/predictor"} />
+      {/* The plain arena behind every page. */}
+      <ArenaBackdrop />
       {/* Dark glass rather than flat grey, so the arena's colours show through the menu. */}
       <AppShell.Header style={{ ...BAR, borderBottom: "1px solid rgba(255, 255, 255, 0.08)" }}>
         <Group h="100%" px={{ base: "sm", sm: "md" }} justify="space-between" wrap="nowrap">

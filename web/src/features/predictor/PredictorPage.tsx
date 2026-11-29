@@ -53,7 +53,7 @@ const DEFAULT = ["islam-makhachev", "ilia-topuria"];
 // The two corners: the site's red and a neutral light, as the cards use blue, orange and purple
 // for fighting styles.
 const A_COLOR = "red.6";
-const B_COLOR = "gray.3";
+const B_COLOR = "blue.5"; // the blue corner
 
 // Tale of the tape rows: feature, label, formatter, which direction is better (if any).
 const TAPE: [string, string, (v: number) => string, "high" | "low" | null][] = [
@@ -283,7 +283,7 @@ const SHARE_AFTER_MS = FILL_MS * 0.8 + 2100;
 function WinChance({ name, pct, color, behind, end }: { name: string; pct: number; color: string; behind: boolean; end?: boolean }) {
   return (
     <div style={{ minWidth: 0, textAlign: end ? "right" : "left", opacity: behind ? 0.6 : 1 }}>
-      <Text size="sm" c="dimmed" truncate>
+      <Text size="sm" fw={700} c="#e9ecef" truncate>
         {name.split(" ").at(-1)}
       </Text>
       <Text fw={800} lh={1.05} c={color} style={{ fontVariantNumeric: "tabular-nums", fontSize: "clamp(30px, 13cqw, 46px)" }}>
@@ -294,7 +294,7 @@ function WinChance({ name, pct, color, behind, end }: { name: string; pct: numbe
 }
 
 function WinBar({ width, color, behind }: { width: number; color: string; behind: boolean }) {
-  return <div style={{ width: `${width}%`, borderRadius: 3, background: `var(--mantine-color-${color.replace(".", "-")})`, opacity: behind ? 0.6 : 1 }} />;
+  return <div style={{ width: `${width}%`, borderRadius: 1, background: `var(--mantine-color-${color.replace(".", "-")})`, opacity: behind ? 0.6 : 1 }} />;
 }
 
 function Verdict({ data, a, b }: { data: PredictorData; a: PredictorFighter; b: PredictorFighter }) {
@@ -313,7 +313,7 @@ function Verdict({ data, a, b }: { data: PredictorData; a: PredictorFighter; b: 
       <div
         role="img"
         aria-label={`Win chance: ${a.name} ${Math.round(pA * 100)}%, ${b.name} ${Math.round((1 - pA) * 100)}%`}
-        style={{ display: "flex", gap: 3, height: 6 }}
+        style={{ display: "flex", gap: 2, height: 8 }}
       >
         <WinBar width={pA * 100 * t} color={A_COLOR} behind={pA < 0.5} />
         <div style={{ flex: 1 }} />
@@ -326,6 +326,11 @@ function Verdict({ data, a, b }: { data: PredictorData; a: PredictorFighter; b: 
         p={best.p}
         color={`var(--mantine-color-${bestColor.replace(".", "-")})`}
         delayMs={FILL_MS * 0.8}
+        red={a.name}
+        blue={b.name}
+        redColor={`var(--mantine-color-${A_COLOR.replace(".", "-")})`}
+        blueColor={`var(--mantine-color-${B_COLOR.replace(".", "-")})`}
+        winnerIsRed={best.winner.id === a.id}
       />
     </Stack>
   );
@@ -400,7 +405,7 @@ function Breakdown({ data, a, b }: { data: PredictorData; a: PredictorFighter; b
                       {Math.round(o.p * 100)}%
                     </Text>
                   </Group>
-                  <Progress value={o.p * 100} color={o.winner.id === a.id ? A_COLOR : B_COLOR} size="sm" />
+                  <Progress value={o.p * 100} color={o.winner.id === a.id ? A_COLOR : B_COLOR} size="sm" radius={1} />
                 </div>
               ))}
             </Stack>

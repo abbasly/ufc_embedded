@@ -6,9 +6,8 @@
   overflow: hidden;
   min-height: 210px;
   padding: 14px 12px;
-  /* No frame: a soft glow in the winner's corner colour that fades out at the edges. */
+  /* No frame and no box: the scene sits straight on the page. */
   text-align: center;
-  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
   animation: outcome-in 0.35s ease-out var(--reveal-delay) both;
 }
 
@@ -18,7 +17,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--mantine-color-dimmed);
+  color: color-mix(in srgb, var(--accent) 75%, white);
 }
 
 .outcome-name {
@@ -29,6 +28,7 @@
   font-weight: 900;
   line-height: 1.15;
   margin-top: 8px;
+  color: #fff;
 }
 
 .outcome-after {
@@ -38,6 +38,7 @@
 .outcome-method {
   font-size: 16px;
   font-weight: 700;
+  color: #e9ecef;
 }
 .outcome-p {
   margin-top: 2px;
@@ -64,48 +65,86 @@
 }
 .scorecard {
   flex: 1 1 0;
-  min-width: 0; /* let the cards shrink below their text width; the name ellipsises */
-  max-width: 104px;
-  padding: 6px 6px 8px;
-  border-radius: 3px;
-  background: #f6f1e3;
+  min-width: 0;
+  max-width: 124px;
+  padding: 5px 6px 6px;
+  border-radius: 1px;
+  background: #f4f1ea;
   color: #1f1f1f;
   font-family: "Courier New", Courier, monospace;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-  transform: rotate(calc((var(--i) - 2) * 3deg));
-  animation: scorecard-drop 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)
-    calc(var(--reveal-delay) + 0.15s + (var(--i) - 1) * 0.4s) both;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  animation: scorecard-drop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15)
+    calc(var(--reveal-delay) + 0.15s + (var(--i) - 1) * 0.35s) both;
 }
-.scorecard-judge {
+.scorecard-head {
   font-size: 9px;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.6;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  text-align: left;
   padding-bottom: 3px;
+  border-bottom: 1.5px solid #1f1f1f;
 }
-.scorecard-name {
-  margin-top: 6px;
-  font-size: clamp(10px, 3.6cqw, 13px);
+/* Red corner | round | blue corner, as on the official cards. */
+.scorecard-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 4px;
+  row-gap: 1px;
+  margin-top: 3px;
+  font-size: clamp(10px, 3.4cqw, 12px);
+  font-variant-numeric: tabular-nums;
+}
+.sc-corner {
+  font-size: 0.8em;
   font-weight: 700;
   text-transform: uppercase;
+  color: #fff;
+  padding: 1px 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sc-red {
+  background: var(--red);
+}
+.sc-blue {
+  background: var(--blue);
+}
+.sc-rd {
+  font-size: 0.75em;
+  opacity: 0.55;
+  align-self: center;
+}
+.sc-score {
+  font-weight: 700;
+}
+.sc-total {
+  font-weight: 700;
+  border-top: 1.5px solid #1f1f1f;
+  padding-top: 1px;
+}
+.sc-total[data-win] {
+  font-weight: 900;
+  outline: 1.5px solid #1f1f1f;
+  outline-offset: -1px;
+}
+.scorecard-grid .sc-rd:nth-last-child(2) {
+  border-top: 1.5px solid #1f1f1f;
+  padding-top: 1px;
+  align-self: stretch;
 }
 .outcome-dec .outcome-name { animation: rise 0.4s ease-out calc(var(--reveal-delay) + 1.35s) both; }
 .outcome-dec .outcome-after { animation: rise 0.4s ease-out calc(var(--reveal-delay) + 1.55s) both; }
 
 @keyframes scorecard-drop {
-  from { opacity: 0; transform: translateY(-40px) rotate(calc((var(--i) - 2) * 3deg - 15deg)); }
-  to { opacity: 1; transform: rotate(calc((var(--i) - 2) * 3deg)); }
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ---- KO / TKO: three heavy shots (a flash, a shockwave, a jolt), then the name lands ---
    Its own ember palette rather than the corner colour; the border still says who wins. */
 .outcome-ko {
   --ember: #ff7a3d;
-  background: radial-gradient(ellipse closest-side at 50% 55%, rgba(110, 45, 20, 0.55), rgba(60, 25, 15, 0.25) 60%, transparent);
   animation:
     outcome-in 0.35s ease-out var(--reveal-delay) both,
     ko-shake 1.1s linear calc(var(--reveal-delay) + 0.2s) both;
@@ -117,7 +156,7 @@
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: radial-gradient(ellipse closest-side at 50% 55%, rgba(255, 236, 214, 0.85), rgba(255, 122, 61, 0.25) 60%, transparent);
+  background: radial-gradient(closest-side at 50% 55%, rgba(255, 236, 214, 0.6), rgba(255, 122, 61, 0.18) 55%, transparent);
   opacity: 0;
   animation: ko-flash 1.1s linear calc(var(--reveal-delay) + 0.2s) both;
 }
@@ -128,7 +167,8 @@
   width: 70px;
   height: 70px;
   margin: -35px 0 0 -35px;
-  border-radius: 50%;
+  border-radius: 2px;
+  rotate: 45deg;
   border: 3px solid var(--ember);
   box-shadow: 0 0 18px var(--ember), inset 0 0 12px var(--ember);
   opacity: 0;
@@ -184,23 +224,7 @@
   62% { transform: translate(5px, -2px); }
 }
 
-/* ---- Submission: a ring closes in, the name gets squeezed, three taps ----------------- */
-.outcome-sub::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  /* A dark ring that tightens around the name; it fades out well before the edges, so
-     there's no visible box. */
-  background: radial-gradient(
-    ellipse closest-side,
-    transparent 38%,
-    color-mix(in srgb, var(--accent) 30%, rgba(0, 0, 0, 0.75)) 62%,
-    transparent 96%
-  );
-  animation: choke-close 1.3s ease-in calc(var(--reveal-delay) + 0.1s) both;
-}
+/* ---- Submission: the name gets squeezed, three taps ------------------------------------ */
 .outcome-sub .outcome-name {
   margin-top: 26px;
   animation:
@@ -217,8 +241,9 @@
 }
 .tap {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: 2px;
   border: 2px solid var(--accent);
+  color: #fff;
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.1em;
@@ -226,12 +251,6 @@
 }
 .outcome-sub .outcome-after { animation: rise 0.4s ease-out calc(var(--reveal-delay) + 1.75s) both; }
 
-@keyframes choke-close {
-  from { transform: scale(1.8); opacity: 0; }
-  70% { transform: scale(1); opacity: 1; }
-  /* Released after the tap: the grip loosens a little. */
-  to { transform: scale(1.25); opacity: 0.6; }
-}
 /* One squeeze per tap (every 0.35 s), then let go. */
 @keyframes squeeze {
   0%, 33%, 66%, 100% { transform: none; }
