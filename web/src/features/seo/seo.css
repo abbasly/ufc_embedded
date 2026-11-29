@@ -782,10 +782,10 @@ html {
   font-size: 18px;
   border-radius: 3px;
   background: #18191c;
-  border: 1px solid #3d4047;
+  border: 1px solid #e03131;
 }
 .seo-search input:focus {
-  border-color: #e03131;
+  border-color: #ff6b6b;
 }
 .seo-quick {
   list-style: none;
@@ -833,4 +833,36 @@ html {
   margin-top: 8px;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* The fighters page's header: a red kicker, a big heading with a short red bar, key words lit. */
+.seo-kicker {
+  margin: 0 0 6px !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ff6b6b;
+}
+.seo-finder h1 {
+  font-size: clamp(34px, 7vw, 54px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0 0 14px;
+}
+.seo-finder .seo-finder-intro {
+  margin-inline: auto;
+  font-size: 15px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+/* One line wherever it fits; phones wrap it. */
+@media (min-width: 40em) {
+  .seo-finder .seo-finder-intro {
+    white-space: nowrap;
+  }
+}
+.seo-finder-intro b {
+  font-weight: 600;
+  color: var(--mantine-color-bright, #fff);
 }

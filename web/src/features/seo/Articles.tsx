@@ -394,19 +394,26 @@ function Fight({ page }: { page: FightPage }) {
 function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
   return (
     <>
-      <Crumbs trail={[{ name: page.heading, path: null }]} />
+      {page.meta.path !== "fighters" && <Crumbs trail={[{ name: page.heading, path: null }]} />}
       {page.meta.path === "fighters" ? (
         <>
           {/* The search fills the first screen, in its middle; the full list waits below it. */}
           <header className="seo-finder">
             <div className="seo-finder-box">
+              {page.counts && (
+                <p className="seo-kicker">
+                  {page.counts.items} fighters · {page.counts.groups} divisions
+                </p>
+              )}
               <h1>{page.heading}</h1>
-              <p>{page.intro}</p>
+              <p className="seo-finder-intro">
+                <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every active UFC fighter.
+              </p>
               {/* Empty in the static page: the space is kept, so nothing jumps when the box arrives. */}
               <div className="seo-search">{search}</div>
             </div>
             <a className="seo-finder-more" href="#all-fighters">
-              All {page.groups.reduce((n, g) => n + g.links.length, 0)} fighters, by division
+              All {page.counts?.items ?? page.groups.reduce((n, g) => n + g.links.length, 0)} fighters, by division
               <span aria-hidden>↓</span>
             </a>
           </header>

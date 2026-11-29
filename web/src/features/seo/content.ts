@@ -125,6 +125,7 @@ export interface IndexPage {
   heading: string;
   intro: string;
   groups: { heading: string; links: { path: string; name: string; note?: string; image?: string | null }[] }[];
+  counts?: { items: number; groups: number }; // the whole list's size (it stays put while a search narrows the groups)
 }
 
 export type SeoPageModel = FighterPage | SimilarPage | CardPage | FightPage | IndexPage;
@@ -608,6 +609,7 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     kind: "index",
     heading: "UFC fighters",
     intro: `Records, Elo ratings, fighting styles and next fights for ${d.predictor.fighters.length} UFC fighters, by division.`,
+    counts: { items: d.predictor.fighters.length, groups: divisions.size },
     groups: [...divisions.entries()]
       .sort(([, x], [, y]) => y.length - x.length)
       .map(([heading, fighters]) => ({
