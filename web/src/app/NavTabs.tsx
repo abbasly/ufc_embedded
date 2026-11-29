@@ -148,4 +148,11 @@ export const ICONS = {
       <circle cx="12" cy="8" r="0.6" fill="currentColor" />
     </>,
   ),
+  // head and shoulders: the fighters
+  fighters: svg(
+    <>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5" />
+    </>,
+  ),
 };

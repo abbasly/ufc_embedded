@@ -42,7 +42,7 @@ const NAV: NavItem[] = [
   { to: "/predictor", label: "Predictor", short: "Predict", icon: ICONS.predictor },
   { to: "/mma-math", label: "MMA Math", short: "Math", icon: ICONS.math, fresh: !accountsEnabled },
   { to: "/ladder", label: "Ladder", icon: ICONS.ladder },
-  { to: "/fighters", label: "Fighters", icon: ICONS.ladder, topOnly: true },
+  { to: "/fighters", label: "Fighters", icon: ICONS.fighters },
   { to: "/about", label: "About", icon: ICONS.about },
 ];
 
@@ -129,7 +129,7 @@ export function App() {
       </AppShell.Header>
 
       <AppShell.Footer hiddenFrom="sm" style={{ ...BAR, borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
-        <NavTabs items={nav} active={pathname} placement="bottom" />
+        <NavTabs items={nav} active={pathname.startsWith("/fighters/") ? "/fighters" : pathname} placement="bottom" />
       </AppShell.Footer>
 
       <AppShell.Main>
