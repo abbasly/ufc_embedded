@@ -361,21 +361,40 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
           };
         });
       },
-      async raceScores() {
+      async raceScores(players) {
+        if (!players.length) return [];
         const rows = await allPages((from, to) =>
           db
             .from("scores")
             .select("points, correct, events!inner(id, name, starts_on, scored_at), profiles!inner(display_name, avatar)")
-            .not("events.scored_at", "is", null)
+            .in("profiles.display_name", players)
             .order("event_id")
             .order("user_id")
             .range(from, to),
         );
         return rows.map((r) => {
-          const e = r.events as unknown as { id: string; name: string; starts_on: string };
+          const e = r.events as unknown as { id: string; name: string; starts_on: string; scored_at: string | null };
           const p = r.profiles as unknown as { display_name: string; avatar: string | null };
-          return { eventId: e.id, eventName: e.name, startsOn: e.starts_on, displayName: p.display_name, avatar: p.avatar, points: r.points as number, correct: r.correct as number };
+          return { eventId: e.id, eventName: e.name, startsOn: e.starts_on, displayName: p.display_name, avatar: p.avatar, points: r.points as number, correct: r.correct as number, live: !e.scored_at };
         });
+      },
+      async raceBoard(me) {
+        const { data, error } = await db.rpc("race_board", { me: me ?? null });
+        if (error) throw new BackendError(error.message);
+        return (data ?? []).map((r: Record<string, unknown>) => ({
+          displayName: r.display_name as string,
+          avatar: (r.avatar as string | null) ?? null,
+          eventId: r.event_id as string,
+          eventName: r.event_name as string,
+          startsOn: r.starts_on as string,
+          total: Number(r.total),
+          gained: Number(r.gained),
+          place: Number(r.place),
+          tied: !!r.tied,
+          position: Number(r.position),
+          players: Number(r.players),
+          live: !!r.live,
+        }));
       },
       async visiblePicks() {
         // Row level security returns exactly the picks this visitor may see.

@@ -9,6 +9,12 @@ import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { useFriends } from "../friends/useFriends";
 import type { Method, Pick, PickemEvent } from "../../backend";
+import { race, RACE_TOP, raceFromBoard } from "./race";
+import { MODEL_PLAYER } from "./scoring";
+
+// How often a card being fought checks for results. They're synced every five minutes, so
+// checking every minute mostly fetched nothing new.
+const LIVE_REFRESH = 2 * 60_000;
 
 export function useEvents() {
   const { backend } = useAuth();
@@ -45,8 +51,8 @@ export function usePickemTag() {
 const isLive = (card: { event: { locksAt: string; scoredAt: string | null } } | null | undefined) =>
   !!card && Date.parse(card.event.locksAt) <= Date.now() && !card.event.scoredAt;
 
-/** One card. While it's being fought it checks back every minute, so results (synced from
- * Wikipedia as they come in) show up without a reload. */
+/** One card. While it's being fought it checks back every two minutes, so results (synced from
+ * Wikipedia every five) show up without a reload. */
 export function useCard(eventId: string | undefined) {
   const { backend } = useAuth();
   return useQuery({
@@ -56,7 +62,7 @@ export function useCard(eventId: string | undefined) {
     staleTime: 60_000,
     // Switching cards: the last one stays on screen (dimmed) until the next is in.
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => (isLive(query.state.data) ? 60_000 : false),
+    refetchInterval: (query) => (isLive(query.state.data) ? LIVE_REFRESH : false),
   });
 }
 
@@ -81,13 +87,22 @@ export function useMyPicks(eventId: string | undefined) {
 }
 
 /** Every player's points on every finished card, for the race chart. */
-export function useRaceScores(enabled = true) {
+/** A board's race. The overall one comes worked out by the database (the top five, you and the
+ * model); a league's or your friends' from just its players' scores. Either way small. It only
+ * moves on fight nights: while its latest card is being fought it checks back like the card,
+ * otherwise it's kept for half an hour. */
+export function useRace(players: string[] | undefined, me: string | undefined, enabled = true) {
   const { backend } = useAuth();
+  const always = [me, MODEL_PLAYER].filter((n): n is string => !!n);
   return useQuery({
-    queryKey: ["pickem", "race"],
-    queryFn: () => backend!.pickem.raceScores(),
+    queryKey: ["pickem", "race", players ? [...players].sort().join("\u0000") : "everyone", me ?? ""],
+    queryFn: async () =>
+      players
+        ? race(await backend!.pickem.raceScores(players), { players, top: RACE_TOP, always })
+        : raceFromBoard(await backend!.pickem.raceBoard(me)),
     enabled: !!backend && enabled,
-    staleTime: 5 * 60_000,
+    staleTime: (query) => (query.state.data?.cards.at(-1)?.live ? LIVE_REFRESH : 30 * 60_000),
+    refetchInterval: (query) => (query.state.data?.cards.at(-1)?.live ? LIVE_REFRESH : false),
   });
 }
 
@@ -244,14 +259,14 @@ export function useStandings(leagueId: string | null) {
 }
 
 /** A league's latest card with the model alongside; while it's being fought it checks back
- * every minute, like the card itself. */
+ * like the card itself. */
 export function useLeagueCard(leagueId: string | null) {
   const { backend } = useAuth();
   return useQuery({
     queryKey: ["leagues", "card", leagueId],
     queryFn: () => backend!.leagues.cardStandings(leagueId!),
     enabled: !!backend && !!leagueId,
-    refetchInterval: (query) => (query.state.data && !query.state.data.scored ? 60_000 : false),
+    refetchInterval: (query) => (query.state.data && !query.state.data.scored ? LIVE_REFRESH : false),
   });
 }
 

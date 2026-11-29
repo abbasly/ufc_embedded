@@ -1,13 +1,17 @@
 // The race between players over the finished cards: after each card, everyone on a board is
 // ranked by their total points so far. Pure functions, drawn by RaceChart.tsx.
 
-import type { RaceScore } from "../../backend";
+import type { RaceBoardStep, RaceScore } from "../../backend";
 import { places } from "./scoring";
+
+/** How many leaders a race draws (plus you and the model, if they're further down). */
+export const RACE_TOP = 5;
 
 export interface RaceCard {
   eventId: string;
   eventName: string;
   startsOn: string;
+  live?: boolean; // still being fought: its points move fight by fight
 }
 
 export interface RaceStep {
@@ -39,7 +43,7 @@ export function race(scores: RaceScore[], opts: { players?: string[]; top?: numb
   const mine = board ? scores.filter((s) => board.has(s.displayName)) : scores;
 
   const cardsById = new Map<string, RaceCard>();
-  for (const s of mine) cardsById.set(s.eventId, { eventId: s.eventId, eventName: s.eventName, startsOn: s.startsOn });
+  for (const s of mine) cardsById.set(s.eventId, { eventId: s.eventId, eventName: s.eventName, startsOn: s.startsOn, ...(s.live ? { live: true } : {}) });
   const cards = [...cardsById.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.eventId.localeCompare(b.eventId));
 
   const avatar = new Map<string, string | null>();
@@ -74,4 +78,20 @@ export function race(scores: RaceScore[], opts: { players?: string[]; top?: numb
     .sort((a, b) => last(a) - last(b))
     .map((n) => ({ displayName: n, avatar: avatar.get(n) ?? null, steps: steps.get(n)! }));
   return { cards, lines, players: names.length };
+}
+
+/** The overall race as the database sends it (race_board): one row per line per card. */
+export function raceFromBoard(rows: RaceBoardStep[]): Race {
+  const cards = new Map<string, RaceCard>();
+  for (const r of rows) cards.set(r.eventId, { eventId: r.eventId, eventName: r.eventName, startsOn: r.startsOn, ...(r.live ? { live: true } : {}) });
+  const order = [...cards.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn) || a.eventId.localeCompare(b.eventId));
+  const index = new Map(order.map((c, i) => [c.eventId, i]));
+  const lines = new Map<string, RaceLine>();
+  for (const r of rows) {
+    const line = lines.get(r.displayName) ?? { displayName: r.displayName, avatar: r.avatar, steps: [] };
+    line.steps[index.get(r.eventId)!] = { total: r.total, gained: r.gained, place: r.place, tied: r.tied, position: r.position };
+    lines.set(r.displayName, line);
+  }
+  const last = (l: RaceLine) => l.steps.at(-1)?.position ?? Infinity;
+  return { cards: order, lines: [...lines.values()].sort((a, b) => last(a) - last(b)), players: rows[0]?.players ?? 0 };
 }

@@ -3,6 +3,8 @@
 // kept in localStorage. Same Backend interface, so features can't tell the difference.
 // Turned on with VITE_ACCOUNTS=demo (local development only; see backend/index.ts).
 
+import { race, RACE_TOP } from "../features/pickem/race";
+import { MODEL_PLAYER } from "../features/pickem/scoring";
 import { demoPastPicks, demoPastScores } from "./demoHistory";
 import { type Backend, BackendError, type Friend, type LeaderboardRow, type League, type Method, type Pick, type PickemBout, type PickemEvent, type Profile, type User, type PackCard, type UnopenedPack } from "./types";
 
@@ -258,15 +260,10 @@ export function demoBackend(): Backend {
       scoresOf: async (id) => demoPastScores(id),
       pickHistory: async (id) => demoPastPicks(id),
       // The race: the first dozen sample players (the model is sample-2) and you, card by card.
-      raceScores: async () => {
-        const me = load().signedIn ? load().profile : null;
-        const players = [
-          ...SAMPLE_NAMES.slice(0, 12).map((name, i) => ({ id: `sample-${i}`, name, avatar: AVATARS[i % AVATARS.length] ?? null })),
-          ...(me ? [{ id: DEMO_USER.id, name: me.displayName, avatar: me.avatar }] : []),
-        ];
-        return players.flatMap((pl) =>
-          demoPastScores(pl.id).map((e) => ({ eventId: e.eventId, eventName: e.name, startsOn: e.startsOn, displayName: pl.name, avatar: pl.avatar, points: e.points, correct: e.correct })),
-        );
+      raceScores: async (players) => demoRaceScores().filter((s) => players.includes(s.displayName)),
+      raceBoard: async (me) => {
+        const r = race(demoRaceScores(), { top: RACE_TOP, always: [me, MODEL_PLAYER].filter((n): n is string => !!n) });
+        return r.lines.flatMap((l) => l.steps.map((s, i) => ({ displayName: l.displayName, avatar: l.avatar, ...r.cards[i]!, ...s, players: r.players, live: false })));
       },
       // What a signed-in demo player may see: their own picks, the sample friends and league-mates
       // (the first eight sample players) and the model's; signed out, only the model's.
@@ -478,4 +475,16 @@ export function demoBackend(): Backend {
       },
     },
   };
+}
+
+/** Every demo player's points on every past card: the first dozen sample players and you. */
+function demoRaceScores() {
+  const me = load().signedIn ? load().profile : null;
+  const players = [
+    ...SAMPLE_NAMES.slice(0, 12).map((name, i) => ({ id: `sample-${i}`, name, avatar: AVATARS[i % AVATARS.length] ?? null })),
+    ...(me ? [{ id: DEMO_USER.id, name: me.displayName, avatar: me.avatar }] : []),
+  ];
+  return players.flatMap((pl) =>
+    demoPastScores(pl.id).map((e) => ({ eventId: e.eventId, eventName: e.name, startsOn: e.startsOn, displayName: pl.name, avatar: pl.avatar, points: e.points, correct: e.correct })),
+  );
 }

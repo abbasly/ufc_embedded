@@ -150,3 +150,9 @@
     animation: none;
   }
 }
+
+/* A card being fought: its points still move, fight by fight. */
+.race-card-date[data-live] {
+  fill: #ff6b6b;
+  font-weight: 700;
+}

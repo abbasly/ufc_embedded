@@ -9,11 +9,9 @@ import { Text, UnstyledButton } from "@mantine/core";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { PlayerAvatar } from "../../auth/PlayerAvatar";
-import type { RaceScore } from "../../backend";
-import { type Race, race } from "./race";
+import { type Race, RACE_TOP as TOP } from "./race";
 import { MODEL_PLAYER } from "./scoring";
 
-const TOP = 5;
 const MAX_CARDS = 8;
 const ROW = 30; // px between places
 const PAD_TOP = 12;
@@ -25,15 +23,11 @@ const cardName = (name: string) => (name.split(":")[0] ?? name).replace("UFC Fig
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 interface Props {
-  scores: RaceScore[];
-  players?: string[]; // the board's players (a league, friends); everyone if left out
+  race: Race; // the board's race (usePickem's useRace)
   me?: string;
-  withModel?: boolean;
 }
 
-export function RaceChart({ scores, players, me, withModel }: Props) {
-  const always = [me, withModel ? MODEL_PLAYER : undefined].filter((n): n is string => !!n);
-  const full = useMemo(() => race(scores, { players, top: TOP, always }), [scores, players, me, withModel]);
+export function RaceChart({ race: full, me }: Props) {
   // The latest cards only, on a wide history.
   const shown: Race = useMemo(() => {
     const from = Math.max(0, full.cards.length - MAX_CARDS);
@@ -122,8 +116,8 @@ export function RaceChart({ scores, players, me, withModel }: Props) {
                       <text x={x(i)} y={plotH + 20} textAnchor={anchor(i)} className="race-card-name">
                         {cardName(c.eventName)}
                       </text>
-                      <text x={x(i)} y={plotH + 33} textAnchor={anchor(i)} className="race-card-date">
-                        {day(c.startsOn)}
+                      <text x={x(i)} y={plotH + 33} textAnchor={anchor(i)} className="race-card-date" data-live={c.live || undefined}>
+                        {c.live ? "● Live" : day(c.startsOn)}
                       </text>
                     </>
                   )}

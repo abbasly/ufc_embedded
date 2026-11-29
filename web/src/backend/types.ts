@@ -167,6 +167,23 @@ export interface RaceScore {
   avatar: string | null;
   points: number;
   correct: number;
+  live?: boolean; // the card is still being fought
+}
+
+/** One line's step in the overall race, worked out by the database when a card is scored. */
+export interface RaceBoardStep {
+  displayName: string;
+  avatar: string | null;
+  eventId: string;
+  eventName: string;
+  startsOn: string;
+  total: number;
+  gained: number;
+  place: number;
+  tied: boolean;
+  position: number;
+  players: number; // how many players the overall board ranks
+  live: boolean; // the card is still being fought
 }
 
 /** Someone's pick on a fought bout, one you may see (yours, friends', league-mates', the model's). */
@@ -300,8 +317,11 @@ export interface Backend {
     starterBadges(userId: string): Promise<string[]>;
     /** Who picks most like this player, most alike first, among the picks you may see. */
     closestPredictors(userId: string): Promise<ClosestPredictor[]>;
-    /** Every player's points on every finished card (public, like the leaderboard). */
-    raceScores(): Promise<RaceScore[]>;
+    /** These players' points on every card with scores, a card being fought too (public, like
+     * the leaderboard): a league's or your friends' race. */
+    raceScores(players: string[]): Promise<RaceScore[]>;
+    /** The overall race, small: the top five at the latest card plus ``me`` and the model. */
+    raceBoard(me?: string): Promise<RaceBoardStep[]>;
     /** Every pick on a fought bout that you may see: yours, friends', league-mates', the
      * model's (the database decides; nobody else's). */
     visiblePicks(): Promise<VisiblePick[]>;

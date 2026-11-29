@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { RaceScore } from "../../backend";
-import { race } from "./race";
+import { race, raceFromBoard } from "./race";
 
 const s = (displayName: string, eventId: string, startsOn: string, points: number, correct = points / 10): RaceScore => ({
   eventId,
@@ -57,5 +57,12 @@ describe("the race over cards", () => {
   it("draws the top few, plus anyone asked for below them", () => {
     const r = race(scores, { top: 1, always: ["ann", "nobody"] });
     expect(r.lines.map((l) => l.displayName)).toEqual(["bob", "ann"]);
+  });
+
+  it("reads the database's worked-out race (race_board) as the same race", () => {
+    const full = race(scores, { top: 2, always: ["cat"] });
+    const rows = full.lines.flatMap((l) => l.steps.map((st, i) => ({ displayName: l.displayName, avatar: l.avatar, ...full.cards[i]!, ...st, players: full.players, live: false })));
+    // In any order: the database sorts by card and place, the reader sorts it out.
+    expect(raceFromBoard([...rows].reverse())).toEqual(full);
   });
 });

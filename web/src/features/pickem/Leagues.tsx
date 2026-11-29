@@ -13,7 +13,7 @@ import { useFriends, useFriendsStandings } from "../friends/useFriends";
 import { reigning, useLeagueChampions } from "./LeagueChampion";
 import { MODEL_PLAYER, places } from "./scoring";
 import { RaceChart } from "./RaceChart";
-import { EVERYONE, FRIENDS, useLeaderboard, useLeagueActions, useLeagueCard, useLeagues, useRaceScores, useStandings } from "./usePickem";
+import { EVERYONE, FRIENDS, useLeaderboard, useLeagueActions, useLeagueCard, useLeagues, useRace, useStandings } from "./usePickem";
 import { LogoLoader } from "../../components/LogoLoader";
 
 const TOP = 10; // rows shown before "Show all"
@@ -80,7 +80,6 @@ export function Leagues({ selected, setSelected }: Props) {
   // A league shows its latest card first (the overall board already has everyone's totals).
   const [leagueView, setLeagueView] = useState<"card" | "all">("card");
   // Every board opens with the race between its players over the cards.
-  const raceScores = useRaceScores();
   const card = useLeagueCard(league?.id ?? null);
   const lastCard = league && leagueView === "card" ? card.data : null;
   const friendsBoard = useFriendsStandings(showFriends);
@@ -94,6 +93,9 @@ export function Leagues({ selected, setSelected }: Props) {
     (league || showFriends) && rows.data && modelRow && !rows.data.some((r) => r.displayName === MODEL_PLAYER)
       ? [...rows.data, modelRow].sort((a, b) => b.points - a.points || b.correct - a.correct || a.displayName.localeCompare(b.displayName))
       : rows.data;
+  // The race between this board's players (the model too); the overall board's comes worked out.
+  const boardNames = league || showFriends ? rows.data && [...rows.data.map((r) => r.displayName), MODEL_PLAYER] : undefined;
+  const race = useRace(boardNames, profile?.displayName, !(league || showFriends) || !!boardNames);
   const cardDate = lastCard ? new Date(`${lastCard.startsOn}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
   const boards = [
     { value: EVERYONE, label: "Everyone" },
@@ -129,14 +131,7 @@ export function Leagues({ selected, setSelected }: Props) {
           </Text>
         )}
 
-        {raceScores.data && (!league || standings.data) && (!showFriends || friendsBoard.data) && (
-          <RaceChart
-            scores={raceScores.data}
-            players={league || showFriends ? [...(boardRows ?? []).map((r) => r.displayName), MODEL_PLAYER] : undefined}
-            me={profile?.displayName}
-            withModel
-          />
-        )}
+        {race.data && <RaceChart race={race.data} me={profile?.displayName} />}
         {league && card.data && (
           <SegmentedControl
             size="xs"
