@@ -62,21 +62,37 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
               </div>
             ))}
           </dl>
-          {/* The site's tools, about this fighter: up here, beside the card. */}
-          <ul className="seo-explore">
-            {page.explore.map((e) => (
-              <li key={e.title}>
-                <a href={`${base}${e.href}`}>
-                  <b>{e.title} →</b>
-                  <span>{e.text}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
         {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
         <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
       </div>
+      {page.style && (
+        <section className="seo-style" style={{ "--style": page.style.color } as CSSProperties}>
+          <h2>Fighting style and career stats</h2>
+          <p className="seo-style-line">
+            <b>{page.style.name}</b> · {page.style.description}
+          </p>
+          <div className="seo-stats">
+            {page.style.groups.map((g) => (
+              <div key={g.name}>
+                <h3>{g.name}</h3>
+                <ul>
+                  {g.rows.map((r) => (
+                    <li key={r.label} data-standout={r.pct >= 80 || undefined} title={`${r.pct}th percentile among active fighters`}>
+                      <span className="seo-stat-label">{r.label}</span>
+                      <b>{r.value}</b>
+                      <span className="seo-stat-bar" aria-label={`${r.pct}th percentile`}>
+                        <span style={{ width: `${r.pct}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="seo-note">Per UFC fight time. Bars: where {page.name.split(" ").at(-1)} ranks among active fighters; bold = top 20%.</p>
+        </section>
+      )}
       {page.next && (
         <section>
           <h2>Next fight</h2>
@@ -89,57 +105,56 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           </p>
         </section>
       )}
-      {page.recent.length > 0 && (
+      {page.history.length > 0 && (
         <section>
-          <h2>Recent UFC results</h2>
-          {/* The form guide: oldest on the left, the latest fight on the right. */}
-          <p className="seo-form" aria-label="Form, oldest to latest">
+          <h2>UFC fight history</h2>
+          {/* The form guide: the last five, oldest on the left. */}
+          <p className="seo-form" aria-label="Last five fights, oldest to latest">
             {[...page.recent].reverse().map((r) => (
               <span key={`${r.date}${r.opponent.name}`} data-result={r.result}>
                 {r.result}
               </span>
             ))}
+            <span className="seo-form-note">
+              {page.history.filter((r) => r.result === "W").length}-{page.history.filter((r) => r.result === "L").length} in the UFC
+            </span>
           </p>
-          <ul className="seo-results">
-            {page.recent.map((r) => (
-              <li key={`${r.date}${r.opponent.name}`}>
-                <span className="seo-result" data-result={r.result}>
-                  {r.result === "W" ? "Win" : "Loss"}
-                </span>
-                <Photo url={r.opponent.image} size={32} />
-                <span className="seo-results-who">
-                  vs <Name link={r.opponent} />
-                </span>
-                <span className="seo-results-how">
-                  {r.method} · {dateText(r.date)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {page.style && (
-        <section>
-          <h2>Fighting style</h2>
-          <p className="seo-sim-style" style={{ "--style": page.style.color } as CSSProperties}>
-            <b>{page.style.name}.</b> {page.style.description}
-          </p>
-          {page.style.bars.length > 0 && (
-            <>
-              <h3>Stands out for (percentile among active fighters)</h3>
-              <ul className="seo-bars">
-                {page.style.bars.map((t) => (
-                  <li key={t.label}>
-                    <span>{t.label}</span>
-                    <span className="seo-sim-bar" style={{ "--style": page.style!.color } as CSSProperties} aria-hidden>
-                      <span style={{ width: `${t.pct}%` }} />
+          <table className="seo-history">
+            <thead>
+              <tr>
+                <th>Result</th>
+                <th>Opponent</th>
+                <th>Method</th>
+                <th className="seo-wide">Round</th>
+                <th className="seo-wide">Division</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.history.map((r) => (
+                <tr key={`${r.date}${r.opponent.name}`}>
+                  <td>
+                    <span className="seo-result" data-result={r.result}>
+                      {r.result === "W" ? "Win" : "Loss"}
                     </span>
-                    <b>{t.pct}</b>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+                  </td>
+                  <td>
+                    <span className="seo-history-who">
+                      <Photo url={r.opponent.image} size={28} />
+                      <Name link={r.opponent} />
+                      {r.title && <span className="seo-badge seo-badge-title">Title</span>}
+                      {r.underdog !== null && <span className="seo-badge">Upset +{r.underdog}</span>}
+                    </span>
+                  </td>
+                  <td>{r.method}</td>
+                  <td className="seo-wide">{r.round ?? "–"}</td>
+                  <td className="seo-wide">{r.division}</td>
+                  <td className="seo-history-date">{dateText(r.date)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="seo-note">UFC fights only (wins and losses); the record at the top is the whole professional record.</p>
         </section>
       )}
       {page.similar.length > 0 && (
@@ -161,6 +176,19 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           )}
         </section>
       )}
+      <section>
+        <h2>Explore {page.name}</h2>
+        <ul className="seo-explore">
+          {page.explore.map((e) => (
+            <li key={e.title}>
+              <a href={`${base}${e.href}`}>
+                <b>{e.title} →</b>
+                <span>{e.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

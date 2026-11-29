@@ -40,6 +40,17 @@ export interface RecentRow {
   opponent: Link & { image: string | null };
   method: string;
   date: string;
+  round: number | null;
+  title: boolean;
+  division: string;
+  underdog: number | null; // the winner's American odds, when they won as the underdog
+}
+
+/** One of a fighter's career stats, like UFC Stats shows them, with where they rank. */
+export interface StatRow {
+  label: string;
+  value: string;
+  pct: number; // percentile among the fighters on the style map, 0-100
 }
 
 export interface FighterPage {
@@ -51,7 +62,8 @@ export interface FighterPage {
   facts: { label: string; value: string }[];
   stats: { record: string; elo: number; rank: string | null; division: string };
   recent: RecentRow[];
-  style: { name: string; color: string; description: string; traits: string[]; bars: { label: string; pct: number }[] } | null;
+  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
+  history: RecentRow[]; // every UFC fight, latest first
   similar: (Link & { similarity: number; image: string | null })[];
   similarPath: string | null; // the "fighters like X" page
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
@@ -202,6 +214,23 @@ function rankText(f: PredictorFighter): string | null {
   return null;
 }
 
+/** A stat as UFC Stats would print it: "5.61", "56%". */
+function statValue(value: number, unit: string): string {
+  if (unit.startsWith("%")) return `${Math.round(value)}%`;
+  return value.toFixed(2);
+}
+
+/** All of a fighter's career stats, grouped (striking, shot selection, grappling). */
+function statGroups(d: SeoData, f: { stats: Record<string, number>; percentiles: Record<string, number> }): { name: string; rows: StatRow[] }[] {
+  const groups = new Map<string, StatRow[]>();
+  for (const feature of d.styles.features) {
+    const rows = groups.get(feature.group) ?? [];
+    rows.push({ label: feature.label, value: statValue(f.stats[feature.key] ?? 0, feature.unit), pct: Math.round((f.percentiles[feature.key] ?? 0) * 100) });
+    groups.set(feature.group, rows);
+  }
+  return [...groups.entries()].map(([name, rows]) => ({ name, rows }));
+}
+
 /** Every page, keyed by path. */
 export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageModel> {
   const pages = new Map<string, SeoPageModel>();
@@ -242,18 +271,27 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
       : [];
     const traits = standouts.map((t) => t.label);
     const me = mmaIndex.get(f.id);
-    const recent: RecentRow[] =
+    const history: RecentRow[] =
       me === undefined
         ? []
         : d.mma.fights
             .filter(([w, l]) => w === me || l === me)
-            .slice(-5)
             .reverse()
-            .map(([w, l, date, method]) => {
+            .map(([w, l, date, method, round, title, odds, division]) => {
               const other = d.mma.fighters[w === me ? l : w]!;
               const photo = byId.get(other.id)?.image?.url ?? styleById.get(other.id)?.image?.url ?? null;
-              return { result: w === me ? "W" : "L", opponent: { path: byId.has(other.id) ? fighterPath(other.id) : null, name: other.name, image: photo }, method, date };
+              return {
+                result: w === me ? "W" : "L",
+                opponent: { path: byId.has(other.id) ? fighterPath(other.id) : null, name: other.name, image: photo },
+                method,
+                date,
+                round,
+                title,
+                division,
+                underdog: odds !== null && odds > 0 ? odds : null,
+              };
             });
+    const recent = history.slice(0, 5);
     const upcoming = nextFight.get(f.id);
     let next: FighterPage["next"] = null;
     if (upcoming) {
@@ -329,15 +367,16 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
       ],
       stats: { record, elo: f.elo, rank, division: f.weight_class },
       recent,
-      style: cluster
+      style: style && cluster
         ? {
             name: cluster.name,
             color: STYLE_COLORS[cluster.name] ?? "#999",
             description: cluster.description,
             traits,
-            bars: standouts.map((t) => ({ label: t.label, pct: Math.round(t.p * 100) })),
+            groups: statGroups(d, style),
           }
         : null,
+      history,
       similar: (style ? neighboursOf(d.styles, style, "all") : []).flatMap((n) => {
         const other = styleById.get(n.id);
         return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];

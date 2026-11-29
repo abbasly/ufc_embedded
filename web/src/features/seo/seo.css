@@ -290,10 +290,10 @@
 /* A fighter's "Explore": the site's tools about them, as flat tiles with a red edge. */
 .seo-explore {
   list-style: none;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px;
 }
 .seo-explore a {
@@ -301,7 +301,7 @@
   flex-direction: column;
   gap: 2px;
   height: 100%;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-left: 3px solid #e03131;
   border-radius: 3px;
@@ -315,7 +315,7 @@
   color: var(--mantine-color-bright, inherit);
 }
 .seo-explore span {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--mantine-color-dimmed, #909296);
 }
@@ -451,5 +451,149 @@
   }
   .seo-bars li {
     grid-template-columns: minmax(0, 1fr) 90px 28px;
+  }
+}
+
+/* ---- Career stats, like UFC Stats: three dense columns, one line per stat, a thin bar under
+   it for the percentile, in the fighter's style colour ---- */
+.seo-style-line {
+  font-size: 14px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-style-line b {
+  color: var(--style);
+}
+.seo-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 28px;
+  margin-top: 10px;
+}
+.seo-stats h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.seo-stats ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.seo-stats li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  padding: 5px 0 6px;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+.seo-stat-label {
+  color: var(--mantine-color-dimmed, #909296);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-stats li[data-standout] .seo-stat-label {
+  color: var(--mantine-color-bright, inherit);
+  font-weight: 600;
+}
+.seo-stats li b {
+  font-variant-numeric: tabular-nums;
+}
+.seo-stat-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 3px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.seo-stat-bar > span {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--style) 55%, transparent);
+}
+.seo-stats li[data-standout] .seo-stat-bar > span {
+  background: var(--style);
+}
+@media (max-width: 720px) {
+  .seo-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 30em) {
+  .seo-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.seo-note {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+  margin-top: 8px !important;
+}
+
+/* ---- The UFC fight history table ---- */
+.seo-form {
+  align-items: center;
+}
+.seo-form .seo-form-note {
+  width: auto;
+  height: auto;
+  margin-left: 8px;
+  background: none;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.seo-history th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed, #909296);
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.seo-history td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  vertical-align: middle;
+}
+.seo-history-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seo-history-date {
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-badge {
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mantine-color-dimmed, #909296);
+  white-space: nowrap;
+}
+.seo-badge-title {
+  border-color: #c9a227;
+  color: #e5c158;
+}
+@media (max-width: 40em) {
+  .seo-history .seo-wide {
+    display: none;
+  }
+  .seo-history th,
+  .seo-history td {
+    padding: 6px 4px;
   }
 }
