@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage, SimilarRow } from "./content";
 
 const base = import.meta.env.BASE_URL;
@@ -48,63 +49,47 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                   <span className="seo-tag">{page.stats.rank}</span>
                 </p>
               )}
-              {page.style && (
-                <p className="seo-style-line" style={{ "--style": page.style.color } as CSSProperties}>
-                  <b>{page.style.name}</b> · {page.style.description}
-                </p>
-              )}
-              <p className="seo-intro">{page.intro}</p>
             </div>
           </header>
-          {/* The profile and the career stats, together beside the card (like UFC Stats). */}
-          <div className="seo-stats" style={{ "--style": page.style?.color ?? "#868e96" } as CSSProperties}>
-            <div>
-              <h3>Profile</h3>
-              <ul>
-                {page.facts.map((f) => (
-                  <li key={f.label}>
-                    <span className="seo-stat-label">{f.label}</span>
-                    <b>{f.value}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {page.style?.groups.map((g) => (
-              <div key={g.name}>
-                <h3>{g.name}</h3>
+          {/* The profile and the style at a glance, then every stat by group (like UFC Stats). */}
+          <div className="seo-overview">
+            {page.style && <StyleRadar groups={page.style.groups} color={page.style.color} name={page.name} />}
+            <div className="seo-stats seo-stats-profile">
+              <div>
+                <h3>Profile</h3>
                 <ul>
-                  {g.rows.map((r) => (
-                    <li key={r.label} data-standout={r.pct >= 80 || undefined} title={`${r.pct}th percentile among active fighters`}>
-                      <span className="seo-stat-label">{r.label}</span>
-                      <b>{r.value}</b>
-                      <span className="seo-stat-bar" aria-label={`${r.pct}th percentile`}>
-                        <span style={{ width: `${r.pct}%` }} />
-                      </span>
+                  {page.facts.map((f) => (
+                    <li key={f.label}>
+                      <span className="seo-stat-label">{f.label}</span>
+                      <b>{f.value}</b>
                     </li>
                   ))}
                 </ul>
               </div>
-            ))}
+            </div>
           </div>
-          {page.style && <p className="seo-note">Per UFC fight time. Bars: where {page.name.split(" ").at(-1)} ranks among active fighters; bold = top 20%.</p>}
         </div>
         {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
         <div className="seo-card-col">
           <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
-          {page.history.length > 0 && (
-            <a className="seo-jump" href="#fight-history">
-              <span className="seo-form seo-form-mini" aria-hidden>
-                {[...page.recent].reverse().map((r) => (
-                  <span key={`${r.date}${r.opponent.name}`} data-result={r.result}>
-                    {r.result}
-                  </span>
-                ))}
-              </span>
-              All {page.history.length} UFC fights ↓
-            </a>
-          )}
         </div>
       </div>
+      {/* Down to the fight history: in the middle, where the eye is after the stats. */}
+      {page.history.length > 0 && (
+        <a className="seo-jump" href="#fight-history">
+          <span className="seo-form seo-form-mini" aria-hidden>
+            {[...page.recent].reverse().map((r) => (
+              <span key={`${r.date}${r.opponent.name}`} data-result={r.result}>
+                {r.result}
+              </span>
+            ))}
+          </span>
+          <span>All {page.history.length} UFC fights</span>
+          <span className="seo-jump-arrow" aria-hidden>
+            ↓
+          </span>
+        </a>
+      )}
       {page.next && (
         <section>
           <h2>Next fight</h2>
@@ -161,7 +146,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                   <td>{r.method}</td>
                   <td className="seo-wide">{r.round ?? "–"}</td>
                   <td className="seo-wide">{r.division}</td>
-                  <td className="seo-history-date">{dateText(r.date)}</td>
+                  <td className="seo-history-date">{new Date(`${r.date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</td>
                 </tr>
               ))}
             </tbody>

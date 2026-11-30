@@ -544,8 +544,10 @@
   font-weight: 600;
   color: var(--mantine-color-dimmed, #909296);
 }
+/* As wide as its columns need, not the page. */
 .seo-history {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -556,11 +558,11 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mantine-color-dimmed, #909296);
-  padding: 6px 8px;
+  padding: 6px 20px 6px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 .seo-history td {
-  padding: 6px 8px;
+  padding: 5px 20px 5px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   vertical-align: middle;
 }
@@ -655,10 +657,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 12px;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mantine-color-bright, #fff) !important;
+}
+.seo-article .seo-jump:hover {
+  text-decoration: none;
+  border-color: #e03131;
+}
+.seo-jump-arrow {
+  color: #ff6b6b;
+  font-size: 18px;
+  animation: seo-nudge 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-jump-arrow {
+    animation: none;
+  }
 }
 .seo-form-mini {
   display: inline-flex;
@@ -666,9 +687,9 @@
   gap: 3px;
 }
 .seo-form-mini span {
-  width: 18px;
-  height: 18px;
-  font-size: 10px;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
 }
 #fight-history {
   scroll-margin-top: 72px; /* clear of the fixed header */
@@ -690,15 +711,15 @@ html {
 /* Fighter pages use the width: the stats sit four across beside the card. */
 .seo-article.seo-page-fighter,
 .seo-article.seo-page-similar {
-  max-width: 1240px;
+  max-width: 1120px;
   padding-inline: clamp(16px, 3vw, 32px);
 }
 .seo-page-fighter .seo-profile {
   gap: 36px;
 }
 .seo-page-fighter .seo-profile .seo-stats {
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 22px;
 }
 .seo-page-fighter .seo-intro,
 .seo-page-fighter .seo-style-line {
@@ -865,4 +886,190 @@ html {
 .seo-finder-intro b {
   font-weight: 600;
   color: var(--mantine-color-bright, #fff);
+}
+
+/* ---- The style radar and the stat groups with icons ---- */
+.seo-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  margin-top: 10px;
+}
+.seo-radar {
+  flex: none;
+  width: 300px;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.seo-radar-ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+}
+.seo-radar-avg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-dasharray: 3 4;
+}
+.seo-radar-spoke {
+  stroke: rgba(255, 255, 255, 0.06);
+}
+.seo-radar-shape {
+  fill-opacity: 0.22;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.seo-radar-dot {
+  stroke: #18191c;
+  stroke-width: 1.5;
+}
+.seo-radar-label {
+  font-size: 10.5px;
+  fill: var(--mantine-color-dimmed, #909296);
+}
+.seo-radar-label[data-standout] {
+  fill: var(--mantine-color-bright, #fff);
+  font-weight: 700;
+}
+.seo-radar-group .seo-radar-arc {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.5;
+}
+.seo-radar-group foreignObject {
+  color: var(--mantine-color-dimmed, #909296);
+  overflow: visible;
+}
+.seo-stats-profile {
+  flex: 1 1 200px;
+  grid-template-columns: minmax(0, 1fr) !important;
+  margin-top: 0 !important;
+  max-width: 300px;
+}
+.seo-page-fighter .seo-profile .seo-stats-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.seo-stats h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seo-group-icon {
+  flex: none;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-group-score {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--style, #fff);
+}
+@media (max-width: 40em) {
+  .seo-overview {
+    justify-content: center;
+  }
+  .seo-stats-profile {
+    max-width: none;
+  }
+  .seo-page-fighter .seo-profile .seo-stats-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.seo-radar {
+  width: 470px;
+}
+.seo-radar-group text {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: rgba(255, 255, 255, 0.45);
+}
+
+/* ---- The radar's hover: a lit spoke, a bigger dot, the readout under it ---- */
+.seo-radar-wrap {
+  flex: none;
+  width: 470px; /* fixed, so the profile beside it doesn't shift as the readout changes */
+  max-width: 100%;
+}
+.seo-radar-shape {
+  fill: var(--style);
+  stroke: var(--style);
+}
+.seo-radar-dot {
+  fill: var(--style);
+  transition: r 120ms ease;
+}
+.seo-radar-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: pointer;
+}
+.seo-radar-stat {
+  cursor: pointer;
+}
+.seo-radar-stat[data-standout] .seo-radar-label {
+  fill: var(--mantine-color-bright, #fff);
+  font-weight: 700;
+}
+.seo-radar-stat[data-on] .seo-radar-label {
+  fill: var(--style);
+  font-weight: 700;
+}
+.seo-radar-spoke[data-on] {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+.seo-radar-group[data-on] .seo-radar-arc {
+  stroke: var(--style);
+}
+.seo-radar-group[data-on] text {
+  fill: var(--style);
+}
+.seo-radar-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  min-height: 26px;
+  margin: 2px 0 0 !important;
+  font-size: 14px;
+}
+.seo-radar-readout > span,
+.seo-radar-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seo-radar-readout b {
+  color: var(--mantine-color-bright, #fff);
+  font-variant-numeric: tabular-nums;
+}
+.seo-radar-score {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-radar-score b {
+  color: var(--style);
+  letter-spacing: 0;
+}
+.seo-radar-pct {
+  color: var(--style);
+  font-weight: 600;
+}
+.seo-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

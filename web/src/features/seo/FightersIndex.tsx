@@ -12,8 +12,20 @@ import { type IndexPage, nameMatches } from "./content";
 
 const QUICK = 8;
 const PLACEHOLDER = "Search any fighter by name";
-// What the empty box pretends to be typing: the way people search, often half a name.
-const EXAMPLES = ["Conor McGr", "Islam", "Jon Jones", "Pereira", "Topuria", "Khamzat", "Adesanya", "Sean O'Mal", "Holloway", "Poirier", "Volkanov"];
+// What the empty box pretends to be typing: the big names, in full.
+const EXAMPLES = [
+  "Conor McGregor",
+  "Islam Makhachev",
+  "Jon Jones",
+  "Alex Pereira",
+  "Ilia Topuria",
+  "Khamzat Chimaev",
+  "Israel Adesanya",
+  "Sean O'Malley",
+  "Max Holloway",
+  "Dustin Poirier",
+  "Alexander Volkanovski",
+];
 
 /** The box's placeholder, typing out EXAMPLES one after another (type, hold, delete), while
  * ``on``. Off, or for people who prefer less motion: the plain placeholder. */
@@ -59,7 +71,9 @@ const base = import.meta.env.BASE_URL;
 export function FightersIndex({ page }: { page: IndexPage }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
-  const placeholder = useTypedPlaceholder(query === "");
+  const [focused, setFocused] = useState(false);
+  // The fake typing runs only while the box is empty and not being used.
+  const placeholder = useTypedPlaceholder(query === "" && !focused);
   const groups = useMemo(
     () => page.groups.map((g) => ({ ...g, links: g.links.filter((l) => nameMatches(l.name, query)) })).filter((g) => g.links.length > 0),
     [page, query],
@@ -79,8 +93,8 @@ export function FightersIndex({ page }: { page: IndexPage }) {
       <TextInput
         type="search"
         size="lg"
-        // Ready to type on a computer; on a phone it would pop the keyboard over the page.
-        autoFocus={typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         aria-label="Search fighters by name"
         value={query}

@@ -49,6 +49,7 @@ export interface RecentRow {
 /** One of a fighter's career stats, like UFC Stats shows them, with where they rank. */
 export interface StatRow {
   label: string;
+  short: string; // the radar's spoke
   value: string;
   pct: number; // percentile among the fighters on the style map, 0-100
 }
@@ -215,6 +216,24 @@ function rankText(f: PredictorFighter): string | null {
   return null;
 }
 
+/** The radar's spoke names: a word or two each. */
+const SHORT: Record<string, string> = {
+  "Strikes landed / min": "Landed",
+  "Striking accuracy": "Accuracy",
+  "Knockdowns / 15 min": "Knockdowns",
+  "Strikes absorbed / min": "Absorbed",
+  "Strike defence": "Str. defence",
+  "Body strikes": "Body",
+  "Leg strikes": "Legs",
+  "Strikes in the clinch": "Clinch",
+  "Strikes on the ground": "Ground",
+  "Takedowns / 15 min": "Takedowns",
+  "Takedown accuracy": "TD accuracy",
+  "Control time": "Control",
+  "Sub attempts / 15 min": "Subs",
+  "Takedown defence": "TD defence",
+};
+
 /** A stat as UFC Stats would print it: "5.61", "56%". */
 function statValue(value: number, unit: string): string {
   if (unit.startsWith("%")) return `${Math.round(value)}%`;
@@ -226,7 +245,12 @@ function statGroups(d: SeoData, f: { stats: Record<string, number>; percentiles:
   const groups = new Map<string, StatRow[]>();
   for (const feature of d.styles.features) {
     const rows = groups.get(feature.group) ?? [];
-    rows.push({ label: feature.label, value: statValue(f.stats[feature.key] ?? 0, feature.unit), pct: Math.round((f.percentiles[feature.key] ?? 0) * 100) });
+    rows.push({
+      label: feature.label,
+      short: SHORT[feature.label] ?? feature.label,
+      value: statValue(f.stats[feature.key] ?? 0, feature.unit),
+      pct: Math.round((f.percentiles[feature.key] ?? 0) * 100),
+    });
     groups.set(feature.group, rows);
   }
   return [...groups.entries()].map(([name, rows]) => ({ name, rows }));
