@@ -134,8 +134,8 @@ export function EloChart({
       <p className="seo-elo-readout" aria-live="polite">
         {step ? (
           <>
-            Forecast, {-on! === 1 ? "next fight" : `${-on!} fights from now`}: <b>{Math.round(step.mean)}</b> expected · 50% between {Math.round(step.q25)} and{" "}
-            {Math.round(step.q75)}, 80% between {Math.round(step.q10)} and {Math.round(step.q90)}
+            {-on! === 1 ? "After the next fight" : `${-on!} fights from now`}: <b>{Math.round(step.mean)}</b> on average · half the time between {Math.round(step.q25)} and{" "}
+            {Math.round(step.q75)}, 8 in 10 times between {Math.round(step.q10)} and {Math.round(step.q90)}
           </>
         ) : shown ? (
           <>

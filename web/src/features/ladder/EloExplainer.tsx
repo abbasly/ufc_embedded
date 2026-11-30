@@ -74,13 +74,13 @@ export function EloExplainer() {
         <Corner name="Favourite" rating={favNow} change={after ? (favWins ? delta : -delta) : null} won={after && favWins} />
         <div className="elo-x-mid">
           {/* Before: the gap as a win chance. After: the points that changed hands. */}
-          <div className="elo-x-chance" aria-label={`Expected: favourite ${pct}%, underdog ${100 - pct}%`}>
+          <div className="elo-x-chance" aria-label={`Chance to win: favourite ${pct}%, underdog ${100 - pct}%`}>
             <span className="elo-x-fav" style={{ width: `${pct}%` }}>
               {pct}%
             </span>
             <span className="elo-x-dog">{100 - pct}%</span>
           </div>
-          <div className="elo-x-caption">{after ? (favWins ? "As expected: a small step" : "Upset: a big jump") : "Expected chance to win, from the 200-point gap"}</div>
+          <div className="elo-x-caption">{after ? (favWins ? "The favourite won: a small step" : "Upset: a big jump") : "Chance to win, from the 200-point gap"}</div>
           {after && (
             <div key={outcome} className="elo-x-flow" data-dir={favWins ? "left" : "right"} aria-hidden>
               <span>{delta} pts</span>
@@ -92,7 +92,7 @@ export function EloExplainer() {
 
       <p className="elo-x-math">
         <span>
-          Winner gains <i>K</i> × (1 − expected) ={" "}
+          Winner gains <i>K</i> × (1 − their chance to win) ={" "}
           <b>
             {K} × (1 − {winnerExpected.toFixed(2)}) = {delta}
           </b>

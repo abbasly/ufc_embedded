@@ -170,7 +170,7 @@ export default function LadderPage() {
                       <Table.Th>Fighter</Table.Th>
                       <Table.Th ta="right">Elo</Table.Th>
                       <Table.Th ta="right" visibleFrom="xs">12 mo</Table.Th>
-                      <Table.Th visibleFrom="sm">Record</Table.Th>
+                      <Table.Th visibleFrom="sm">Record (W-L-D)</Table.Th>
                       <Table.Th visibleFrom="sm">UFC rank</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
@@ -194,7 +194,7 @@ export default function LadderPage() {
                           <Change f={f} />
                         </Table.Td>
                         <Table.Td visibleFrom="sm">
-                          <RecordText record={f.record} size="xs" />
+                          <RecordText record={f.record} size="xs" legend={false} />
                         </Table.Td>
                         <Table.Td visibleFrom="sm">
                           <OfficialRank f={f} />
@@ -239,8 +239,8 @@ const year = (d: string) => d.slice(0, 4);
  * around then: early UFC fighters had few fights against few opponents, so lower peaks. */
 function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { rows: { r: AllTimeRow; place: number }[] | null; query: string; shown: number; onMore: () => void; history: History; pages: Set<string> }) {
   const navigate = useNavigate();
-  const [sort, setSort] = useState<"peak" | "final">("peak");
-  // By peak (the GOAT view) or by where they ended; the places follow the sort.
+  const [sort, setSort] = useState<"peak" | "final">("final");
+  // By where they ended (the default) or by their best ever; the places follow the sort.
   const rows = useMemo(
     () =>
       !byPeak
@@ -268,10 +268,10 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
             <Table.Tr>
               <Table.Th w={44}>#</Table.Th>
               <Table.Th>Fighter</Table.Th>
-              <SortHead by="peak">Peak</SortHead>
-              <SortHead by="final" from="xs">Final</SortHead>
+              <SortHead by="final">Final</SortHead>
+              <SortHead by="peak" from="xs">Peak</SortHead>
               <Table.Th ta="right" visibleFrom="xs">Peaked</Table.Th>
-              <Table.Th visibleFrom="sm">Record</Table.Th>
+              <Table.Th visibleFrom="sm">Record (W-L-D)</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -285,17 +285,17 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
                   <Table.Td>
                     <FighterCell f={{ ...r, note: `${r.weight_class} · ${year(r.first)}–${year(r.last)}` }} history={history} />
                   </Table.Td>
-                  <Table.Td ta="right" fw={sort === "peak" ? 800 : 400} c={sort === "peak" ? undefined : "dimmed"}>
-                    {r.peak}
-                  </Table.Td>
-                  <Table.Td ta="right" visibleFrom="xs" fw={sort === "final" ? 800 : 400} c={sort === "final" ? undefined : "dimmed"}>
+                  <Table.Td ta="right" fw={sort === "final" ? 800 : 400} c={sort === "final" ? undefined : "dimmed"}>
                     {r.final}
+                  </Table.Td>
+                  <Table.Td ta="right" visibleFrom="xs" fw={sort === "peak" ? 800 : 400} c={sort === "peak" ? undefined : "dimmed"}>
+                    {r.peak}
                   </Table.Td>
                   <Table.Td ta="right" visibleFrom="xs" c="dimmed">
                     {year(r.peakDate)}
                   </Table.Td>
                   <Table.Td visibleFrom="sm">
-                    <RecordText record={r.record} size="xs" />
+                    <RecordText record={r.record} size="xs" legend={false} />
                   </Table.Td>
                 </Table.Tr>
               );
@@ -311,7 +311,7 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
         </Center>
       )}
       <Text size="xs" c="dimmed">
-        Every UFC fighter with 3+ UFC fights, by the highest Elo they ever reached (or, sorted by Final, where they ended). Peaks are relative to who was around: early UFC fighters had fewer fights against fewer opponents, so their peaks
+        Every UFC fighter with 3+ UFC fights, by their Elo after their last UFC fight (or, sorted by Peak, the highest they ever reached). Peaks are relative to who was around: early UFC fighters had fewer fights against fewer opponents, so their peaks
         run lower.
       </Text>
     </>
