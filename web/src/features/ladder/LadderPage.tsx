@@ -7,6 +7,7 @@ import {
   Container,
   Grid,
   Group,
+  HoverCard,
   Modal,
   Paper,
   SegmentedControl,
@@ -18,11 +19,11 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { RecordText } from "../../components/RecordText";
-import { usePredictor } from "../../data/client";
+import { useMmaMath, usePredictor } from "../../data/client";
 import type { PredictorFighter } from "../../data/types";
 import { GOLD, WEIGHT_CLASSES } from "../style-map/model";
 import "./Ladder.css";
@@ -30,6 +31,8 @@ import "./Ladder.css";
 import { ACTIVE_YEARS, isActive, movers, yearChange } from "./ladder";
 import { PageLoader } from "../../components/LogoLoader";
 import { EloExplainer } from "./EloExplainer";
+import { EloChart } from "../seo/EloChart";
+import { type EloPoint, eloPointsOf } from "../seo/eloHistory";
 
 /** A fighter's own page (every fighter on the ladder has one). */
 const pagePath = (f: PredictorFighter) => `/fighters/${f.id}/`;
@@ -42,6 +45,18 @@ export default function LadderPage() {
   const navigate = useNavigate();
   const open = (f: PredictorFighter) => navigate(pagePath(f));
   const [explain, setExplain] = useState(false); // the "How is Elo calculated?" popup
+  // Each fighter's Elo history (hover a name) needs the fight list: not part of the page's first
+  // load. It's fetched once the page is idle, or at the first hover, whichever comes first.
+  const [wantHistory, setWantHistory] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWantHistory(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  const mma = useMmaMath(wantHistory);
+  const history = useMemo<History>(
+    () => ({ want: () => setWantHistory(true), of: (id) => (mma.data ? eloPointsOf(mma.data, id) : null) }),
+    [mma.data],
+  );
   const [division, setDivision] = useState<string | null>(null);
   const [scope, setScope] = useState<"active" | "all">("active");
   const [query, setQuery] = useState("");
@@ -147,7 +162,7 @@ export default function LadderPage() {
                           {place}
                         </Table.Td>
                         <Table.Td>
-                          <FighterCell f={f} />
+                          <FighterCell f={f} history={history} />
                         </Table.Td>
                         <Table.Td ta="right" fw={800}>
                           {f.elo}
@@ -186,8 +201,8 @@ export default function LadderPage() {
           {/* The year's movers, set like a markets page: beside the ladder, or above it on phones. */}
           <Grid.Col span={{ base: 12, md: 4 }} order={{ base: 1, md: 2 }}>
             <Stack gap="md">
-              <Movers title="Top gainers" fighters={movers(pool, 1)} />
-              <Movers title="Top decliners" fighters={movers(pool, -1)} />
+              <Movers title="Top gainers" fighters={movers(pool, 1)} history={history} />
+              <Movers title="Top decliners" fighters={movers(pool, -1)} history={history} />
             </Stack>
           </Grid.Col>
         </Grid>
@@ -197,8 +212,44 @@ export default function LadderPage() {
   );
 }
 
-function FighterCell({ f }: { f: PredictorFighter }) {
+/** Who can show their Elo history: ``of`` is null until the fight list is in; ``want`` asks for it. */
+interface History {
+  want: () => void;
+  of: (id: string) => EloPoint[] | null;
+}
+
+const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
+
+/** Hovering a fighter shows their Elo over the years (on screens with a pointer; a tap opens their page). */
+function EloHover({ f, history, children }: { f: PredictorFighter; history: History; children: React.ReactElement }) {
+  if (!canHover) return children;
+  const points = history.of(f.id);
   return (
+    <HoverCard openDelay={180} closeDelay={60} width={440} position="right" offset={14} shadow="md" onOpen={history.want} withinPortal>
+      <HoverCard.Target>{children}</HoverCard.Target>
+      <HoverCard.Dropdown className="elo-hover">
+        <Text size="sm" fw={700} mb={2}>
+          {f.name} <Text span size="xs" c="dimmed" fw={500}>· Elo over the years</Text>
+        </Text>
+        {points === null ? (
+          <Text size="xs" c="dimmed" py="xl" ta="center">
+            Loading…
+          </Text>
+        ) : points.length > 1 ? (
+          <EloChart key={f.id} points={points} name={f.name} width={440} height={200} />
+        ) : (
+          <Text size="xs" c="dimmed" py="md" ta="center">
+            Only one UFC fight so far.
+          </Text>
+        )}
+      </HoverCard.Dropdown>
+    </HoverCard>
+  );
+}
+
+function FighterCell({ f, history }: { f: PredictorFighter; history: History }) {
+  return (
+    <EloHover f={f} history={history}>
     <Group gap="sm" wrap="nowrap">
       <Avatar src={f.image?.url} size={32} radius="xl" color="gray" style={{ border: f.champion ? `2px solid ${GOLD}` : undefined }}>
         {f.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
@@ -213,6 +264,7 @@ function FighterCell({ f }: { f: PredictorFighter }) {
         </Text>
       </div>
     </Group>
+    </EloHover>
   );
 }
 
@@ -236,6 +288,7 @@ function OfficialRank({ f }: { f: PredictorFighter }) {
 interface MoversProps {
   title: string;
   fighters: PredictorFighter[];
+  history: History;
 }
 
 /** "Light Heavyweight" → "LHW": a division as a short code, the way a markets page shows one. */
@@ -256,7 +309,7 @@ const divisionCode = (wc: string) => {
   return `${women ? "W-" : ""}${CODES[base] ?? base}`;
 };
 
-function Movers({ title, fighters }: MoversProps) {
+function Movers({ title, fighters, history }: MoversProps) {
   return (
     <Paper withBorder className="movers">
       <div className="movers-head">
@@ -266,14 +319,14 @@ function Movers({ title, fighters }: MoversProps) {
         </Text>
       </div>
       {fighters.map((f) => (
-        <MoverRow key={f.id} f={f} />
+        <MoverRow key={f.id} f={f} history={history} />
       ))}
     </Paper>
   );
 }
 
 /** One mover: who, a line from a year ago to now, the rating now, and the change. */
-function MoverRow({ f }: { f: PredictorFighter }) {
+function MoverRow({ f, history }: { f: PredictorFighter; history: History }) {
   const from = f.elo_year_ago!;
   const d = f.elo - from;
   const pct = (100 * d) / from;
@@ -283,6 +336,7 @@ function MoverRow({ f }: { f: PredictorFighter }) {
   const hi = Math.max(f.elo_peak, from, f.elo) + 10;
   const y = (v: number) => 26 - (22 * (v - lo)) / (hi - lo);
   return (
+    <EloHover f={f} history={history}>
     <UnstyledButton component={Link} to={pagePath(f)} className="mover" data-up={up || undefined}>
       <Avatar src={f.image?.url} size={34} radius="xl" color="gray">
         {f.name[0]}
@@ -312,5 +366,6 @@ function MoverRow({ f }: { f: PredictorFighter }) {
         </span>
       </div>
     </UnstyledButton>
+    </EloHover>
   );
 }

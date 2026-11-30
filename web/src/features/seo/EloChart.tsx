@@ -2,17 +2,21 @@
 // at their debut, the peak marked. The line draws itself in, the fights pop in along it; hover a
 // fight for who, when and how many points. Plain SVG, so the static page has it too.
 
+// Its styles (and the keyframes it shares with the fighter pages) live there; the Elo page's
+// hover uses the chart too, without the rest of a fighter page.
+import "./seo.css";
+
 import { type CSSProperties, useState } from "react";
 
-import type { EloPoint } from "./content";
+import type { EloPoint } from "./eloHistory";
 
-const W = 860;
-const H = 230;
 const PAD = { left: 44, right: 16, top: 26, bottom: 26 };
 
 const dateText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 
-export function EloChart({ points, name }: { points: EloPoint[]; name: string }) {
+/** ``width`` and ``height`` in the chart's own units: smaller ones (the Elo page's hover) keep the
+ * text the same size, so it stays readable when the chart is drawn small. */
+export function EloChart({ points, name, width: W = 860, height: H = 230 }: { points: EloPoint[]; name: string; width?: number; height?: number }) {
   const [on, setOn] = useState<number | null>(null);
   const start = { rating: 1500 };
   const all = [start.rating, ...points.map((p) => p.rating)];
@@ -23,14 +27,14 @@ export function EloChart({ points, name }: { points: EloPoint[]; name: string })
   const y = (v: number) => PAD.top + ((H - PAD.top - PAD.bottom) * (hi - v)) / (hi - lo);
   const line = [`M ${x(0)} ${y(start.rating)}`, ...points.map((p, i) => `L ${x(i + 1)} ${y(p.rating)}`)].join(" ");
   const peak = points.reduce((best, p, i) => (p.rating > (points[best]?.rating ?? -Infinity) ? i : best), 0);
-  // A year label where a new year starts (not crowding: at most every other fight).
+  // A year label where a new year starts, with room between labels (at least 38 units).
   let lastYear = "";
-  let lastAt = -9;
+  let lastX = -Infinity;
   const years = points.flatMap((p, i) => {
     const yr = p.date.slice(0, 4);
-    if (yr === lastYear || i - lastAt < 2) return [];
+    if (yr === lastYear || x(i + 1) - lastX < 38) return [];
     lastYear = yr;
-    lastAt = i;
+    lastX = x(i + 1);
     return [{ i: i + 1, yr }];
   });
   const shown = on === null ? null : points[on]!;

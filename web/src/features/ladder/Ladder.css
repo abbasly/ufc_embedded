@@ -111,3 +111,11 @@
     transition: none;
   }
 }
+
+/* Hovering a fighter: their Elo over the years, in a flat dark panel. */
+.elo-hover {
+  background: #18191c;
+  border: 1px solid #2f3137;
+  border-radius: 3px;
+  padding: 10px 12px 6px;
+}

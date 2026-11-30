@@ -41,3 +41,35 @@ export function eloHistories(mma: MmaMathData): Map<number, EloStep[]> {
   cache.set(mma, out);
   return out;
 }
+
+/** A fighter's Elo after one of their UFC fights, ready to draw. */
+export interface EloPoint {
+  date: string;
+  rating: number;
+  change: number;
+  result: "W" | "L";
+  opponent: string;
+}
+
+/** A fighter's Elo after each of their UFC fights, oldest first (empty if they have none). */
+export function eloPointsOf(mma: MmaMathData, id: string): EloPoint[] {
+  const index = indexOf(mma).get(id);
+  if (index === undefined) return [];
+  return (eloHistories(mma).get(index) ?? []).map((s) => ({
+    date: s.date,
+    rating: s.rating,
+    change: s.change,
+    result: s.result,
+    opponent: mma.fighters[s.opponent]!.name,
+  }));
+}
+
+const indexes = new WeakMap<MmaMathData, Map<string, number>>();
+function indexOf(mma: MmaMathData): Map<string, number> {
+  let map = indexes.get(mma);
+  if (!map) {
+    map = new Map(mma.fighters.map((f, i) => [f.id, i]));
+    indexes.set(mma, map);
+  }
+  return map;
+}

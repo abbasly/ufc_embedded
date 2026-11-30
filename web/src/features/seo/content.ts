@@ -6,7 +6,9 @@
 import { neighboursOf } from "../../data/styleMap";
 import type { MmaMathData, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
 import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
-import { eloHistories } from "./eloHistory";
+import { type EloPoint, eloPointsOf } from "./eloHistory";
+
+export type { EloPoint } from "./eloHistory";
 import { headToHead, outcomes, winProb } from "../predictor/model";
 import { STYLE_COLORS } from "../style-map/model";
 
@@ -45,15 +47,6 @@ export interface RecentRow {
   title: boolean;
   division: string;
   underdog: number | null; // the winner's American odds, when they won as the underdog
-}
-
-/** A fighter's Elo after one of their UFC fights. */
-export interface EloPoint {
-  date: string;
-  rating: number;
-  change: number;
-  result: "W" | "L";
-  opponent: string;
 }
 
 /** One of a fighter's career stats, like UFC Stats shows them, with where they rank. */
@@ -280,7 +273,6 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const namesakes = new Map<string, number>();
   for (const f of d.predictor.fighters) namesakes.set(f.name, (namesakes.get(f.name) ?? 0) + 1);
 
-  const histories = eloHistories(d.mma); // everyone's Elo after each fight (a replay, cached)
   // For "Explore": MMA Math's chains of wins, the Elo order and each division's champion.
   const wins = winsByFighter(d.mma.fights.map(toFight));
   const byElo = [...d.predictor.fighters].sort((x, y) => y.elo - x.elo);
@@ -332,13 +324,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
               };
             });
     const recent = history.slice(0, 5);
-    const elo: EloPoint[] = (me === undefined ? [] : (histories.get(me) ?? [])).map((s) => ({
-      date: s.date,
-      rating: s.rating,
-      change: s.change,
-      result: s.result,
-      opponent: d.mma.fighters[s.opponent]!.name,
-    }));
+    const elo: EloPoint[] = eloPointsOf(d.mma, f.id); // a replay of every fight, done once and cached
     const upcoming = nextFight.get(f.id);
     let next: FighterPage["next"] = null;
     if (upcoming) {
