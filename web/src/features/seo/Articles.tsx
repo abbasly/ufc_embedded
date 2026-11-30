@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { CountUp } from "./CountUp";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage, SimilarRow } from "./content";
 
@@ -35,7 +36,17 @@ function RecordValue({ record }: { record: string }) {
   const [w, l, d] = record.split("-");
   return (
     <b className="seo-record" aria-label={`${w} wins, ${l} losses, ${d} draws`}>
-      <span data-r="w">{w}</span>-<span data-r="l">{l}</span>-<span data-r="d">{d}</span>
+      <span data-r="w">
+        <CountUp to={Number(w)} delay={150} />
+      </span>
+      -
+      <span data-r="l">
+        <CountUp to={Number(l)} delay={150} />
+      </span>
+      -
+      <span data-r="d">
+        <CountUp to={Number(d)} delay={150} />
+      </span>
     </b>
   );
 }
@@ -68,10 +79,18 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
               <div>
                 <h3>Profile</h3>
                 <ul>
-                  {page.facts.map((f) => (
-                    <li key={f.label}>
+                  {page.facts.map((f, i) => (
+                    <li key={f.label} className="seo-fact-in" style={{ "--i": i } as CSSProperties}>
                       <span className="seo-stat-label">{f.label}</span>
-                      {f.label === "Record" ? <RecordValue record={f.value} /> : <b>{f.value}</b>}
+                      {f.label === "Record" ? (
+                        <RecordValue record={f.value} />
+                      ) : /^\d+$/.test(f.value) ? (
+                        <b>
+                          <CountUp to={Number(f.value)} delay={150 + i * 80} />
+                        </b>
+                      ) : (
+                        <b>{f.value}</b>
+                      )}
                     </li>
                   ))}
                 </ul>

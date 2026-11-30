@@ -1125,3 +1125,27 @@ html {
     animation: none !important;
   }
 }
+
+/* The profile rows come in one after another, as the radar draws itself. */
+.seo-fact-in {
+  animation: seo-slide 0.45s ease-out calc(0.1s + var(--i) * 0.08s) both;
+}
+.seo-stats-profile h3 {
+  animation: seo-fade 0.4s ease-out both;
+}
+.seo-record,
+.seo-fact-in b {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes seo-slide {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-fact-in,
+  .seo-stats-profile h3 {
+    animation: none;
+  }
+}
