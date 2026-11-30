@@ -1,5 +1,4 @@
 import {
-  Anchor,
   Alert,
   Avatar,
   Badge,
@@ -8,6 +7,7 @@ import {
   Container,
   Grid,
   Group,
+  Modal,
   Paper,
   SegmentedControl,
   Select,
@@ -29,6 +29,7 @@ import "./Ladder.css";
 
 import { ACTIVE_YEARS, isActive, movers, yearChange } from "./ladder";
 import { PageLoader } from "../../components/LogoLoader";
+import { EloExplainer } from "./EloExplainer";
 
 /** A fighter's own page (every fighter on the ladder has one). */
 const pagePath = (f: PredictorFighter) => `/fighters/${f.id}/`;
@@ -40,6 +41,7 @@ export default function LadderPage() {
   // A fighter opens their own page.
   const navigate = useNavigate();
   const open = (f: PredictorFighter) => navigate(pagePath(f));
+  const [explain, setExplain] = useState(false); // the "How is Elo calculated?" popup
   const [division, setDivision] = useState<string | null>(null);
   const [scope, setScope] = useState<"active" | "all">("active");
   const [query, setQuery] = useState("");
@@ -69,16 +71,31 @@ export default function LadderPage() {
     <Container size="lg" py="md">
       <Stack gap="md">
         <Stack gap={4}>
-          <Title order={2}>Elo</Title>
-          <Text c="dimmed" size="sm" maw={720}>
-            A chess-style rating built from every UFC fight since 1994. Everyone starts at 1500; after each
-            fight the winner takes points from the loser, and upsets move more points than expected wins. One
-            ladder across all divisions.
-          </Text>
-          <Anchor component={Link} to="/fighters/" size="sm">
-            All fighters: records, styles and next fights →
-          </Anchor>
+          <Group gap="xs" align="center">
+            <Title order={2}>Elo</Title>
+            <UnstyledButton className="elo-info" onClick={() => setExplain(true)} aria-label="How is Elo calculated?">
+              <span className="elo-info-icon" aria-hidden>
+                i
+              </span>
+              How is Elo calculated?
+            </UnstyledButton>
+          </Group>
         </Stack>
+
+        {/* The explainer pops up in the middle; it plays from the start each time it opens. */}
+        <Modal
+          opened={explain}
+          onClose={() => setExplain(false)}
+          centered
+          size={760}
+          radius={3}
+          title="How is Elo calculated?"
+          transitionProps={{ transition: "pop", duration: 220 }}
+          overlayProps={{ backgroundOpacity: 0.65, blur: 2 }}
+          classNames={{ content: "elo-modal", header: "elo-modal", title: "elo-modal-title" }}
+        >
+          <EloExplainer />
+        </Modal>
 
         <Grid>
           <Grid.Col span={{ base: 12, md: 8 }} order={{ base: 2, md: 1 }}>

@@ -1,0 +1,245 @@
+/* The Elo explainer (EloExplainer.tsx): flat, square, white and red; the winner's numbers lit. */
+
+.elo-x {
+  padding: 2px 0 4px;
+}
+.elo-x-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.elo-x-head h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #dee2e6;
+}
+.elo-x-picks {
+  display: flex;
+  gap: 4px;
+}
+.elo-x-pick {
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+.elo-x-pick[data-on] {
+  color: #fff;
+  border-color: #e03131;
+}
+
+/* Favourite | the chance bar and the points changing hands | underdog. */
+.elo-x-ring {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 14px;
+}
+.elo-x-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.elo-x-corner[data-right] {
+  align-items: flex-end;
+}
+.elo-x-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c1c2c5;
+}
+.elo-x-rating {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #e9ecef;
+  transition: color 0.3s;
+}
+.elo-x-corner[data-won] .elo-x-rating {
+  color: #fff;
+}
+.elo-x-change {
+  min-height: 18px;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ff8787;
+}
+.elo-x-change[data-up] {
+  color: #69db7c;
+}
+.elo-x[data-phase="after"] .elo-x-change {
+  animation: elo-x-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.elo-x-mid {
+  position: relative;
+  min-height: 70px;
+}
+.elo-x-chance {
+  display: flex;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.elo-x-chance span {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+.elo-x-fav {
+  background: #e9ecef;
+  color: #18191c;
+  animation: elo-x-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: left;
+}
+.elo-x-dog {
+  flex: 1;
+  justify-content: flex-end;
+  background: #c92a2a;
+  color: #fff;
+}
+.elo-x[data-phase="before"] .elo-x-chance {
+  animation: elo-x-in 0.4s ease-out both;
+}
+.elo-x-caption {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+.elo-x[data-phase="after"][data-outcome="upset"] .elo-x-caption {
+  color: #ff8787;
+  font-weight: 700;
+}
+
+/* The points, flying from the loser's side to the winner's. */
+.elo-x-flow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 20px;
+  pointer-events: none;
+}
+.elo-x-flow span {
+  position: absolute;
+  top: 0;
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: #fff;
+  color: #18191c;
+}
+.elo-x-flow[data-dir="left"] span {
+  animation: elo-x-to-left 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.elo-x-flow[data-dir="right"] span {
+  background: #e03131;
+  color: #fff;
+  animation: elo-x-to-right 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.elo-x-math {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: #c1c2c5;
+}
+.elo-x-math b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.elo-x-note {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+}
+
+@keyframes elo-x-grow {
+  from { transform: scaleX(0); }
+}
+@keyframes elo-x-in {
+  from { opacity: 0.3; }
+}
+@keyframes elo-x-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.8); }
+}
+/* From the underdog's side (right) over to the favourite's (left), and the other way. */
+@keyframes elo-x-to-left {
+  from { left: 85%; opacity: 0; }
+  20% { opacity: 1; }
+  to { left: 0; opacity: 1; }
+}
+@keyframes elo-x-to-right {
+  from { left: 0; opacity: 0; }
+  20% { opacity: 1; }
+  to { left: calc(100% - 64px); opacity: 1; }
+}
+
+@media (max-width: 30em) {
+  .elo-x-ring {
+    grid-template-columns: 76px minmax(0, 1fr) 76px;
+    gap: 8px;
+  }
+  .elo-x-rating {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elo-x *,
+  .elo-x {
+    animation: none !important;
+  }
+}
+
+/* The "How is Elo calculated?" button by the title, and its popup. */
+.elo-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c1c2c5;
+  transition: border-color 0.15s, color 0.15s;
+}
+.elo-info:hover {
+  color: #fff;
+  border-color: #e03131;
+}
+.elo-info-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e03131;
+  color: #fff;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+}
+.elo-modal {
+  background: #18191c;
+}
+.elo-modal-title {
+  font-weight: 800;
+  font-size: 18px;
+}
