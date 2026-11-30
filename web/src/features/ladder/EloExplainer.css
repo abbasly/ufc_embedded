@@ -78,7 +78,7 @@
   color: #69db7c;
 }
 .elo-x[data-phase="after"] .elo-x-change {
-  animation: elo-x-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation: elo-x-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) 1.7s both; /* as the points land */
 }
 
 .elo-x-mid {
@@ -144,12 +144,12 @@
   color: #18191c;
 }
 .elo-x-flow[data-dir="left"] span {
-  animation: elo-x-to-left 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: elo-x-to-left 1.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.25s both;
 }
 .elo-x-flow[data-dir="right"] span {
   background: #e03131;
   color: #fff;
-  animation: elo-x-to-right 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: elo-x-to-right 1.8s cubic-bezier(0.45, 0.05, 0.25, 1) 0.25s both;
 }
 
 .elo-x-math {

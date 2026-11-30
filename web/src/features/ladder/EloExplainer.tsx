@@ -19,7 +19,7 @@ const E_FAV = expected(FAV, DOG); // 0.76
 type Outcome = "favourite" | "upset";
 
 const STEP_MS = 1700; // the win chance, then the result
-const HOLD_MS = 3200; // the result stays up this long before the other outcome plays
+const HOLD_MS = 5000; // the result stays up this long before the other outcome plays
 
 export function EloExplainer() {
   const reduce = useReducedMotion();
@@ -106,7 +106,7 @@ export function EloExplainer() {
 }
 
 /** A number that ticks over to its new value (ease-out), in time with the points flying across. */
-function useTween(to: number, ms = 800): number {
+function useTween(to: number, ms = 1800, delay = 250): number {
   const [shown, setShown] = useState(to);
   const from = useRef(to);
   useEffect(() => {
@@ -119,8 +119,8 @@ function useTween(to: number, ms = 800): number {
     let frame = 0;
     let t0 = 0;
     const tick = (t: number) => {
-      if (!t0) t0 = t;
-      const k = Math.min(1, (t - t0) / ms);
+      if (!t0) t0 = t + delay;
+      const k = Math.min(1, Math.max(0, (t - t0) / ms));
       const v = Math.round(start + (to - start) * (1 - (1 - k) ** 3));
       setShown(v);
       from.current = v;
@@ -128,7 +128,7 @@ function useTween(to: number, ms = 800): number {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [to, ms]);
+  }, [to, ms, delay]);
   return shown;
 }
 
