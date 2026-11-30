@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 import { CountUp } from "./CountUp";
+import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage, SimilarRow } from "./content";
 
@@ -139,6 +140,12 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
             at {page.next.card}, {dateText(page.next.date)}.
             {page.next.chance !== null && ` Our model gives ${page.name} a ${page.next.chance}% chance.`}
           </p>
+        </section>
+      )}
+      {page.elo.length > 1 && (
+        <section>
+          <h2>Elo over the years</h2>
+          <EloChart points={page.elo} name={page.name} />
         </section>
       )}
       {page.history.length > 0 && (

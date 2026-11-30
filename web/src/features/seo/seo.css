@@ -1236,3 +1236,93 @@ html {
     animation: none;
   }
 }
+
+/* ---- Elo over the years (EloChart.tsx): a white line drawing itself, the fights popping in
+   along it (wins green, losses red), the peak labelled. ---- */
+.seo-elo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.seo-elo-grid line {
+  stroke: rgba(255, 255, 255, 0.06);
+}
+.seo-elo-grid text,
+.seo-elo-year {
+  font-size: 11px;
+  fill: #909296;
+  font-variant-numeric: tabular-nums;
+}
+.seo-elo-start {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-dasharray: 3 5;
+}
+.seo-elo-line {
+  fill: none;
+  stroke: #e9ecef;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: seo-draw 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+}
+.seo-elo-dot {
+  stroke: #18191c;
+  stroke-width: 2;
+  fill: #69db7c;
+  transition: r 120ms ease;
+  animation: seo-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) var(--d) both;
+}
+.seo-elo-dot[data-result="L"] {
+  fill: #ff6b6b;
+}
+.seo-elo-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.seo-elo-peak text {
+  font-size: 12px;
+  font-weight: 800;
+  fill: #fff;
+  animation: seo-fade 0.4s ease-out var(--d) both;
+}
+.seo-elo-readout {
+  min-height: 24px;
+  margin: 4px 0 0 !important;
+  text-align: center;
+  font-size: 14px;
+  color: #c1c2c5;
+}
+.seo-elo-readout b[data-result="W"] {
+  color: #69db7c;
+}
+.seo-elo-readout b[data-result="L"] {
+  color: #ff8787;
+}
+.seo-elo-readout [data-up] {
+  color: #69db7c;
+}
+.seo-elo-readout span:not([data-up]):not(.seo-elo-hint) {
+  color: #ff8787;
+}
+.seo-elo-hint {
+  font-size: 12px;
+  color: #909296;
+}
+@keyframes seo-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+.seo-elo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-elo-line,
+  .seo-elo-dot,
+  .seo-elo-peak text {
+    animation: none;
+  }
+}

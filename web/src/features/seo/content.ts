@@ -6,6 +6,7 @@
 import { neighboursOf } from "../../data/styleMap";
 import type { MmaMathData, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
 import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
+import { eloHistories } from "./eloHistory";
 import { headToHead, outcomes, winProb } from "../predictor/model";
 import { STYLE_COLORS } from "../style-map/model";
 
@@ -46,6 +47,15 @@ export interface RecentRow {
   underdog: number | null; // the winner's American odds, when they won as the underdog
 }
 
+/** A fighter's Elo after one of their UFC fights. */
+export interface EloPoint {
+  date: string;
+  rating: number;
+  change: number;
+  result: "W" | "L";
+  opponent: string;
+}
+
 /** One of a fighter's career stats, like UFC Stats shows them, with where they rank. */
 export interface StatRow {
   label: string;
@@ -65,6 +75,7 @@ export interface FighterPage {
   recent: RecentRow[];
   style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
   history: RecentRow[]; // every UFC fight, latest first
+  elo: EloPoint[]; // their Elo after each UFC fight, oldest first
   similar: (Link & { similarity: number; image: string | null })[];
   similarPath: string | null; // the "fighters like X" page
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
@@ -269,6 +280,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const namesakes = new Map<string, number>();
   for (const f of d.predictor.fighters) namesakes.set(f.name, (namesakes.get(f.name) ?? 0) + 1);
 
+  const histories = eloHistories(d.mma); // everyone's Elo after each fight (a replay, cached)
   // For "Explore": MMA Math's chains of wins, the Elo order and each division's champion.
   const wins = winsByFighter(d.mma.fights.map(toFight));
   const byElo = [...d.predictor.fighters].sort((x, y) => y.elo - x.elo);
@@ -320,6 +332,13 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
               };
             });
     const recent = history.slice(0, 5);
+    const elo: EloPoint[] = (me === undefined ? [] : (histories.get(me) ?? [])).map((s) => ({
+      date: s.date,
+      rating: s.rating,
+      change: s.change,
+      result: s.result,
+      opponent: d.mma.fighters[s.opponent]!.name,
+    }));
     const upcoming = nextFight.get(f.id);
     let next: FighterPage["next"] = null;
     if (upcoming) {
@@ -404,6 +423,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
           }
         : null,
       history,
+      elo,
       // Men with men and women with women, as on the "fighters like X" page.
       similar: (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === f.weight_class.startsWith("Women")).slice(0, 5) : []).flatMap((n) => {
         const other = styleById.get(n.id);
