@@ -956,10 +956,6 @@ html {
   align-items: center;
   gap: 6px;
 }
-.seo-group-icon {
-  flex: none;
-  color: var(--mantine-color-dimmed, #909296);
-}
 .seo-group-score {
   margin-left: auto;
   font-size: 12px;
@@ -1148,4 +1144,56 @@ html {
   .seo-stats-profile h3 {
     animation: none;
   }
+}
+
+/* The groups in their own colours: the arcs, the names along them, the icons and the scores.
+   Looking at one spoke dims the other two groups. */
+.seo-radar-group .seo-radar-arc {
+  stroke: var(--group);
+  stroke-width: 2.5;
+  opacity: 0.75;
+}
+.seo-radar-group text {
+  fill: var(--group);
+  opacity: 0.85;
+}
+.seo-radar-group[data-on] .seo-radar-arc,
+.seo-radar-group[data-on] text {
+  stroke-width: 3;
+  opacity: 1;
+}
+.seo-radar-group[data-on] text {
+  fill: var(--group);
+}
+.seo-radar-group[data-on] .seo-radar-arc {
+  stroke: var(--group);
+}
+.seo-radar-group[data-off] .seo-radar-arc,
+.seo-radar-group[data-off] text {
+  opacity: 0.3;
+}
+.seo-radar-score b {
+  color: var(--group);
+}
+
+/* The stat being looked at takes its group's colour. */
+.seo-radar-stat[data-on] .seo-radar-label {
+  fill: var(--group);
+}
+.seo-radar-readout .seo-radar-pct {
+  color: var(--group, var(--style));
+}
+
+/* Readable labels: the profile's names and the radar's spokes a light grey, a step under the
+   white values. */
+.seo-stats-profile .seo-stat-label {
+  color: #c1c2c5;
+}
+.seo-stats-profile h3 {
+  color: #dee2e6;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.seo-radar-label {
+  fill: #b4b6ba;
 }

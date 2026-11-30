@@ -1,49 +1,20 @@
 // A fighter's style at a glance: every career stat as a spoke, their percentile as the distance
 // from the middle, the dashed ring the average fighter (50th). The spokes come in three groups
-// (striking, shot selection, grappling), marked by arcs and icons outside the rings. Plain SVG,
+// (striking, shot selection, grappling), marked by coloured arcs outside the rings. Plain SVG,
 // so the static copy of the page has it too.
 
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
 
 import type { StatRow } from "./content";
 
-const ICON_PATHS: Record<string, ReactNode> = {
-  // a fist, knuckles forward
-  Striking: (
-    <>
-      <path d="M7 10V7.5a1.5 1.5 0 0 1 3 0V10" />
-      <path d="M10 9.5V6.5a1.5 1.5 0 0 1 3 0v3" />
-      <path d="M13 9.5V7a1.5 1.5 0 0 1 3 0v3" />
-      <path d="M16 10V8.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1.5A5.5 5.5 0 0 1 6 14.5V11a1.5 1.5 0 0 1 3 0v1.5" />
-    </>
-  ),
-  // a target: where the shots go
-  "Shot selection": (
-    <>
-      <circle cx="12" cy="12" r="8" />
-      <circle cx="12" cy="12" r="4.5" />
-      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-    </>
-  ),
-  // two links locked together: a hold
-  Grappling: (
-    <>
-      <rect x="2.5" y="8" width="11" height="8" rx="4" />
-      <rect x="10.5" y="8" width="11" height="8" rx="4" />
-    </>
-  ),
+/** Each stat group's colour: red striking, violet grappling, cyan for where the strikes go.
+ * Kept apart for colour-blind readers too (OKLab distance 15+ under protan, deutan and tritan)
+ * and readable on the dark page (contrast 5+). */
+export const GROUP_COLORS: Record<string, string> = {
+  Striking: "#ff6b6b",
+  "Shot selection": "#3bc9db",
+  Grappling: "#9775fa",
 };
-
-/** The icon of a stat group, as an inline SVG at ``size`` px. */
-export function GroupIcon({ group, size = 16 }: { group: string; size?: number }) {
-  const paths = ICON_PATHS[group];
-  if (!paths) return null;
-  return (
-    <svg className="seo-group-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {paths}
-    </svg>
-  );
-}
 
 // Rings, inside out: the chart (R), a thin arc per group (ARC_R), the group's name along it
 // (NAME_R), then the spoke names (LABEL_R). Nothing shares a ring, so nothing touches.
@@ -105,7 +76,13 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
           const below = Math.cos((a0 + a1) / 2) < 0; // under the middle: run the text the other way
           const id = `${uid}-${s.from}`;
           return (
-            <g key={s.name} className="seo-radar-group" data-on={(shown && shown.group === s.name) || undefined}>
+            <g
+              key={s.name}
+              className="seo-radar-group"
+              data-on={(shown && shown.group === s.name) || undefined}
+              data-off={(shown && shown.group !== s.name) || undefined}
+              style={{ "--group": GROUP_COLORS[s.name] } as CSSProperties}
+            >
               <path className="seo-radar-arc" d={arc(a0, a1, ARC_R)} pathLength={1} />
               <path id={id} d={arc(a0, a1, NAME_R, below)} fill="none" stroke="none" />
               <text dominantBaseline="middle">
@@ -128,7 +105,7 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
               className="seo-radar-stat"
               data-on={on === i || undefined}
               data-standout={r.pct >= 80 || undefined}
-              style={{ "--i": i } as CSSProperties}
+              style={{ "--i": i, "--group": GROUP_COLORS[r.group] } as CSSProperties}
               {...look(i)}
             >
               {/* A wide invisible spoke, so the whole line answers the pointer. */}
@@ -142,18 +119,16 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
         })}
       </svg>
       {/* The readout: the stat being looked at, or each group's score. */}
-      <p className="seo-radar-readout" aria-live="polite">
+      <p className="seo-radar-readout" aria-live="polite" style={shown ? ({ "--group": GROUP_COLORS[shown.group] } as CSSProperties) : undefined}>
         {shown ? (
           <>
-            <GroupIcon group={shown.group} />
             <span>{shown.label}</span>
             <b>{shown.value}</b>
             <span className="seo-radar-pct">{ordinal(shown.pct)} percentile</span>
           </>
         ) : (
           spans.map((s) => (
-            <span key={s.name} className="seo-radar-score">
-              <GroupIcon group={s.name} />
+            <span key={s.name} className="seo-radar-score" style={{ "--group": GROUP_COLORS[s.name] } as CSSProperties}>
               {s.name} <b>{s.score}</b>
             </span>
           ))
