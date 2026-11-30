@@ -3,14 +3,14 @@
 // has arrived, so there's no flash of a spinner.
 
 import { Stack } from "@mantine/core";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useMmaMath, usePredictor, useStyleMap } from "../../data/client";
 import { NotFoundPage } from "../../pages/NotFoundPage";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
 import { SeoArticle } from "./Articles";
-import { buildPages, type FighterPage } from "./content";
+import { buildPages, type FighterPage, fightersIndex } from "./content";
 import { FightersIndex } from "./FightersIndex";
 import { prerendered, prerenderedPath } from "./prerendered";
 import { ShareFighter } from "./ShareFighter";
@@ -35,20 +35,38 @@ export default function SeoPage() {
   const pages = useMemo(
     () =>
       predictor.data && mma.data && styles.data
-        ? buildPages({ predictor: predictor.data, mma: mma.data, styles: styles.data }, `${window.location.origin}${base}`)
+        ? buildPages({ predictor: predictor.data, mma: mma.data, styles: styles.data }, `${window.location.origin}${base}`, path)
         : null,
-    [predictor.data, mma.data, styles.data, base],
+    [predictor.data, mma.data, styles.data, base, path],
   );
   const page = pages?.get(path);
+  // The fighters list needs only the predictor's data: show it (and its search) as soon as that's in.
+  const index = useMemo(
+    () => (path === "fighters" && predictor.data ? fightersIndex(predictor.data, `${window.location.origin}${base}`) : null),
+    [path, predictor.data, base],
+  );
 
   useEffect(() => {
     if (page) document.title = page.meta.title;
   }, [page]);
 
+  // Back to this page with the browser's back button: it comes out of the back/forward cache as
+  // it was left, its animations over. Count each such return, to mount the page fresh (below).
+  const [returns, setReturns] = useState(0);
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => e.persisted && setReturns((n) => n + 1);
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+
+  if (index) return <FightersIndex page={index} />;
   if (!pages) {
     // Still loading: keep showing the static copy of this page, if that's what we have.
     return path === prerenderedPath && prerendered ? <div dangerouslySetInnerHTML={{ __html: prerendered }} /> : null;
   }
   if (page?.kind === "index" && page.meta.path === "fighters") return <FightersIndex page={page} />;
-  return page ? <SeoArticle page={page} card={page.kind === "fighter" ? <FighterCard page={page} /> : undefined} /> : <NotFoundPage />;
+  // Keyed by the page (and each return to it): going from one fighter to another, or back,
+  // mounts it fresh, so the radar draws itself and the numbers count up again, instead of
+  // keeping the last visit's ended animations.
+  return page ? <SeoArticle key={`${path}#${returns}`} page={page} card={page.kind === "fighter" ? <FighterCard page={page} /> : undefined} /> : <NotFoundPage />;
 }

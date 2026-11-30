@@ -256,8 +256,10 @@ function statGroups(d: SeoData, f: { stats: Record<string, number>; percentiles:
   return [...groups.entries()].map(([name, rows]) => ({ name, rows }));
 }
 
-/** Every page, keyed by path. */
-export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageModel> {
+/** Every page, keyed by path. With ``only`` (a path), just that page: what the app shows, without
+ * working out all 1,900 (half a second on a laptop, seconds on a phone). */
+export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<string, SeoPageModel> {
+  const wanted = (...paths: string[]) => !only || paths.includes(only);
   const pages = new Map<string, SeoPageModel>();
   const add = (p: SeoPageModel) => pages.set(p.meta.path, p);
   const byId = new Map(d.predictor.fighters.map((f) => [f.id, f]));
@@ -284,6 +286,7 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
   }
 
   for (const f of d.predictor.fighters) {
+    if (!wanted(fighterPath(f.id), similarPath(f.id))) continue;
     const path = fighterPath(f.id);
     const style = styleById.get(f.id);
     const cluster = style ? d.styles.clusters.find((c) => c.id === style.cluster) : undefined;
@@ -505,6 +508,7 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
   }
 
   for (const card of cards) {
+    if (!wanted(cardPath(card), ...card.fights.map(fightPath))) continue;
     const name = cardName(card);
     const short = shortCard(name);
     const path = cardPath(card);
@@ -549,6 +553,7 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     });
 
     for (const f of card.fights) {
+      if (!wanted(fightPath(f))) continue;
       const fPath = fightPath(f);
       const { a, b, pA } = predict(d, byId, f);
       const titleText = `${f.a_name} vs ${f.b_name}`;
@@ -627,27 +632,8 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     }
   }
 
-  const divisions = new Map<string, PredictorFighter[]>();
-  for (const f of d.predictor.fighters) divisions.set(f.weight_class, [...(divisions.get(f.weight_class) ?? []), f]);
-  add({
-    kind: "index",
-    heading: "UFC fighters",
-    intro: `Records, Elo ratings, fighting styles and next fights for ${d.predictor.fighters.length} UFC fighters, by division.`,
-    counts: { items: d.predictor.fighters.length, groups: divisions.size },
-    groups: [...divisions.entries()]
-      .sort(([, x], [, y]) => y.length - x.length)
-      .map(([heading, fighters]) => ({
-        heading,
-        links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record), image: f.image?.url ?? null })),
-      })),
-    meta: {
-      path: "fighters",
-      title: `All UFC fighters: records, ratings and styles | ${SITE}`,
-      description: `Every UFC fighter by division: record, Elo rating, fighting style, recent results and next fight.`,
-      jsonLd: [breadcrumbs(siteUrl, [{ name: "Fighters", path: "fighters" }])],
-    },
-  });
-  add({
+  if (wanted("fighters")) add(fightersIndex(d.predictor, siteUrl));
+  if (wanted("cards")) add({
     kind: "index",
     heading: "Upcoming UFC cards",
     intro: `Predictions for every announced fight on the next UFC cards. ${NOT_ADVICE}`,
@@ -663,4 +649,29 @@ export function buildPages(d: SeoData, siteUrl: string): Map<string, SeoPageMode
     },
   });
   return pages;
+}
+
+/** The list of every fighter, by division. Only needs the predictor's data, so the page can show
+ * (and search it) before the rest has loaded. */
+export function fightersIndex(predictor: PredictorData, siteUrl: string): IndexPage {
+  const divisions = new Map<string, PredictorFighter[]>();
+  for (const f of predictor.fighters) divisions.set(f.weight_class, [...(divisions.get(f.weight_class) ?? []), f]);
+  return {
+    kind: "index",
+    heading: "UFC fighters",
+    intro: `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division.`,
+    counts: { items: predictor.fighters.length, groups: divisions.size },
+    groups: [...divisions.entries()]
+      .sort(([, x], [, y]) => y.length - x.length)
+      .map(([heading, fighters]) => ({
+        heading,
+        links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record), image: f.image?.url ?? null })),
+      })),
+    meta: {
+      path: "fighters",
+      title: `All UFC fighters: records, ratings and styles | ${SITE}`,
+      description: `Every UFC fighter by division: record, Elo rating, fighting style, recent results and next fight.`,
+      jsonLd: [breadcrumbs(siteUrl, [{ name: "Fighters", path: "fighters" }])],
+    },
+  };
 }

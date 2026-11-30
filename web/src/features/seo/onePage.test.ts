@@ -1,0 +1,20 @@
+// The app builds just the page it shows (buildPages with ``only``): it must be the very same
+// page the full build makes, and only that one.
+import { readFileSync } from "node:fs";
+
+import { expect, it } from "vitest";
+
+import { hydrateStyleMap } from "../../data/styleMap";
+import { buildPages } from "./content";
+
+const json = (f: string) => JSON.parse(readFileSync(`public/data/${f}`, "utf8"));
+
+it("builds one page the same as the full build does", () => {
+  const d = { predictor: json("predictor.json"), mma: json("mma_math.json"), styles: hydrateStyleMap(json("style_map.json")) };
+  const all = buildPages(d, "https://x/");
+  for (const path of ["fighters/islam-makhachev", "fighters/islam-makhachev/similar", "fighters", "cards"]) {
+    const one = buildPages(d, "https://x/", path);
+    expect(one.get(path)).toEqual(all.get(path));
+    expect(one.size).toBeLessThanOrEqual(2); // the page (a fighter's comes with their "similar" page)
+  }
+});

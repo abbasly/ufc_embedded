@@ -100,7 +100,17 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
         </div>
         {/* In the static page the photo holds the card's place, so nothing jumps when it arrives. */}
         <div className="seo-card-col">
-          <div className="seo-card">{card ?? (page.image && <img className="seo-card-photo" src={page.image.url} alt={page.name} width={300} height={150} loading="eager" />)}</div>
+          {/* In the static page, a card-shaped stand-in with the photo where the card has it, so
+              the card arrives in place instead of replacing a different picture. */}
+          <div className="seo-card">
+            {card ? (
+              <div className="seo-card-live">{card}</div>
+            ) : (
+              <div className="seo-card-skeleton" aria-hidden={!page.image}>
+                {page.image && <img src={page.image.url} alt={page.name} width={256} height={150} loading="eager" />}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {/* Down to the fight history: in the middle, where the eye is after the stats. */}

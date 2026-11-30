@@ -154,9 +154,18 @@ await vite.close();
 /** Safe inside a <script>: nothing in the data can close the tag. */
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
+// These pages are drawn from the site's data: start downloading it with the page itself, in
+// parallel with the app's code, instead of once that has arrived and run (src/data/client.ts
+// picks the downloads up). The fighters list needs only the predictor's file.
+const dataBase = `${process.env.BASE_PATH || "/"}data/`;
+const prefetch = (files) =>
+  `<script>window.__prefetch={};${JSON.stringify(files)}.forEach(function(f){window.__prefetch[f]=fetch(${JSON.stringify(dataBase)}+f,{cache:"no-cache"})})</script>`;
+
 for (const seo of pages) {
   const { path, title, description, jsonLd: data } = seo.meta;
+  const files = path === "fighters" ? ["predictor.json"] : ["predictor.json", "style_map.json", "mma_math.json"];
   const page = pageHtml({ url: `${siteUrl}${path}/`, title, description, image: "og-predictor.png" })
+    .replace("<head>", `<head>\n    ${prefetch(files)}`)
     .replace('<div id="root"></div>', `<div id="root">${renderToStaticMarkup(createElement(SeoArticle, { page: seo }))}</div>`)
     .replace("</head>", `  ${data.map(jsonLd).join("\n    ")}\n  </head>`);
   mkdirSync(`dist/${path}`, { recursive: true });

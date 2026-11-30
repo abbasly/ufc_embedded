@@ -18,9 +18,19 @@ import { hydrateStyleMap } from "./styleMap";
 
 const DATA_URL = `${import.meta.env.BASE_URL}data`;
 
+declare global {
+  interface Window {
+    /** Data downloads a page started in its <head>, before the app's code arrived. */
+    __prefetch?: Record<string, Promise<Response>>;
+  }
+}
+
 async function fetchJson<T extends { schema_version: number }>(file: string, version: number): Promise<T> {
-  // Revalidate every time so a fresh deploy never pairs new code with stale cached data.
-  const res = await fetch(`${DATA_URL}/${file}`, { cache: "no-cache" });
+  // Revalidate every time so a fresh deploy never pairs new code with stale cached data. A page
+  // may have started the download already, in its <head> (scripts/route-previews.mjs): use that.
+  const started = window.__prefetch?.[file];
+  if (started) delete window.__prefetch![file];
+  const res = await (started ?? fetch(`${DATA_URL}/${file}`, { cache: "no-cache" }));
   if (!res.ok) throw new Error(`Failed to load ${file}: ${res.status}`);
   const data = (await res.json()) as T;
   if (data.schema_version > version && reloadOnce(file)) {

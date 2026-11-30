@@ -1197,3 +1197,42 @@ html {
 .seo-radar-label {
   fill: #b4b6ba;
 }
+
+/* The card's stand-in until the app has loaded: the card's shape, its frame, the photo in the
+   card's photo window. The real card fades in over the same spot. */
+.seo-card-skeleton {
+  position: relative;
+  aspect-ratio: 63 / 88;
+  width: 100%;
+  padding: 3.4%;
+  border-radius: 6%/4.3%;
+  background: linear-gradient(150deg, #2c2e33, #1d1e21);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.seo-card-skeleton::before {
+  content: "";
+  position: absolute;
+  inset: 3.4%;
+  border-radius: 3.5%/2.5%;
+  background: linear-gradient(160deg, #3a3d44, #25272b);
+}
+.seo-card-skeleton img {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 15.5%;
+  width: 82%;
+  height: 29%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border-radius: 1px;
+}
+.seo-card-live {
+  animation: seo-fade 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-card-live {
+    animation: none;
+  }
+}
