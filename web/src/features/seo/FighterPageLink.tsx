@@ -7,7 +7,8 @@ import { Link } from "react-router-dom";
 
 import { usePredictor, useStyleMap } from "../../data/client";
 
-function useFighterPage(id: string): string | null {
+/** A fighter's page, if they have one (only recently active fighters do). */
+export function useFighterPage(id: string): string | null {
   const { data } = usePredictor();
   return data?.fighters.some((f) => f.id === id) ? `/fighters/${id}/` : null;
 }

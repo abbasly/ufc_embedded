@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import type { Fighter as StyleFighter, MmaFighter, StyleMapData } from "../../data/types";
 import { RecordText } from "../../components/RecordText";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
-import { FighterPageButton } from "../seo/FighterPageLink";
+import { FighterPageButton, useFighterPage } from "../seo/FighterPageLink";
 import { GOLD, STYLE_COLORS, ordinal } from "../style-map/model";
 import { type Fight, isUpset } from "./graph";
 
@@ -78,6 +78,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
   const cluster = style && lookup.styleMap?.clusters.find((c) => c.id === style.cluster);
   const color = cluster ? STYLE_COLORS[cluster.name] : undefined;
   const initials = fighter.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+  const page = useFighterPage(fighter.id);
 
   // Shown instead of the trading card for fighters outside the predictor's data (legends).
   const details = (
@@ -119,7 +120,15 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
   return (
     <HoverCard openDelay={120} width={230} styles={{ dropdown: { background: "transparent", border: "none", boxShadow: "none", padding: 0 } }}>
       <HoverCard.Target>
-        <Stack gap={2} align="center" w={70} style={{ opacity: faded ? 0.5 : 1, cursor: "default" }}>
+        <Stack
+          gap={2}
+          align="center"
+          w={70}
+          className="mm-chip"
+          style={{ opacity: faded ? 0.5 : 1, cursor: page ? "pointer" : "default", color: "inherit", textDecoration: "none" }}
+          // Click (or tap): the fighter's page, when they have one; hovering still shows the card.
+          renderRoot={page ? (props) => <Link {...props} to={page} /> : undefined}
+        >
           <Avatar
             src={fighter.image?.url}
             size={48}
