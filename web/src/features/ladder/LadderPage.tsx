@@ -69,7 +69,7 @@ export default function LadderPage() {
     <Container size="lg" py="md">
       <Stack gap="md">
         <Stack gap={4}>
-          <Title order={2}>Elo ladder</Title>
+          <Title order={2}>Elo</Title>
           <Text c="dimmed" size="sm" maw={720}>
             A chess-style rating built from every UFC fight since 1994. Everyone starts at 1500; after each
             fight the winner takes points from the loser, and upsets move more points than expected wins. One

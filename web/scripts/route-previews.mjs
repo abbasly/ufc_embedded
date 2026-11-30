@@ -20,7 +20,7 @@ const ROUTES = [
     description:
       "A machine learning project by Anar Abbasli: three decades of UFC fights turned into a fighting style map, a fight predictor, Elo rankings and MMA math. Free, no sign-up.",
     image: "og.png",
-    text: "A personal machine learning project by Anar Abbasli, built on every UFC fight since 1994: a 3D map of fighting styles, a fight predictor, an Elo ladder and MMA math.",
+    text: "A personal machine learning project by Anar Abbasli, built on every UFC fight since 1994: a 3D map of fighting styles, a fight predictor, Elo ratings and MMA math.",
   },
   {
     path: "fighter-lab",

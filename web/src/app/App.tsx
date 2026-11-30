@@ -41,7 +41,7 @@ const NAV: NavItem[] = [
   ...(accountsEnabled ? [{ to: "/pickem", label: "Pick'em", short: "Picks", icon: ICONS.picks }] : []),
   { to: "/predictor", label: "Predictor", short: "Predict", icon: ICONS.predictor },
   { to: "/mma-math", label: "MMA Math", short: "Math", icon: ICONS.math, fresh: !accountsEnabled },
-  { to: "/ladder", label: "Ladder", icon: ICONS.ladder },
+  { to: "/ladder", label: "Elo", icon: ICONS.ladder },
   { to: "/fighters", label: "Fighters", icon: ICONS.fighters },
   { to: "/about", label: "About", icon: ICONS.about },
 ];

@@ -366,10 +366,10 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       title: "Predictor",
       text: rivalF ? `${last} vs ${lastName(rivalF.name)}: who wins, and how` : `${last} against anyone: who wins, and how`,
     });
-    explore.push({ href: "ladder", title: "Elo ladder", text: `#${eloPlace.get(f.id)} of ${byElo.length} by Elo (${f.elo}), all divisions` });
+    explore.push({ href: "ladder", title: "Elo", text: `#${eloPlace.get(f.id)} of ${byElo.length} by Elo (${f.elo}), all divisions` });
     const intro = [
       `${f.name} is a ${f.weight_class} UFC fighter with a professional record of ${record}${rank ? `, currently ${f.champion ? "the" : "ranked"} ${rank}` : ""}.`,
-      `Rated ${f.elo} on our Elo ladder, replayed from every UFC fight since 1994.`,
+      `Elo rating ${f.elo}, replayed from every UFC fight since 1994.`,
       cluster ? `By fighting style, ${lastName(f.name)} is one of the ${cluster.name.toLowerCase()}.` : "",
       next ? `Next up: ${next.opponent} at ${shortCard(next.card)} on ${longDate(next.date)}.` : "",
     ]

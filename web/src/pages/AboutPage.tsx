@@ -54,7 +54,7 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { title: "Fight Predictor", text: "Win chance and how it ends", to: "/predictor" },
       { title: "MMA Math", text: "Anyone beats anyone, in circles", to: "/mma-math" },
       { title: "Fighter Lab", text: "Fighter math, and every fighter in 3D by how they fight", to: "/fighter-lab" },
-      { title: "Elo Ladder", text: "Chess-style ratings vs official ranks", to: "/ladder" },
+      { title: "Elo", text: "Chess-style ratings vs official ranks", to: "/ladder" },
     ],
   },
 ];
