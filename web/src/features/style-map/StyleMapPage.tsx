@@ -100,7 +100,8 @@ export default function StyleMapPage() {
   }, [data, mathTerms, dims, sameDivision, replays]);
 
   // Keys: Esc closes the sum or the fighter, M opens/closes fighter math, 2 and 3 switch the
-  // view; "/" jumps to "Find a fighter" (app/FighterSearch.tsx). Not while typing in a box.
+  // view; "/" opens the fighter search (app/FighterSearch.tsx), as on every page. Not while
+  // typing in a box.
   const openMathRef = useRef<() => void>(() => undefined);
   useHotkeys([
     [
@@ -170,10 +171,9 @@ export default function StyleMapPage() {
             data={data.fighters.map((f) => ({ value: f.id, label: f.name })).sort((a, b) => a.label.localeCompare(b.label))}
             value={selectedId}
             onChange={select}
-            data-find-fighter
           />
           <Text size="xs" c="dimmed" className="shortcut-keys" mt={-8}>
-            <kbd>/</kbd> find · <kbd>M</kbd> fighter math · <kbd>2</kbd>
+            <kbd>/</kbd> fighter pages · <kbd>M</kbd> fighter math · <kbd>2</kbd>
             <kbd>3</kbd> view · <kbd>Esc</kbd> close
           </Text>
           <div>

@@ -1,6 +1,5 @@
 // Find any fighter from anywhere: the magnifier in the header, or "/" and Ctrl/⌘ K. Type a name,
-// pick with the arrow keys and Enter (or a click), land on their page. On a page with its own
-// fighter box (Fighter Lab's "Find a fighter", marked data-find-fighter), "/" goes to that one.
+// pick with the arrow keys and Enter (or a click), land on their page.
 
 import "./FighterSearch.css";
 
@@ -37,14 +36,7 @@ export function FighterSearch() {
     setOpen(true);
   };
   useHotkeys([
-    [
-      "/",
-      () => {
-        const own = document.querySelector<HTMLInputElement>("[data-find-fighter] input, input[data-find-fighter]");
-        if (own) own.focus();
-        else show();
-      },
-    ],
+    ["/", show],
     ["mod+K", show],
   ]);
 
