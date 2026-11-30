@@ -264,7 +264,7 @@ function FighterCard({ fighter, options, value: id, onChange }: CardProps) {
       {fighter && <FighterTradingCard id={fighter.id} />}
       {fighter && (
         <FighterPageLink id={fighter.id} size="sm" ta="center">
-          {fighter.name.split(" ").at(-1)}'s record and next fight →
+          {fighter.name.split(" ").at(-1)}'s fighter page →
         </FighterPageLink>
       )}
     </Stack>

@@ -288,7 +288,7 @@ function Similar({ page }: { page: SimilarPage }) {
         </section>
       )}
       <p className="seo-links">
-        <a href={href(page.fighterPath)}>{page.name}'s record and next fight</a>
+        <a href={href(page.fighterPath)}>{page.name.split(" ").at(-1)}'s fighter page</a>
         <a href={`${base}fighter-lab?fighter=${page.id}`}>See them together in Fighter Lab</a>
         <a href={`${base}predictor?a=${page.id}`}>Predict a fight</a>
       </p>

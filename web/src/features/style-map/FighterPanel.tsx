@@ -64,7 +64,7 @@ export function FighterPanel(props: Props) {
       <Button component={Link} to={`/predictor?a=${fighter.id}`} variant="light">
         Predict a fight with {fighter.name.split(" ").at(-1)}
       </Button>
-      <FighterPageButton id={fighter.id}>{fighter.name.split(" ").at(-1)}'s record and next fight</FighterPageButton>
+      <FighterPageButton id={fighter.id}>{fighter.name.split(" ").at(-1)}'s fighter page</FighterPageButton>
 
       <SimilarFighters {...props} fighter={fighter} byId={byId} />
 
