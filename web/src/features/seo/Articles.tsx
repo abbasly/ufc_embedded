@@ -30,6 +30,16 @@ function Crumbs({ trail }: { trail: { name: string; path: string | null }[] }) {
   );
 }
 
+/** "22-7-0" with the wins green, the losses red and the draws grey. */
+function RecordValue({ record }: { record: string }) {
+  const [w, l, d] = record.split("-");
+  return (
+    <b className="seo-record" aria-label={`${w} wins, ${l} losses, ${d} draws`}>
+      <span data-r="w">{w}</span>-<span data-r="l">{l}</span>-<span data-r="d">{d}</span>
+    </b>
+  );
+}
+
 /** A small square photo, or an empty square of the same size. */
 function Photo({ url, size }: { url: string | null; size: number }) {
   return url ? <img className="seo-photo" src={url} alt="" width={size} height={size} loading="lazy" /> : <span className="seo-photo" style={{ width: size, height: size }} />;
@@ -61,7 +71,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                   {page.facts.map((f) => (
                     <li key={f.label}>
                       <span className="seo-stat-label">{f.label}</span>
-                      <b>{f.value}</b>
+                      {f.label === "Record" ? <RecordValue record={f.value} /> : <b>{f.value}</b>}
                     </li>
                   ))}
                 </ul>

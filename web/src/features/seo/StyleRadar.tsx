@@ -106,7 +106,7 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
           const id = `${uid}-${s.from}`;
           return (
             <g key={s.name} className="seo-radar-group" data-on={(shown && shown.group === s.name) || undefined}>
-              <path className="seo-radar-arc" d={arc(a0, a1, ARC_R)} />
+              <path className="seo-radar-arc" d={arc(a0, a1, ARC_R)} pathLength={1} />
               <path id={id} d={arc(a0, a1, NAME_R, below)} fill="none" stroke="none" />
               <text dominantBaseline="middle">
                 <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
@@ -116,14 +116,21 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
             </g>
           );
         })}
-        <polygon className="seo-radar-shape" points={shape} />
+        <polygon className="seo-radar-shape" points={shape} style={{ transformOrigin: `${CX}px ${CY}px` }} />
         {rows.map((r, i) => {
           const [x, y] = point(angle(i), radius(r.pct));
           const [lx, ly] = point(angle(i), LABEL_R);
           const [hx, hy] = point(angle(i), LABEL_R + 8);
           const side = Math.sin(angle(i));
           return (
-            <g key={r.label} className="seo-radar-stat" data-on={on === i || undefined} data-standout={r.pct >= 80 || undefined} {...look(i)}>
+            <g
+              key={r.label}
+              className="seo-radar-stat"
+              data-on={on === i || undefined}
+              data-standout={r.pct >= 80 || undefined}
+              style={{ "--i": i } as CSSProperties}
+              {...look(i)}
+            >
               {/* A wide invisible spoke, so the whole line answers the pointer. */}
               <line className="seo-radar-hit" x1={CX} y1={CY} x2={hx} y2={hy} />
               <circle className="seo-radar-dot" cx={x} cy={y} r={on === i ? 5 : 3.2} />

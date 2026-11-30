@@ -1073,3 +1073,55 @@ html {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* The record in colour. */
+.seo-record [data-r="w"] {
+  color: var(--mantine-color-green-4, #69db7c);
+}
+.seo-record [data-r="l"] {
+  color: var(--mantine-color-red-4, #ff8787);
+}
+.seo-record [data-r="d"] {
+  color: var(--mantine-color-dimmed, #909296);
+}
+
+/* The radar draws itself in: the rings, then the group arcs around, the shape growing out of
+   the middle, and the dots one by one. */
+.seo-radar-ring,
+.seo-radar-avg,
+.seo-radar-spoke {
+  animation: seo-fade 0.5s ease-out both;
+}
+.seo-radar-arc {
+  stroke-dasharray: 1;
+  animation: seo-draw 0.8s ease-out 0.15s both;
+}
+.seo-radar-group text {
+  animation: seo-fade 0.5s ease-out 0.6s both;
+}
+.seo-radar-shape {
+  animation: seo-grow 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.05) 0.35s both;
+}
+.seo-radar-dot {
+  animation: seo-fade 0.3s ease-out calc(0.55s + var(--i) * 0.04s) both;
+}
+.seo-radar-label {
+  animation: seo-fade 0.4s ease-out calc(0.4s + var(--i) * 0.03s) both;
+}
+@keyframes seo-fade {
+  from { opacity: 0; }
+}
+@keyframes seo-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes seo-grow {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-radar *,
+  .seo-radar-arc {
+    animation: none !important;
+  }
+}
