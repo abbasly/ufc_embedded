@@ -170,7 +170,7 @@ export default function LadderPage() {
                       <Table.Th>Fighter</Table.Th>
                       <Table.Th ta="right">Elo</Table.Th>
                       <Table.Th ta="right" visibleFrom="xs">12 mo</Table.Th>
-                      <Table.Th visibleFrom="sm">Record (W-L-D)</Table.Th>
+                      <Table.Th visibleFrom="sm">Record</Table.Th>
                       <Table.Th visibleFrom="sm">UFC rank</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
@@ -271,7 +271,7 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
               <SortHead by="final">Final</SortHead>
               <SortHead by="peak" from="xs">Peak</SortHead>
               <Table.Th ta="right" visibleFrom="xs">Peaked</Table.Th>
-              <Table.Th visibleFrom="sm">Record (W-L-D)</Table.Th>
+              <Table.Th visibleFrom="sm">Record</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
