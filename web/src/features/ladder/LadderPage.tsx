@@ -28,7 +28,7 @@ import type { PredictorFighter } from "../../data/types";
 import { GOLD, WEIGHT_CLASSES } from "../style-map/model";
 import "./Ladder.css";
 
-import { ACTIVE_YEARS, isActive, movers, yearChange } from "./ladder";
+import { ACTIVE_YEARS, type AllTimeRow, allTimeRanking, isActive, movers, yearChange } from "./ladder";
 import { PageLoader } from "../../components/LogoLoader";
 import { EloExplainer } from "./EloExplainer";
 import { EloChart } from "../seo/EloChart";
@@ -47,18 +47,19 @@ export default function LadderPage() {
   const [explain, setExplain] = useState(false); // the "How is Elo calculated?" popup
   // Each fighter's Elo history (hover a name) needs the fight list: not part of the page's first
   // load. It's fetched once the page is idle, or at the first hover, whichever comes first.
+  // All time is the default: everyone wants the GOAT. It needs the fight list (fetched now).
+  const [scope, setScope] = useState<"allTime" | "active" | "all">("allTime");
   const [wantHistory, setWantHistory] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setWantHistory(true), 1500);
     return () => clearTimeout(t);
   }, []);
-  const mma = useMmaMath(wantHistory);
+  const mma = useMmaMath(wantHistory || scope === "allTime");
   const history = useMemo<History>(
     () => ({ want: () => setWantHistory(true), of: (id) => (mma.data ? eloPointsOf(mma.data, id) : null) }),
     [mma.data],
   );
   const [division, setDivision] = useState<string | null>(null);
-  const [scope, setScope] = useState<"active" | "all">("active");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
 
@@ -66,6 +67,7 @@ export default function LadderPage() {
     () => (data?.fighters ?? []).filter((f) => scope === "all" || isActive(f, data!.fights_until)),
     [data, scope],
   );
+  const pages = useMemo(() => new Set((data?.fighters ?? []).map((f) => f.id)), [data]);
   const ranked = useMemo(
     () =>
       pool
@@ -74,6 +76,13 @@ export default function LadderPage() {
         .map((f, i) => ({ f, place: i + 1 })),
     [pool, division],
   );
+
+  const allTime = useMemo(() => {
+    if (!mma.data) return null;
+    return allTimeRanking(mma.data)
+      .filter((r) => !division || r.weight_class === division)
+      .map((r, i) => ({ r, place: i + 1 }));
+  }, [mma.data, division]);
 
   if (isPending) return <PageLoader />;
   if (error) return <Alert color="red" title="Could not load the ladder">{error.message}</Alert>;
@@ -120,10 +129,11 @@ export default function LadderPage() {
                   size="xs"
                   value={scope}
                   onChange={(v) => {
-                    setScope(v as "active" | "all");
+                    setScope(v as "allTime" | "active" | "all");
                     setShown(PAGE);
                   }}
                   data={[
+                    { value: "allTime", label: "All time" },
                     { value: "active", label: `Active (${ACTIVE_YEARS} y)` },
                     { value: "all", label: "Last 5 years" },
                   ]}
@@ -143,6 +153,10 @@ export default function LadderPage() {
                 <TextInput size="xs" placeholder="Find a fighter" value={query} onChange={(e) => setQuery(e.currentTarget.value)} w={180} />
               </Group>
 
+              {scope === "allTime" ? (
+                <AllTimeTable rows={allTime} query={q} shown={shown} onMore={() => setShown(shown + PAGE)} history={history} pages={pages} />
+              ) : (
+              <>
               <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
                 <Table highlightOnHover verticalSpacing={6} fz="sm">
                   <Table.Thead>
@@ -193,8 +207,10 @@ export default function LadderPage() {
                 </Center>
               )}
               <Text size="xs" c="dimmed">
-                Click a fighter to see their card. Elo as of {data.fights_until}.
+                Click a fighter for their page. Elo as of {data.fights_until}.
               </Text>
+              </>
+              )}
             </Stack>
           </Grid.Col>
 
@@ -212,6 +228,72 @@ export default function LadderPage() {
   );
 }
 
+const year = (d: string) => d.slice(0, 4);
+
+/** The all-time view: every UFC fighter by their best Elo ever. A peak is relative to who was
+ * around then: early UFC fighters had few fights against few opponents, so lower peaks. */
+function AllTimeTable({ rows, query, shown, onMore, history, pages }: { rows: { r: AllTimeRow; place: number }[] | null; query: string; shown: number; onMore: () => void; history: History; pages: Set<string> }) {
+  const navigate = useNavigate();
+  if (!rows) return <PageLoader />;
+  const list = (query ? rows.filter(({ r }) => r.name.toLowerCase().includes(query)) : rows).slice(0, shown);
+  return (
+    <>
+      <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
+        <Table highlightOnHover verticalSpacing={6} fz="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th w={44}>#</Table.Th>
+              <Table.Th>Fighter</Table.Th>
+              <Table.Th ta="right">Peak</Table.Th>
+              <Table.Th ta="right" visibleFrom="xs">Peaked</Table.Th>
+              <Table.Th ta="right" visibleFrom="sm">Final</Table.Th>
+              <Table.Th visibleFrom="sm">Record</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {list.map(({ r, place }) => {
+              const page = pages.has(r.id);
+              return (
+                <Table.Tr key={r.id} style={{ cursor: page ? "pointer" : "default" }} onClick={page ? () => navigate(`/fighters/${r.id}/`) : undefined}>
+                  <Table.Td c="dimmed" fw={700}>
+                    {place}
+                  </Table.Td>
+                  <Table.Td>
+                    <FighterCell f={{ ...r, note: `${r.weight_class} · ${year(r.first)}–${year(r.last)}` }} history={history} />
+                  </Table.Td>
+                  <Table.Td ta="right" fw={800}>
+                    {r.peak}
+                  </Table.Td>
+                  <Table.Td ta="right" visibleFrom="xs" c="dimmed">
+                    {year(r.peakDate)}
+                  </Table.Td>
+                  <Table.Td ta="right" visibleFrom="sm" c="dimmed">
+                    {r.final}
+                  </Table.Td>
+                  <Table.Td visibleFrom="sm">
+                    <RecordText record={r.record} size="xs" />
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </Paper>
+      {!query && shown < rows.length && (
+        <Center>
+          <Button variant="subtle" onClick={onMore}>
+            Show more ({rows.length - shown} left)
+          </Button>
+        </Center>
+      )}
+      <Text size="xs" c="dimmed">
+        Every UFC fighter with 3+ UFC fights, by the highest Elo they ever reached. Peaks are relative to who was around: early UFC fighters had fewer fights against fewer opponents, so their peaks
+        run lower.
+      </Text>
+    </>
+  );
+}
+
 /** Who can show their Elo history: ``of`` is null until the fight list is in; ``want`` asks for it. */
 interface History {
   want: () => void;
@@ -221,7 +303,17 @@ interface History {
 const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
 
 /** Hovering a fighter shows their Elo over the years (on screens with a pointer; a tap opens their page). */
-function EloHover({ f, history, children }: { f: PredictorFighter; history: History; children: React.ReactElement }) {
+/** What a fighter cell needs: the predictor's fighters and the all-time rows both have it. */
+interface CellFighter {
+  id: string;
+  name: string;
+  image: { url: string } | null;
+  champion: string | null;
+  weight_class: string;
+  note?: string; // the line under the name (default: the division)
+}
+
+function EloHover({ f, history, children }: { f: CellFighter; history: History; children: React.ReactElement }) {
   if (!canHover) return children;
   const points = history.of(f.id);
   return (
@@ -247,7 +339,7 @@ function EloHover({ f, history, children }: { f: PredictorFighter; history: Hist
   );
 }
 
-function FighterCell({ f, history }: { f: PredictorFighter; history: History }) {
+function FighterCell({ f, history }: { f: CellFighter; history: History }) {
   return (
     <EloHover f={f} history={history}>
     <Group gap="sm" wrap="nowrap">
@@ -260,7 +352,7 @@ function FighterCell({ f, history }: { f: PredictorFighter; history: History }) 
           {f.name}
         </Text>
         <Text size="xs" c="dimmed">
-          {f.weight_class}
+          {f.note ?? f.weight_class}
         </Text>
       </div>
     </Group>
