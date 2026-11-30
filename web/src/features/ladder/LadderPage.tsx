@@ -8,7 +8,6 @@ import {
   Container,
   Grid,
   Group,
-  Modal,
   Paper,
   SegmentedControl,
   Select,
@@ -20,24 +19,27 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { RecordText } from "../../components/RecordText";
 import { usePredictor } from "../../data/client";
 import type { PredictorFighter } from "../../data/types";
-import { FighterTradingCard } from "../predictor/FighterTradingCard";
-import { FighterPageButton, SimilarFightersButton } from "../seo/FighterPageLink";
 import { GOLD, WEIGHT_CLASSES } from "../style-map/model";
 import "./Ladder.css";
 
 import { ACTIVE_YEARS, isActive, movers, yearChange } from "./ladder";
 import { PageLoader } from "../../components/LogoLoader";
 
+/** A fighter's own page (every fighter on the ladder has one). */
+const pagePath = (f: PredictorFighter) => `/fighters/${f.id}/`;
+
 const PAGE = 50;
 
 export default function LadderPage() {
   const { data, error, isPending } = usePredictor();
-  const [open, setOpen] = useState<PredictorFighter | null>(null);
+  // A fighter opens their own page.
+  const navigate = useNavigate();
+  const open = (f: PredictorFighter) => navigate(pagePath(f));
   const [division, setDivision] = useState<string | null>(null);
   const [scope, setScope] = useState<"active" | "all">("active");
   const [query, setQuery] = useState("");
@@ -123,7 +125,7 @@ export default function LadderPage() {
                   </Table.Thead>
                   <Table.Tbody>
                     {rows.map(({ f, place }) => (
-                      <Table.Tr key={f.id} style={{ cursor: "pointer" }} onClick={() => setOpen(f)}>
+                      <Table.Tr key={f.id} style={{ cursor: "pointer" }} onClick={() => open(f)}>
                         <Table.Td c="dimmed" fw={700}>
                           {place}
                         </Table.Td>
@@ -167,43 +169,13 @@ export default function LadderPage() {
           {/* The year's movers, set like a markets page: beside the ladder, or above it on phones. */}
           <Grid.Col span={{ base: 12, md: 4 }} order={{ base: 1, md: 2 }}>
             <Stack gap="md">
-              <Movers title="Top gainers" fighters={movers(pool, 1)} onOpen={setOpen} />
-              <Movers title="Top decliners" fighters={movers(pool, -1)} onOpen={setOpen} />
+              <Movers title="Top gainers" fighters={movers(pool, 1)} />
+              <Movers title="Top decliners" fighters={movers(pool, -1)} />
             </Stack>
           </Grid.Col>
         </Grid>
       </Stack>
 
-      {/* No focus trap: it would focus the card on open and draw a focus ring around it.
-          Escape and clicking outside still close the popup. */}
-      <Modal
-        opened={open !== null}
-        onClose={() => setOpen(null)}
-        centered
-        size="auto"
-        withCloseButton={false}
-        trapFocus={false}
-        padding={0}
-        // Just the card on the dimmed page, with its buttons under it: no box around them.
-        overlayProps={{ backgroundOpacity: 0.75, blur: 2 }}
-        styles={{ content: { background: "transparent", boxShadow: "none", border: 0 } }}
-      >
-        {open && (
-          <Stack gap="sm" w={320} maw="calc(100vw - 64px)">
-            <FighterTradingCard id={open.id} />
-            <Group grow>
-              <Button component={Link} to={`/predictor?a=${open.id}`} color="red.7">
-                Predict
-              </Button>
-              <FighterPageButton id={open.id}>Fighter page</FighterPageButton>
-            </Group>
-            <SimilarFightersButton id={open.id}>Fighters like {open.name.split(" ").at(-1)}</SimilarFightersButton>
-            <Button variant="subtle" color="gray" onClick={() => setOpen(null)}>
-              Close
-            </Button>
-          </Stack>
-        )}
-      </Modal>
     </Container>
   );
 }
@@ -247,7 +219,6 @@ function OfficialRank({ f }: { f: PredictorFighter }) {
 interface MoversProps {
   title: string;
   fighters: PredictorFighter[];
-  onOpen: (f: PredictorFighter) => void;
 }
 
 /** "Light Heavyweight" → "LHW": a division as a short code, the way a markets page shows one. */
@@ -268,7 +239,7 @@ const divisionCode = (wc: string) => {
   return `${women ? "W-" : ""}${CODES[base] ?? base}`;
 };
 
-function Movers({ title, fighters, onOpen }: MoversProps) {
+function Movers({ title, fighters }: MoversProps) {
   return (
     <Paper withBorder className="movers">
       <div className="movers-head">
@@ -278,14 +249,14 @@ function Movers({ title, fighters, onOpen }: MoversProps) {
         </Text>
       </div>
       {fighters.map((f) => (
-        <MoverRow key={f.id} f={f} onOpen={onOpen} />
+        <MoverRow key={f.id} f={f} />
       ))}
     </Paper>
   );
 }
 
 /** One mover: who, a line from a year ago to now, the rating now, and the change. */
-function MoverRow({ f, onOpen }: { f: PredictorFighter; onOpen: (f: PredictorFighter) => void }) {
+function MoverRow({ f }: { f: PredictorFighter }) {
   const from = f.elo_year_ago!;
   const d = f.elo - from;
   const pct = (100 * d) / from;
@@ -295,7 +266,7 @@ function MoverRow({ f, onOpen }: { f: PredictorFighter; onOpen: (f: PredictorFig
   const hi = Math.max(f.elo_peak, from, f.elo) + 10;
   const y = (v: number) => 26 - (22 * (v - lo)) / (hi - lo);
   return (
-    <UnstyledButton className="mover" data-up={up || undefined} onClick={() => onOpen(f)}>
+    <UnstyledButton component={Link} to={pagePath(f)} className="mover" data-up={up || undefined}>
       <Avatar src={f.image?.url} size={34} radius="xl" color="gray">
         {f.name[0]}
       </Avatar>
