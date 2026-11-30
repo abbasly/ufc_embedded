@@ -1,6 +1,8 @@
 // A fighter's Elo over their UFC career: one point per fight (wins green, losses red), from 1500
 // at their debut, the peak marked. The line draws itself in, the fights pop in along it; hover a
-// fight for who, when and how many points. Plain SVG, so the static page has it too.
+// fight for who, when and how many points. For active fighters it goes on into a forecast of the
+// next three fights: the expected line dashed, 50% and 80% bands around it (elo_forecast.py).
+// Plain SVG, so the static page has it too.
 
 // Its styles (and the keyframes it shares with the fighter pages) live there; the Elo page's
 // hover uses the chart too, without the rest of a fighter page.
@@ -16,14 +18,36 @@ const dateText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("e
 
 /** ``width`` and ``height`` in the chart's own units: smaller ones (the Elo page's hover) keep the
  * text the same size, so it stays readable when the chart is drawn small. */
-export function EloChart({ points, name, width: W = 860, height: H = 230 }: { points: EloPoint[]; name: string; width?: number; height?: number }) {
-  const [on, setOn] = useState<number | null>(null);
+export function EloChart({
+  points,
+  name,
+  forecast,
+  width: W = 860,
+  height: H = 230,
+}: {
+  points: EloPoint[];
+  name: string;
+  forecast?: number[][] | null;
+  width?: number;
+  height?: number;
+}) {
+  const [on, setOn] = useState<number | null>(null); // a fight, or a forecast step (-1, -2, -3)
   const start = { rating: 1500 };
-  const all = [start.rating, ...points.map((p) => p.rating)];
+  const now = points.at(-1)?.rating ?? start.rating;
+  // The forecast in ratings: expected, then the 10/25/75/90% quantiles, per next fight.
+  const ahead = (forecast ?? []).map(([mean, q10, q25, q75, q90]) => ({
+    mean: now + mean!,
+    q10: now + q10!,
+    q25: now + q25!,
+    q75: now + q75!,
+    q90: now + q90!,
+  }));
+  const all = [start.rating, ...points.map((p) => p.rating), ...ahead.flatMap((a) => [a.q10, a.q90])];
   const lo = Math.floor((Math.min(...all) - 25) / 50) * 50;
   const hi = Math.ceil((Math.max(...all) + 25) / 50) * 50;
   const n = points.length;
-  const x = (i: number) => PAD.left + ((W - PAD.left - PAD.right) * i) / Math.max(1, n); // 0 = the debut, before any fight
+  const steps = n + ahead.length; // the forecast takes the next slots after the last fight
+  const x = (i: number) => PAD.left + ((W - PAD.left - PAD.right) * i) / Math.max(1, steps); // 0 = the debut, before any fight
   const y = (v: number) => PAD.top + ((H - PAD.top - PAD.bottom) * (hi - v)) / (hi - lo);
   const line = [`M ${x(0)} ${y(start.rating)}`, ...points.map((p, i) => `L ${x(i + 1)} ${y(p.rating)}`)].join(" ");
   const peak = points.reduce((best, p, i) => (p.rating > (points[best]?.rating ?? -Infinity) ? i : best), 0);
@@ -37,7 +61,12 @@ export function EloChart({ points, name, width: W = 860, height: H = 230 }: { po
     lastX = x(i + 1);
     return [{ i: i + 1, yr }];
   });
-  const shown = on === null ? null : points[on]!;
+  const shown = on === null || on < 0 ? null : points[on]!;
+  const step = on !== null && on < 0 ? ahead[-on - 1]! : null;
+  // The bands: from today's point out to each forecast step (polygons: upper edge, then lower back).
+  const band = (lowKey: "q10" | "q25", highKey: "q75" | "q90") =>
+    [`${x(n)},${y(now)}`, ...ahead.map((a, k) => `${x(n + k + 1)},${y(a[highKey])}`), ...[...ahead].reverse().map((a, k) => `${x(n + ahead.length - k)},${y(a[lowKey])}`)].join(" ");
+  const meanLine = [`M ${x(n)} ${y(now)}`, ...ahead.map((a, k) => `L ${x(n + k + 1)} ${y(a.mean)}`)].join(" ");
   const grid = [];
   for (let v = lo; v <= hi; v += 100) grid.push(v);
   return (
@@ -57,6 +86,22 @@ export function EloChart({ points, name, width: W = 860, height: H = 230 }: { po
             {t.yr}
           </text>
         ))}
+        {ahead.length > 0 && (
+          <g className="seo-elo-forecast">
+            <polygon className="seo-elo-band80" points={band("q10", "q90")} />
+            <polygon className="seo-elo-band50" points={band("q25", "q75")} />
+            <path className="seo-elo-mean" d={meanLine} />
+            <text className="seo-elo-forecast-label" x={x(steps)} y={y(ahead.at(-1)!.q90) - 8} textAnchor="end">
+              Forecast
+            </text>
+            {ahead.map((a, k) => (
+              <g key={k} onPointerEnter={() => setOn(-k - 1)} onClick={() => setOn(-k - 1)}>
+                <circle className="seo-elo-hit" cx={x(n + k + 1)} cy={y(a.mean)} r={14} />
+                <circle className="seo-elo-ahead" data-on={on === -k - 1 || undefined} cx={x(n + k + 1)} cy={y(a.mean)} r={on === -k - 1 ? 5 : 3.5} />
+              </g>
+            ))}
+          </g>
+        )}
         <path className="seo-elo-line" d={line} pathLength={1} />
         {points[peak] && (
           <g className="seo-elo-peak" style={{ "--d": `${0.4 + (1.4 * (peak + 1)) / Math.max(1, n)}s` } as CSSProperties}>
@@ -87,14 +132,19 @@ export function EloChart({ points, name, width: W = 860, height: H = 230 }: { po
         ))}
       </svg>
       <p className="seo-elo-readout" aria-live="polite">
-        {shown ? (
+        {step ? (
+          <>
+            Forecast, {-on! === 1 ? "next fight" : `${-on!} fights from now`}: <b>{Math.round(step.mean)}</b> expected · 50% between {Math.round(step.q25)} and{" "}
+            {Math.round(step.q75)}, 80% between {Math.round(step.q10)} and {Math.round(step.q90)}
+          </>
+        ) : shown ? (
           <>
             <b data-result={shown.result}>{shown.result === "W" ? "Win" : "Loss"}</b> vs {shown.opponent} · {dateText(shown.date)} ·{" "}
             <b>{shown.rating}</b> <span data-up={shown.change > 0 || undefined}>({shown.change > 0 ? "+" : ""}
             {shown.change})</span>
           </>
         ) : (
-          <span className="seo-elo-hint">Started at 1500 · hover a fight</span>
+          <span className="seo-elo-hint">Started at 1500 · hover a fight{ahead.length > 0 && " or the forecast"}</span>
         )}
       </p>
     </div>

@@ -1326,3 +1326,39 @@ html {
     animation: none;
   }
 }
+
+/* The forecast: the next three fights, after the real line has drawn. Expected line dashed, the
+   50% band stronger than the 80% one, in the page's white; it fades in last. */
+.seo-elo-forecast {
+  animation: seo-fade 0.7s ease-out 1.9s both;
+}
+.seo-elo-band80 {
+  fill: rgba(255, 255, 255, 0.06);
+}
+.seo-elo-band50 {
+  fill: rgba(255, 255, 255, 0.12);
+}
+.seo-elo-mean {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.seo-elo-ahead {
+  fill: #18191c;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2;
+  transition: r 120ms ease;
+}
+.seo-elo-forecast-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: #909296;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-elo-forecast {
+    animation: none;
+  }
+}

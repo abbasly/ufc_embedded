@@ -69,6 +69,7 @@ export interface FighterPage {
   style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
   history: RecentRow[]; // every UFC fight, latest first
   elo: EloPoint[]; // their Elo after each UFC fight, oldest first
+  forecast: number[][] | null; // the next three fights (see PredictorFighter.elo_forecast)
   similar: (Link & { similarity: number; image: string | null })[];
   similarPath: string | null; // the "fighters like X" page
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
@@ -410,6 +411,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         : null,
       history,
       elo,
+      forecast: f.elo_forecast ?? null,
       // Men with men and women with women, as on the "fighters like X" page.
       similar: (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === f.weight_class.startsWith("Women")).slice(0, 5) : []).flatMap((n) => {
         const other = styleById.get(n.id);

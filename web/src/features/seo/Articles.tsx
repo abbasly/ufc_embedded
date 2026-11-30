@@ -145,7 +145,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
       {page.elo.length > 1 && (
         <section>
           <h2>Elo over the years</h2>
-          <EloChart points={page.elo} name={page.name} />
+          <EloChart points={page.elo} name={page.name} forecast={page.forecast} />
         </section>
       )}
       {page.history.length > 0 && (

@@ -642,6 +642,9 @@ FEATURE_LABELS = {
 }
 
 
+FORECAST_YEARS = 2  # only fighters who fought within this long get an Elo forecast
+
+
 def export_predictor(
     data: Data,
     m: pd.DataFrame,
@@ -680,6 +683,16 @@ def export_predictor(
     _, year_ago = elo(data.feats[data.feats["date"] < as_of - pd.Timedelta(days=365)], elo_k)
     pre, _ = elo(data.feats, elo_k)
     peak = pre.groupby(data.feats["id"]).max()
+
+    from ufc_embedded.elo_forecast import forecast_now  # here: elo_forecast imports train
+
+    # Their Elo over the next three fights (elo_forecast.py), for fighters still active.
+    active = [
+        str(i)
+        for i, r in now.iterrows()
+        if r["last_fight"] >= as_of - pd.DateOffset(years=FORECAST_YEARS)
+    ]
+    forecasts = forecast_now(data.feats, as_of, active)
 
     summary = fighter_summary(data.fights)
     ids = public_ids(data.profiles, summary)
@@ -748,6 +761,8 @@ def export_predictor(
                 "elo": round(float(r["elo"]) * 400),
                 "elo_year_ago": round(year_ago[str(i)]) if str(i) in year_ago else None,
                 "elo_peak": round(max(float(peak.get(i, 1500.0)), float(r["elo"]) * 400)),
+                # Next 3 fights: [expected change, 10%, 25%, 75%, 90%] each; None if inactive.
+                "elo_forecast": forecasts.get(str(i)),
                 "x": [round(float(r[c]), 4) for c in inputs],
             }
             for i, r in now.iterrows()

@@ -55,9 +55,14 @@ export default function LadderPage() {
     return () => clearTimeout(t);
   }, []);
   const mma = useMmaMath(wantHistory || scope === "allTime");
+  const forecasts = useMemo(() => new Map((data?.fighters ?? []).map((f) => [f.id, f.elo_forecast ?? null])), [data]);
   const history = useMemo<History>(
-    () => ({ want: () => setWantHistory(true), of: (id) => (mma.data ? eloPointsOf(mma.data, id) : null) }),
-    [mma.data],
+    () => ({
+      want: () => setWantHistory(true),
+      of: (id) => (mma.data ? eloPointsOf(mma.data, id) : null),
+      forecast: (id) => forecasts.get(id) ?? null,
+    }),
+    [mma.data, forecasts],
   );
   const [division, setDivision] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -317,6 +322,7 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
 interface History {
   want: () => void;
   of: (id: string) => EloPoint[] | null;
+  forecast: (id: string) => number[][] | null; // the next three fights, for active fighters
 }
 
 const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
@@ -347,7 +353,7 @@ function EloHover({ f, history, children }: { f: CellFighter; history: History; 
             Loading…
           </Text>
         ) : points.length > 1 ? (
-          <EloChart key={f.id} points={points} name={f.name} width={440} height={200} />
+          <EloChart key={f.id} points={points} name={f.name} forecast={history.forecast(f.id)} width={440} height={200} />
         ) : (
           <Text size="xs" c="dimmed" py="md" ta="center">
             Only one UFC fight so far.

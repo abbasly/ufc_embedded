@@ -190,6 +190,9 @@ export interface PredictorFighter {
   elo: number;
   elo_year_ago: number | null; // null if they hadn't fought in the UFC a year ago
   elo_peak: number;
+  /** Their Elo over the next three fights (fighters active in the last 2 years), each as
+   * [expected change, 10%, 25%, 75%, 90%] relative to today's rating; see elo_forecast.py. */
+  elo_forecast?: number[][] | null;
   x: number[]; // feature values, in win_model.inputs order
 }
 

@@ -212,6 +212,32 @@ Figures are in [docs/experiments](docs/experiments), every run is logged to W&B.
 **Conclusion:** with ~6,000 training fights the signal is additive and linear. The gap to the
 market is information the statistics lack (injuries, camps, short notice, pre-UFC careers).
 
+### 5.6 Forecasting Elo three fights ahead
+
+Given a fighter's rating $R$ today, forecast $R$ after each of their next three fights, as a
+distribution. If Elo's win chances $E$ were right, the expected change would be zero,
+$\mathbb{E}[\Delta] = K\,(p - E) = 0$, so extrapolating a curve is wrong by construction; a
+forecast can only gain where $E$ is systematically off. The model simulates the next fights:
+opponent rating from the matchmaking relation, time to the fight from past gaps (the fighter
+ages), the result from a logistic win model on the rating gap, age, experience and form, and
+the real Elo update ($K = 80$). Fit on fights before 2021, scored on every forecast from 2021 on:
+
+| Forecast (test, 2021+) | Error, next fight ↓ | CRPS, next / 2 / 3 fights ↓ | 80% band holds |
+|---|---|---|---|
+| Flat (Elo's own assumption) | 38.3 | 21.6 / 32.3 / 39.6 | 79 / 79 / 76% |
+| Trend (extend the last three) | 40.1 | 26.2 / 41.3 / 55.8 | 62 / 72 / 62% |
+| **Simulation** | **35.4** | **21.2 / 31.8 / 39.2** | 78 / 79 / 79% |
+
+Extrapolating the trend is clearly worse (Elo has no momentum). The simulation beats flat at
+one and two fights (next-fight error −2.9 points, 95% interval −2.0 to −3.8); at three the gain
+is within noise. Its win model beats Elo's own chance on test fights (log loss 0.671 vs 0.681),
+mostly through age. A free age effect (per age band) and matchmaking by rating level change
+CRPS by under 0.1 on both validation and test, so the simpler model stays. What it misses:
+fighters under 28 gained +10 on average in their next fight, forecast +4, a faster rise than
+before 2021 that no variant fitted on the earlier years captures. Elo is close to its own best
+forecast; what the site shows is the honest spread. [Code](src/ufc_embedded/elo_forecast.py) · [examples](docs/experiments/elo_forecast_examples.png) ·
+[calibration](docs/experiments/elo_forecast_coverage.png)
+
 ## 6. Limitations
 
 - UFCStats records where a strike lands, not which strike (a calf kick is just a leg kick).
@@ -226,6 +252,7 @@ uv run python -m ufc_embedded.style_map            # §3
 uv run python -m ufc_embedded.train                # §4 (W&B)
 uv run python -m ufc_embedded.recency              # §5.1; also matchups_experiment,
                                                    # trees_experiment, polynomial_experiment
+uv run python -m ufc_embedded.elo_forecast         # §5.6 (W&B)
 uv run pytest
 
 cd web && npm install && node scripts/fetch-data.mjs
