@@ -1,6 +1,6 @@
 import { Anchor, AppShell, Group, Title } from "@mantine/core";
 import { Suspense, useEffect, useRef } from "react";
-import { Link, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 
 import { accountsEnabled } from "../backend";
 import { ArenaBackdrop } from "../components/ArenaBackdrop";
@@ -87,6 +87,15 @@ export function App() {
   useEffect(() => {
     // Pages not listed (player pages, admin, not found) set their own title.
     if (TITLES[pathname]) document.title = TITLES[pathname];
+  }, [pathname]);
+  // A new page starts at the top: the browser does that for a real page load, but moving between
+  // pages inside the app only swaps the content, so it would keep the old page's scroll. Back and
+  // forward ("POP") keep the browser's own place; query changes on a page (Fighter Lab's
+  // ?fighter=) don't count as a new page.
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+    // Only on a new page, not when the navigation type alone changes.
   }, [pathname]);
   // Count each page moved to within the app; GoatCounter's script counted the first one.
   const firstPage = useRef(true);
