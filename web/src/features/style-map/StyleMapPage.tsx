@@ -4,9 +4,9 @@ import "./StyleMap.css";
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { useStyleMap } from "../../data/client";
+import { usePredictor, useStyleMap } from "../../data/client";
 import type { Fighter, LayoutId, StyleMapData } from "../../data/types";
 import { ChampionsStrip } from "./ChampionsStrip";
 import { MathBar, MathDetails } from "./FighterMath";
@@ -64,6 +64,20 @@ export default function StyleMapPage() {
       setParams(id ? { fighter: id } : {}, { replace: true });
     },
     [setParams],
+  );
+
+  // On the map, a fighter can lead to their page: clicking the one already selected, or anyone
+  // in a fighter-math sum (there, a click used to switch to the similar-fighters view).
+  // Only fighters with a page (the predictor's) go there; for the rest a click selects as before.
+  const navigate = useNavigate();
+  const pageIds = usePredictor().data?.fighters;
+  const hasPage = useCallback((id: string) => !!pageIds?.some((f) => f.id === id), [pageIds]);
+  const pickOnMap = useCallback(
+    (id: string) => {
+      if ((mathTerms || id === selectedId) && hasPage(id)) navigate(`/fighters/${id}/`);
+      else select(id);
+    },
+    [mathTerms, selectedId, hasPage, navigate, select],
   );
 
   const math = useMemo(() => {
@@ -234,6 +248,7 @@ export default function StyleMapPage() {
           </Group>
           <Text size="xs" c="dimmed">
             {mathOpen ? "Fighter math: each arrow adds or takes away one term, on Style axes" : METHOD_NOTE[layout]}
+            {(mathOpen || selected) && " · click a fighter again for their page"}
           </Text>
         </Group>
         {/* The plot: a dark screen. */}
@@ -260,7 +275,7 @@ export default function StyleMapPage() {
             isShown={isShown}
             highlightChampions={highlightChampions}
             selectedId={mathOpen ? null : selectedId}
-            onSelect={select}
+            onSelect={pickOnMap}
             neighbours={showSimilar && !mathOpen ? neighbours : []}
             focusId={focusId}
             onFocus={setFocusId}

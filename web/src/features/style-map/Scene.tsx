@@ -225,7 +225,7 @@ export function Scene(props: Props) {
           })}
         </svg>
         <div ref={(el) => void (overlay.current.selected = el)} style={placedStyle}>
-          <ChampionLabel fighter={selected} onClick={() => undefined} selected placed />
+          <ChampionLabel fighter={selected} onClick={() => onSelect(selected.id)} selected placed />
         </div>
         {neighbours.map((n, i) => {
           const f = byId.get(n.id);
