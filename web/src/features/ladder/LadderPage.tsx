@@ -232,10 +232,29 @@ const year = (d: string) => d.slice(0, 4);
 
 /** The all-time view: every UFC fighter by their best Elo ever. A peak is relative to who was
  * around then: early UFC fighters had few fights against few opponents, so lower peaks. */
-function AllTimeTable({ rows, query, shown, onMore, history, pages }: { rows: { r: AllTimeRow; place: number }[] | null; query: string; shown: number; onMore: () => void; history: History; pages: Set<string> }) {
+function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { rows: { r: AllTimeRow; place: number }[] | null; query: string; shown: number; onMore: () => void; history: History; pages: Set<string> }) {
   const navigate = useNavigate();
+  const [sort, setSort] = useState<"peak" | "final">("peak");
+  // By peak (the GOAT view) or by where they ended; the places follow the sort.
+  const rows = useMemo(
+    () =>
+      !byPeak
+        ? null
+        : sort === "peak"
+          ? byPeak
+          : [...byPeak].sort((a, b) => b.r.final - a.r.final || a.r.name.localeCompare(b.r.name)).map(({ r }, i) => ({ r, place: i + 1 })),
+    [byPeak, sort],
+  );
   if (!rows) return <PageLoader />;
   const list = (query ? rows.filter(({ r }) => r.name.toLowerCase().includes(query)) : rows).slice(0, shown);
+  const SortHead = ({ by, children, from }: { by: "peak" | "final"; children: string; from?: "xs" }) => (
+    <Table.Th ta="right" visibleFrom={from}>
+      <UnstyledButton className="elo-sort" data-on={sort === by || undefined} onClick={() => setSort(by)} aria-pressed={sort === by} title={`Sort by ${children.toLowerCase()} Elo`}>
+        {children}
+        <span aria-hidden>{sort === by ? " ↓" : ""}</span>
+      </UnstyledButton>
+    </Table.Th>
+  );
   return (
     <>
       <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
@@ -244,9 +263,9 @@ function AllTimeTable({ rows, query, shown, onMore, history, pages }: { rows: { 
             <Table.Tr>
               <Table.Th w={44}>#</Table.Th>
               <Table.Th>Fighter</Table.Th>
-              <Table.Th ta="right">Peak</Table.Th>
+              <SortHead by="peak">Peak</SortHead>
+              <SortHead by="final" from="xs">Final</SortHead>
               <Table.Th ta="right" visibleFrom="xs">Peaked</Table.Th>
-              <Table.Th ta="right" visibleFrom="sm">Final</Table.Th>
               <Table.Th visibleFrom="sm">Record</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -261,14 +280,14 @@ function AllTimeTable({ rows, query, shown, onMore, history, pages }: { rows: { 
                   <Table.Td>
                     <FighterCell f={{ ...r, note: `${r.weight_class} · ${year(r.first)}–${year(r.last)}` }} history={history} />
                   </Table.Td>
-                  <Table.Td ta="right" fw={800}>
+                  <Table.Td ta="right" fw={sort === "peak" ? 800 : 400} c={sort === "peak" ? undefined : "dimmed"}>
                     {r.peak}
+                  </Table.Td>
+                  <Table.Td ta="right" visibleFrom="xs" fw={sort === "final" ? 800 : 400} c={sort === "final" ? undefined : "dimmed"}>
+                    {r.final}
                   </Table.Td>
                   <Table.Td ta="right" visibleFrom="xs" c="dimmed">
                     {year(r.peakDate)}
-                  </Table.Td>
-                  <Table.Td ta="right" visibleFrom="sm" c="dimmed">
-                    {r.final}
                   </Table.Td>
                   <Table.Td visibleFrom="sm">
                     <RecordText record={r.record} size="xs" />
@@ -287,7 +306,7 @@ function AllTimeTable({ rows, query, shown, onMore, history, pages }: { rows: { 
         </Center>
       )}
       <Text size="xs" c="dimmed">
-        Every UFC fighter with 3+ UFC fights, by the highest Elo they ever reached. Peaks are relative to who was around: early UFC fighters had fewer fights against fewer opponents, so their peaks
+        Every UFC fighter with 3+ UFC fights, by the highest Elo they ever reached (or, sorted by Final, where they ended). Peaks are relative to who was around: early UFC fighters had fewer fights against fewer opponents, so their peaks
         run lower.
       </Text>
     </>

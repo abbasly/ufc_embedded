@@ -119,3 +119,18 @@
   border-radius: 3px;
   padding: 10px 12px 6px;
 }
+
+/* The all-time table's sortable headers (Peak, Final). */
+.elo-sort {
+  font: inherit;
+  font-weight: 700;
+  color: var(--mantine-color-dimmed);
+  border-bottom: 1px dotted rgba(255, 255, 255, 0.3);
+}
+.elo-sort:hover,
+.elo-sort[data-on] {
+  color: var(--mantine-color-text);
+}
+.elo-sort[data-on] {
+  border-bottom: 2px solid #e03131;
+}
