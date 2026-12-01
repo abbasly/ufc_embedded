@@ -3,12 +3,12 @@
 // (scripts/route-previews.mjs) and shown inside the app (SeoPage.tsx). Links are ordinary links:
 // every one of these pages exists as its own file.
 
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { CountUp } from "./CountUp";
 import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
-import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage, SimilarRow } from "./content";
+import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
 
 const base = import.meta.env.BASE_URL;
 const href = (path: string) => `${base}${path}/`;
@@ -237,61 +237,64 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
 }
 
 /** One fighter on a "fighters like X" page: place, photo, name, where they fight, the score. */
-function SimilarItem({ row, place }: { row: SimilarRow; place: number }) {
-  return (
-    <li className="seo-sim" style={{ "--style": row.style?.color ?? "#868e96" } as CSSProperties}>
-      <span className="seo-sim-place">{place}</span>
-      {row.image ? <img className="seo-sim-photo" src={row.image} alt="" width={44} height={44} loading="lazy" /> : <span className="seo-sim-photo" />}
-      <span className="seo-sim-who">
-        <span className="seo-sim-name">
-          <Name link={row} />
-        </span>
-        <span className="seo-sim-meta">
-          {row.division} · {row.record}
-          {row.style && <> · {row.style.name}</>}
-        </span>
-        {row.shared.length > 0 && <span className="seo-sim-shared">Both stand out in {row.shared.join(" and ")}</span>}
-      </span>
-      <span className="seo-sim-score" aria-label={`Style similarity ${row.similarity} out of 100`}>
-        <b>{row.similarity}</b>
-        <span className="seo-sim-bar" aria-hidden>
-          <span style={{ width: `${row.similarity}%` }} />
-        </span>
-      </span>
-    </li>
-  );
-}
-
+/** "Fighters like X": the radar with the chosen match drawn over it, beside the ranked list.
+ * Hovering (or tapping) a fighter in the list puts them on the radar; it starts on the closest. */
 function Similar({ page }: { page: SimilarPage }) {
+  const [chosen, setChosen] = useState(0);
+  const match = page.matches[chosen];
   return (
     <>
       <Crumbs trail={[{ name: "Fighters", path: "fighters" }, { name: page.name, path: page.fighterPath }, { name: "Similar fighters", path: null }]} />
-      <header>
+      <header className="seo-simhead">
         <h1>Fighters like {page.name}</h1>
-        <p>{page.intro}</p>
+        {page.style && (
+          <p className="seo-tags">
+            <span className="seo-tag" style={{ "--style": page.style.color } as CSSProperties}>
+              {page.style.name}
+            </span>
+            <span className="seo-sim-intro">{page.matches.length} closest by fighting style, out of 100</span>
+          </p>
+        )}
       </header>
-      {page.style && (
-        <p className="seo-sim-style" style={{ "--style": page.style.color } as CSSProperties}>
-          <b>{page.name}</b> is one of the <b>{page.style.name.toLowerCase()}</b>: {page.style.description.replace(/\.$/, "").toLowerCase()}.
-          {page.style.traits.length > 0 && <> Stands out for {page.style.traits.join(", ").toLowerCase()}.</>}
-        </p>
-      )}
-      <section>
-        <h2>Most similar, any division</h2>
-        <ol className="seo-sims">
+      <div className="seo-simgrid">
+        {page.style && <StyleRadar groups={page.style.groups} color={page.style.color} name={page.name} compare={match} />}
+        <ol className="seo-simlist">
           {page.matches.map((row, i) => (
-            <SimilarItem key={row.name} row={row} place={i + 1} />
+            <li
+              key={row.name}
+              data-on={i === chosen || undefined}
+              style={{ "--style": row.style?.color ?? "#868e96" } as CSSProperties}
+              onPointerEnter={() => setChosen(i)}
+              onClick={() => setChosen(i)}
+            >
+              <span className="seo-sim-place">{i + 1}</span>
+              <Photo url={row.image} size={34} />
+              <span className="seo-simlist-who">
+                <Name link={row} />
+                <span>{row.division}</span>
+              </span>
+              <span className="seo-sim-score" aria-label={`Style similarity ${row.similarity} out of 100`}>
+                <b>{row.similarity}</b>
+                <span className="seo-sim-bar" aria-hidden>
+                  <span style={{ width: `${row.similarity}%` }} />
+                </span>
+              </span>
+            </li>
           ))}
         </ol>
-      </section>
+      </div>
       {page.division.rows.length > 0 && (
         <section>
-          <h2>Most similar at {page.division.name}</h2>
-          <ol className="seo-sims">
-            {page.division.rows.map((row, i) => (
-              <SimilarItem key={row.name} row={row} place={i + 1} />
+          <h2>Closest at {page.division.name}</h2>
+          <ul className="seo-simchips">
+            {page.division.rows.map((row) => (
+              <li key={row.name}>
+                <Photo url={row.image} size={28} />
+                <Name link={row} />
+                <b>{row.similarity}</b>
+              </li>
             ))}
-          </ol>
+          </ul>
         </section>
       )}
       <p className="seo-links">

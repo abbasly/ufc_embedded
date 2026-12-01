@@ -38,7 +38,19 @@ function arc(a0: number, a1: number, r: number, reverse = false): string {
   return reverse ? `M ${x1} ${y1} A ${r} ${r} 0 ${large} 0 ${x0} ${y0}` : `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
 }
 
-export function StyleRadar({ groups, color, name }: { groups: { name: string; rows: StatRow[] }[]; color: string; name: string }) {
+/** ``compare``: another fighter's stats (same spoke order), drawn over this one's as a white
+ * outline; the readout then gives both. */
+export function StyleRadar({
+  groups,
+  color,
+  name,
+  compare,
+}: {
+  groups: { name: string; rows: StatRow[] }[];
+  color: string;
+  name: string;
+  compare?: { name: string; stats: StatRow[] } | null;
+}) {
   const [on, setOn] = useState<number | null>(null); // the spoke being looked at
   const uid = useId().replace(/:/g, ""); // the group names' paths, unique on the page
   const rows = groups.flatMap((g) => g.rows.map((r) => ({ ...r, group: g.name })));
@@ -47,6 +59,10 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
   const angle = (i: number) => i * step;
   const radius = (pct: number) => (Math.max(pct, 3) / 100) * R;
   const shape = rows.map((r, i) => point(angle(i), radius(r.pct)).join(",")).join(" ");
+  const other = compare?.stats.length === rows.length ? compare : null;
+  const otherShape = other ? other.stats.map((r, i) => point(angle(i), radius(r.pct)).join(",")).join(" ") : "";
+  const first = name.split(" ").at(-1);
+  const second = other?.name.split(" ").at(-1);
   let at = 0;
   const spans = groups.map((g) => {
     const from = at;
@@ -94,6 +110,16 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
           );
         })}
         <polygon className="seo-radar-shape" points={shape} style={{ transformOrigin: `${CX}px ${CY}px` }} />
+        {/* The other fighter: a white outline over this one's shape (redrawn when it changes). */}
+        {other && (
+          <g key={other.name} className="seo-radar-compare">
+            <polygon points={otherShape} style={{ transformOrigin: `${CX}px ${CY}px` }} />
+            {other.stats.map((r, i) => {
+              const [x, y] = point(angle(i), radius(r.pct));
+              return <circle key={r.label} cx={x} cy={y} r={2.4} />;
+            })}
+          </g>
+        )}
         {rows.map((r, i) => {
           const [x, y] = point(angle(i), radius(r.pct));
           const [lx, ly] = point(angle(i), LABEL_R);
@@ -120,11 +146,30 @@ export function StyleRadar({ groups, color, name }: { groups: { name: string; ro
       </svg>
       {/* The readout: the stat being looked at, or each group's score. */}
       <p className="seo-radar-readout" aria-live="polite" style={shown ? ({ "--group": GROUP_COLORS[shown.group] } as CSSProperties) : undefined}>
-        {shown ? (
+        {shown && other ? (
+          <>
+            <span>{shown.label}</span>
+            <span className="seo-radar-who" style={{ "--who": color } as CSSProperties}>
+              {first} <b>{shown.value}</b>
+            </span>
+            <span className="seo-radar-who" data-other>
+              {second} <b>{other.stats[on!]!.value}</b>
+            </span>
+          </>
+        ) : shown ? (
           <>
             <span>{shown.label}</span>
             <b>{shown.value}</b>
             <span className="seo-radar-pct">{ordinal(shown.pct)} percentile</span>
+          </>
+        ) : other ? (
+          <>
+            <span className="seo-radar-who" style={{ "--who": color } as CSSProperties}>
+              {name}
+            </span>
+            <span className="seo-radar-who" data-other>
+              {other.name}
+            </span>
           </>
         ) : (
           spans.map((s) => (

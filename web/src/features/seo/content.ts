@@ -85,6 +85,7 @@ export interface SimilarRow extends Link {
   record: string;
   style: { name: string; color: string } | null;
   shared: string[]; // stats both stand out in (top quarter), strongest first
+  stats: StatRow[]; // their career stats, in the radar's spoke order (for the overlay)
 }
 
 export interface SimilarPage {
@@ -94,7 +95,7 @@ export interface SimilarPage {
   name: string;
   intro: string;
   fighterPath: string;
-  style: { name: string; color: string; description: string; traits: string[] } | null;
+  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
   matches: SimilarRow[]; // any division
   division: { name: string; rows: SimilarRow[] }; // their own division
 }
@@ -464,6 +465,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             record: recordText(other.record),
             style: otherCluster ? { name: otherCluster.name, color: STYLE_COLORS[otherCluster.name] ?? "#999" } : null,
             shared,
+            stats: statGroups(d, other).flatMap((g) => g.rows),
           },
         ];
       };
@@ -489,7 +491,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         name: f.name,
         intro: sIntro,
         fighterPath: path,
-        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: cluster.description, traits },
+        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: cluster.description, traits, groups: statGroups(d, style) },
         matches,
         division: { name: f.weight_class, rows: inDivision },
         meta: {

@@ -1367,3 +1367,131 @@ html {
 .seo-history tbody tr:nth-child(even) {
   background: rgba(255, 255, 255, 0.035);
 }
+
+/* ---- "Fighters like X": the overlay radar beside a compact ranked list ---- */
+.seo-simhead h1 {
+  margin-bottom: 6px;
+}
+.seo-sim-intro {
+  font-size: 13px;
+  color: #909296;
+  align-self: center;
+}
+.seo-simgrid {
+  display: grid;
+  grid-template-columns: 470px minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: start;
+  margin-top: 8px;
+}
+.seo-simlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.seo-simlist li {
+  display: grid;
+  grid-template-columns: 20px 34px minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 3px 0 0 transparent;
+  cursor: pointer;
+}
+.seo-simlist li:nth-child(even) {
+  background: rgba(255, 255, 255, 0.025);
+}
+.seo-simlist li[data-on] {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 3px 0 0 #fff;
+}
+.seo-simlist-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.seo-simlist-who a,
+.seo-simlist-who > :first-child {
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seo-simlist-who > span {
+  font-size: 12px;
+  color: #909296;
+}
+.seo-simlist .seo-sim-score b {
+  font-size: 15px;
+}
+.seo-simchips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seo-simchips li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.seo-simchips b {
+  color: #909296;
+  font-weight: 700;
+}
+/* The other fighter on the radar: a white outline, redrawn (grows in) when it changes. */
+.seo-radar-compare polygon {
+  fill: rgba(255, 255, 255, 0.07);
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  animation: seo-grow 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+}
+.seo-radar-compare circle {
+  fill: #fff;
+  animation: seo-fade 0.4s ease-out 0.3s both;
+}
+.seo-radar-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #c1c2c5;
+}
+.seo-radar-who::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--who, var(--style));
+}
+.seo-radar-who[data-other]::before {
+  background: transparent;
+  border: 2px solid #fff;
+}
+@media (max-width: 900px) {
+  .seo-simgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seo-radar-compare polygon,
+  .seo-radar-compare circle {
+    animation: none;
+  }
+}
+
+.seo-page-similar .seo-links {
+  margin-top: 28px;
+}
