@@ -79,9 +79,9 @@ FEATURE_INFO: dict[str, tuple[str, str, str]] = {
 
 # Display text for style_map.AXIS_WEIGHTS, in the same order.
 AXES = [
-    {"label": "Grappling", "low": "Stays standing", "high": "Wrestling & submissions"},
-    {"label": "Striking", "low": "Low output", "high": "High volume, accuracy & power"},
-    {"label": "Defence", "low": "Hittable", "high": "Hard to hit / take down"},
+    {"label": "Grappling", "low": "Stays standing", "high": "Wrestles"},
+    {"label": "Striking", "low": "Low output", "high": "High volume"},
+    {"label": "Defence", "low": "Hittable", "high": "Hard to hit"},
 ]
 
 LAYOUTS = [
@@ -100,11 +100,11 @@ LAYOUTS = [
 ]
 
 STYLE_DESCRIPTIONS = {
-    "Dominant wrestlers": "Most takedowns and control time; do their damage on the ground.",
-    "Kickboxers": "Kick-heavy strikers: lots of leg and body kicks, rarely shoot for takedowns.",
-    "Clinch fighters": "Fight in the clinch and to the body, mix in takedowns.",
-    "Volume boxers": "High-output strikers who head-hunt with their hands; the most knockdowns.",
-    "Low-volume all-rounders": "Lower striking output; mix in takedowns and some control.",
+    "Dominant wrestlers": "Take you down and keep you there.",
+    "Kickboxers": "Kick a lot, rarely wrestle.",
+    "Clinch fighters": "Clinch and body work.",
+    "Volume boxers": "Lots of punches to the head.",
+    "Low-volume all-rounders": "Low output, a bit of everything.",
 }
 
 

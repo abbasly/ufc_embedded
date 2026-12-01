@@ -88,16 +88,9 @@ flowchart LR
 | [Fighter Lab](https://ufc.anarli.com/fighter-lab) | Fighter math (A − B + C = ?), ~700 fighters in 3D, the 5 most similar to each | Style embedding (§3), t-SNE, k-means |
 | [Fight Predictor](https://ufc.anarli.com/predictor) | Win chance, method of victory, what drives the call | Win and method models (§4) |
 | [Pick'em](https://ufc.anarli.com/pickem) | Pick every fight on the next card; leagues, live scoring, the model as a player | Supabase, Wikipedia sync |
-| [Elo](https://ufc.anarli.com/ladder) | Ratings next to official ranks, the year's biggest movers | Elo over every UFC fight |
+| [Elo](https://ufc.anarli.com/ladder) | All-time and current ratings, the year's biggest movers | Elo over every UFC fight, forecast (§5.6) |
 | [MMA Math](https://ufc.anarli.com/mma-math) | A chain of wins from any fighter to any other | Win graph, breadth-first search |
-
-| Page | What it does | Method |
-|---|---|---|
-| [Fighter Lab](https://ufc.anarli.com/fighter-lab) | Fighter math, ~700 fighters in 3D, most similar fighters | Style embedding (§3) |
-| [Fight Predictor](https://ufc.anarli.com/predictor) | Win chance and method of victory | Win and method models (§4) |
-| [Pick'em](https://ufc.anarli.com/pickem) | Pick every fight on the next card, against friends and the model | Supabase |
-| [Elo](https://ufc.anarli.com/ladder) | Ratings next to official ranks | Elo |
-| [MMA Math](https://ufc.anarli.com/mma-math) | A chain of wins from any fighter to any other | Win graph, BFS |
+| [Fighters](https://ufc.anarli.com/fighters/) | A page per fighter: style radar, Elo history, every UFC fight, fighters like them | Style embedding (§3), Elo |
 
 ## 2. Data
 

@@ -277,7 +277,7 @@ function StyleOverview({ data }: { data: StyleMapData }) {
       <Stack gap={4}>
         {data.clusters.map((c) => (
           <Group key={c.id} gap={8} wrap="nowrap" align="baseline">
-            <Box w={8} h={8} bg={colorOfGroup(c.name, "style")} style={{ borderRadius: 1, flexShrink: 0, alignSelf: "center" }} />
+            <Box w={8} h={8} bg={colorOfGroup(c.name, "style")} style={{ borderRadius: 1, flexShrink: 0, alignSelf: "flex-start", marginTop: 7 }} />
             <Text size="sm" lh={1.35}>
               <b>{c.name}</b>{" "}
               <Text span c="dimmed" size="xs">
