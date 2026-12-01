@@ -121,6 +121,8 @@ export default function StyleMapPage() {
     [
       "Escape",
       () => {
+        // An open pop-up (the bigger similar list, the search) takes the Escape for itself.
+        if (document.querySelector('[role="dialog"]')) return;
         if (mathTerms) changeTerms(null);
         else if (selectedId) select(null);
       },

@@ -13,7 +13,7 @@
   transition: opacity 0.15s, background 0.15s;
   border-radius: 2px;
 }
-/* The closest match: a faint wash of its style colour. */
+/* The fighter on the radar (the closest, or the one clicked): a faint wash of its style colour. */
 .similar-row[data-top] {
   background: color-mix(in srgb, var(--style-color) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--style-color);
@@ -141,4 +141,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .math-sign { transition: none; }
+}
+
+/* A similar fighter's name: to them on the map. */
+.similar-name {
+  max-width: 100%;
+}
+.similar-name:hover p {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

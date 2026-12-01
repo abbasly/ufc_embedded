@@ -68,7 +68,10 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
   const { data, fighter, byId, neighbours, scope, onScope, focusId, onFocus, onSelect } = props;
   const styleOf = (f: Fighter) => data.clusters.find((c) => c.id === f.cluster)?.name ?? "";
   // The radar: this fighter, with the similar fighter being looked at (or the closest) over it.
-  const compared = byId.get(focusId ?? neighbours[0]?.id ?? "");
+  const [pin, setPin] = useState<{ of: string; id: string } | null>(null);
+  const pinned = pin?.of === fighter.id && neighbours.some((n) => n.id === pin.id) ? pin.id : null;
+  const choose = (id: string) => setPin({ of: fighter.id, id });
+  const compared = byId.get(focusId ?? pinned ?? neighbours[0]?.id ?? "");
   const color = colorOfGroup(styleOf(fighter), "style");
   const page = useFighterPage(fighter.id);
   const [big, setBig] = useState(false); // the radar and the list, large, in a pop-up
@@ -124,7 +127,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                 const f = byId.get(n.id);
                 if (!f) return null;
                 return (
-                  <li key={n.id} data-on={(compared?.id === n.id) || undefined} onPointerEnter={() => onFocus(n.id)} onClick={() => onFocus(n.id)}>
+                  <li key={n.id} data-on={(compared?.id === n.id) || undefined} onPointerEnter={() => onFocus(n.id)} onClick={() => choose(n.id)}>
                     <span className="seo-sim-place">{i + 1}</span>
                     <FighterAvatar fighter={f} size={34} square />
                     <span className="seo-simlist-who">
@@ -164,15 +167,16 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
               key={n.id}
               className="similar-row"
               data-focused={focusId === n.id ? "" : undefined}
-              data-top={i === 0 ? "" : undefined}
-              style={{ "--style-color": color } as React.CSSProperties}
+              data-top={compared?.id === n.id ? "" : undefined}
               gap={10}
               wrap="nowrap"
               px={6}
               py={5}
               onPointerEnter={() => onFocus(n.id)}
+              onClick={() => choose(n.id)}
+              style={{ "--style-color": color, cursor: "pointer" } as React.CSSProperties}
             >
-              <UnstyledButton onClick={() => onSelect(n.id)} style={{ flex: 1, minWidth: 0 }} aria-label={`Show ${f.name}`}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <Group gap={10} wrap="nowrap">
                   <Text size="xs" fw={700} c={i === 0 ? color : "dimmed"} w={12} ta="right" style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
                     {i + 1}
@@ -182,17 +186,27 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                     <Box pos="absolute" bottom={0} right={0} w={8} h={8} bg={color} />
                   </Box>
                   <div style={{ minWidth: 0 }}>
-                    <Text size="sm" fw={600} truncate>
-                      {f.champion && "🏆 "}
-                      {f.name}
-                    </Text>
+                    {/* The name: to that fighter on the map (the row itself just compares them). */}
+                    <UnstyledButton
+                      className="similar-name"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelect(n.id);
+                      }}
+                      title={`Show ${f.name} on the map`}
+                    >
+                      <Text size="sm" fw={600} truncate>
+                        {f.champion && "🏆 "}
+                        {f.name}
+                      </Text>
+                    </UnstyledButton>
                     <Text size="xs" c="dimmed" truncate>
                       {scope === "all" ? f.weight_class : `${f.rank !== null && f.rank > 0 ? `#${f.rank} · ` : ""}${styleOf(f)}`}
                     </Text>
 
                   </div>
                 </Group>
-              </UnstyledButton>
+              </div>
               <Stack gap={3} align="flex-end" style={{ flexShrink: 0, width: 46 }}>
                 <Text size="md" fw={800} c={color} lh={1} style={{ fontVariantNumeric: "tabular-nums" }}>
                   {n.similarity}
