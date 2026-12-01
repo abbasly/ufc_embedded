@@ -1,0 +1,586 @@
+\documentclass{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% "preprint": shows the author and says "Preprint" in the footer (not "Proceedings of ICML").
+\usepackage[preprint]{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\graphicspath{{figures/}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\Cov}{Cov}
+\newcommand{\noise}{\mathrm{noise}}
+\newcommand{\signal}{\mathrm{signal}}
+
+% "Correspondence to" in the first-page footnote. To show an email instead, delete these three
+% lines and add \icmlcorrespondingauthor{Anar Abbasli}{your@email} next to \icmlaffiliation.
+\makeatletter
+\gdef\icmlcorrespondingauthor@text{Anar Abbasli, via \url{https://ufc.anarli.com}.
+  Code: \url{https://github.com/abbasly/ufc_embedded}}
+% The ICML style is used for layout only: this is not an ICML paper. Footer and PDF metadata
+% say so (the style would otherwise put "Proceedings of ICML 2026" in the PDF's subject).
+\renewcommand{\ICML@preprint}{\textit{Technical report (preprint, not peer-reviewed). December 2026.}}
+\makeatother
+\AtBeginDocument{\hypersetup{pdfauthor={Anar Abbasli}, pdfsubject={Technical report (preprint, not peer-reviewed), December 2026}}}
+
+\icmltitlerunning{Learning Fighting Styles and Predicting Fights from UFC Data}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{UFC Embedded: Learning Fighting Styles and Predicting Fights\\
+    from Three Decades of UFC Data}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anar Abbasli}{ind}
+  \end{icmlauthorlist}
+  \icmlaffiliation{ind}{Independent researcher}
+
+  \icmlkeywords{Sports Analytics, Metric Learning, Linear Discriminant Analysis, Outcome Prediction, Rating Systems, Probabilistic Forecasting}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+We study two problems on every UFC fight since 1994: describing how a fighter fights, and
+predicting who wins. For style, we learn a linear metric over 14 shrunk career statistics by
+linear discriminant analysis in which every fighter is a class and the two halves of a career
+provide the within-class noise; it recognises a fighter from half of their fights twice as often
+as the official career averages, and its linearity supports arithmetic on styles. For prediction,
+a symmetric, leakage-free logistic regression reaches a log loss of 0.648 in rolling validation,
+against 0.686 for Elo and 0.614 for the betting market on the same fights, and five extensions,
+from tree ensembles to Bayesian networks, do not improve on it. We further forecast Elo ratings three fights ahead as calibrated distributions and
+explain why such forecasts can improve only slightly on Elo's own assumption. The models are
+deployed in a public web application.
+\end{abstract}
+
+\section{Introduction}
+
+Mixed martial arts (MMA) is a difficult domain for statistical learning. A fighter has at most a
+few dozen recorded fights, opponents are matched rather than drawn at random, and the sport has
+changed considerably over three decades. Fans and analysts nevertheless routinely ask two
+questions: \emph{how} a fighter fights, as in ``a wrestler who strikes like a kickboxer'', and
+\emph{who} will win a given fight.
+
+We treat both as learning problems on public fight statistics (\cref{fig:overview}). For style,
+we learn a Mahalanobis metric in which each fighter is a class observed through disjoint halves of
+their own career, so that statistics are weighted by how reliably they identify a fighter rather
+than by how much they vary (\cref{sec:style}). The resulting embedding doubles the rate at which a
+fighter is recognised from a disjoint sample of their fights, and because it is linear it supports
+analogies such as ``Topuria $-$ volume boxers $+$ wrestlers''. For prediction, we build every
+feature from strictly earlier fights and evaluate only on future fights and against the betting
+market (\cref{sec:predict}). A symmetric linear model is well calibrated and clearly better than
+Elo, and five richer alternatives, from tree ensembles to Bayesian networks, fail to improve on it
+(\cref{sec:experiments}); we suggest that the remaining gap to the market reflects missing
+information rather than a missing model class. Finally, we explain why a rating system's own
+updates leave little room for forecasting it, and build a simulation-based forecast that is
+calibrated and modestly better than the flat baseline (\cref{sec:elo}).
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      box/.style={draw, rounded corners=1pt, align=center, minimum height=0.6cm, text width=2.15cm, inner sep=2pt, fill=white},
+      wide/.style={box, text width=7.3cm, fill=black!5},
+      res/.style={box, fill=red!6},
+      arr/.style={-{Stealth[length=1.5mm]}, semithick}]
+    \node[wide] (data) {UFCStats: every fight since 1994, per fight and per round};
+    \node[box, below=0.42cm of data.south west, anchor=north west] (s1) {14 shrunk\\career statistics};
+    \node[box, below=0.42cm of data.south, anchor=north] (p1) {46 point-in-time\\features};
+    \node[box, below=0.42cm of data.south east, anchor=north east] (e1) {Elo ratings\\over all fights};
+    \node[box, below=0.28cm of s1] (s2) {Learned metric $W$\\(\cref{sec:style})};
+    \node[box, below=0.28cm of p1] (p2) {Symmetric logistic\\model (\cref{sec:predict})};
+    \node[box, below=0.28cm of e1] (e2) {Simulated next\\fights (\cref{sec:elo})};
+    \node[res, below=0.28cm of s2] (s3) {Similar fighters,\\styles, arithmetic};
+    \node[res, below=0.28cm of p2] (p3) {Win probability,\\method of victory};
+    \node[res, below=0.28cm of e2] (e3) {Rating forecast,\\three fights ahead};
+    \node[wide, below=0.42cm of p3] (web) {Public web application (\url{ufc.anarli.com})};
+    \foreach \a/\b in {s1/s2, s2/s3, p1/p2, p2/p3, e1/e2, e2/e3} \draw[arr] (\a) -- (\b);
+    \foreach \x in {s1, p1, e1} \draw[arr] (data.south -| \x) -- (\x);
+    \foreach \x in {s3, p3, e3} \draw[arr] (\x) -- (web.north -| \x);
+  \end{tikzpicture}
+  \caption{Overview. One data source feeds three models whose outputs are served by a
+  static web application; the pipeline is rebuilt twice a week.}
+  \label{fig:overview}
+\end{figure}
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Rating systems.} Elo~\citep{elo1978} and its Bayesian successors
+Glicko~\citep{glickman1999} and TrueSkill~\citep{herbrich2007} estimate latent strength from
+paired outcomes, in the tradition of the Bradley--Terry model~\citep{bradley1952}. Elo ratings are
+competitive predictors in team sports~\citep{hvattum2010}. We use them as a baseline, as a feature
+(through Glicko), and as an object of forecasting.
+
+\paragraph{Outcome prediction and betting markets.} Statistical models of match outcomes are
+routinely compared with bookmaker odds~\citep{dixon1997}, which incorporate information beyond
+match statistics. We convert odds to probabilities by normalising the implied probabilities to
+sum to one, the basic method compared by~\citet{strumbelj2014}, take the median over bookmakers,
+and treat the market as a reference rather than a target.
+
+\paragraph{Player representations.} Data-driven descriptions of playing style exist for football,
+for example player vectors from event streams~\citep{decroos2019vectors} and action-value
+models~\citep{decroos2019}. MMA offers far fewer events per athlete, which motivates our use of
+shrinkage and of a metric that models sampling noise explicitly.
+
+\paragraph{Metric learning.} Mahalanobis metrics can be learned from side
+information~\citep{xing2003}, neighbourhood objectives~\citep{goldberger2005,weinberger2009}, or
+class labels through Fisher's discriminant~\citep{fisher1936}. We use the classical
+generalised-eigenproblem form of the latter, with every fighter as a class, observed through
+disjoint halves of their own career.
+
+\section{Data}\label{sec:data}
+
+Per-fight and per-round statistics come from UFCStats\footnote{\url{http://ufcstats.com}, through
+public Kaggle exports.}: significant strikes attempted and landed by target (head, body, legs) and
+position (distance, clinch, ground), knockdowns, takedowns, control time and submission attempts.
+We keep the 8{,}857 decisive fights from March 1994 to 21 November 2026; all results in this
+report use this snapshot. Consensus bookmaker odds with the margin removed are
+available for 2{,}284 of the 2{,}457 fights in the validation years.
+
+\paragraph{Leakage.} The published career statistics and records are as of today, so using them
+for a past fight leaks its outcome. All features are therefore rebuilt from per-fight data using
+only fights on earlier dates, and a unit test asserts that altering a future fight leaves every
+earlier feature unchanged. The raw data always lists the winner first, so fighters are assigned to
+corners at random.
+
+\section{Style Embedding}\label{sec:style}
+
+\subsection{Statistics}
+We consider the 725 fighters active in the last three years with at least three UFC
+fights. Each fighter $f$ is described by 14 career statistics (\cref{app:stats}): striking output,
+accuracy, knockdowns, strikes absorbed and defence; the shares of strikes to the body and legs and
+from the clinch and the ground; and takedowns, takedown accuracy and defence, control time and
+submission attempts. Each is a ratio of totals, shrunk toward the population rate $r_0$ with a
+pseudo-count $k$ in the denominator's units (for example five takedown attempts),
+\begin{equation}
+  \hat r_f = \frac{\mathrm{num}_f + k\, r_0}{\mathrm{den}_f + k}.
+  \label{eq:shrink}
+\end{equation}
+Skewed rates are transformed by $\log(1+x)$, and all statistics are standardised into $x_f \in \R^{14}$.
+
+\subsection{Learning the Metric}
+Euclidean distance on $x$ assumes that the statistics are equally reliable and independent; they
+are neither. Some vary strongly from fight to fight (takedown accuracy), others are redundant
+(takedowns and control time). We therefore learn the metric (\cref{alg:metric}).
+
+Splitting a fighter's fights into two disjoint halves yields profiles $x^{(1)}_f$ and $x^{(2)}_f$.
+We define the within- and between-fighter scatter
+\begin{equation}
+  \Sigma_{\noise} = \Cov_f\!\Big(\tfrac{x_f^{(1)} - x_f^{(2)}}{\sqrt 2}\Big),
+  \qquad
+  \Sigma_{\signal} = \Cov_f(x_f),
+\end{equation}
+where the factor $1/\sqrt2$ accounts for the difference of two noisy halves having twice the
+variance of either. Directions that separate fighters relative to their own noise solve
+\begin{equation}
+  \max_{w} \frac{w^\top \Sigma_{\signal}\, w}{w^\top \Sigma_{\noise}\, w}
+  \;\;\Longrightarrow\;\;
+  \Sigma_{\signal}\, w = \lambda\, \Sigma_{\noise}\, w ,
+\end{equation}
+which is linear discriminant analysis~\citep{fisher1936} with one class per fighter. Stacking all
+14 eigenvectors into $W$ with $W^\top \Sigma_{\noise} W = I$ gives the embedding $z_f = x_f W$
+and, since $WW^\top = \Sigma_{\noise}^{-1}$,
+\begin{equation}
+  \lVert z_a - z_b\rVert^2 = (x_a - x_b)^\top\, \Sigma_{\noise}^{-1}\, (x_a - x_b),
+\end{equation}
+a Mahalanobis distance in units of fight-to-fight noise. Each eigenvalue $\lambda$ is the
+signal-to-noise ratio of its direction. $W$ is learned from all fighters since 1994. Takedowns
+and control time receive the largest weight, clinch work and takedown defence the smallest
+(\cref{tab:stats}).
+
+\begin{algorithm}[t]
+  \caption{Learning the style metric}
+  \label{alg:metric}
+  \begin{algorithmic}[1]
+    \REQUIRE per-fight statistics of all fighters; pseudo-counts $k$
+    \FOR{each fighter $f$}
+      \STATE $x_f \gets \mathrm{standardise}\big(\log(1+\hat r_f)\big)$ \hfill (\cref{eq:shrink})
+    \ENDFOR
+    \FOR{each split $s$ (alternating, and four random)}
+      \STATE $x^{(1)}_f, x^{(2)}_f \gets$ profiles of the two halves
+      \STATE $d^{s}_f \gets (x^{(1)}_f - x^{(2)}_f)/\sqrt2$
+    \ENDFOR
+    \STATE $\Sigma_{\noise} \gets \Cov(\{d^{s}_f\})$;\; $\Sigma_{\signal} \gets \Cov(\{x_f\})$
+    \STATE solve $\Sigma_{\signal} W = \Sigma_{\noise} W \Lambda$ s.t.\ $W^\top \Sigma_{\noise} W = I$
+    \STATE \textbf{return} $W$; embedding $z_f = x_f W$
+  \end{algorithmic}
+\end{algorithm}
+
+\subsection{Evaluation}
+A good style representation should recognise a fighter from a disjoint sample of their own
+fights. We split each fighter's fights alternately into two halves and rank one half among all
+fighters' other halves (518 fighters with six or more fights). For the learned metric, fighters
+are divided into five folds and each fold is scored with a $W$ learned without its fights. A
+second, forward-looking test profiles all but a fighter's last three fights and retrieves those
+three (398 fighters with eight or more fights).
+
+\begin{table}[t]
+  \caption{Recognising a fighter from a disjoint sample of their own fights. Top-$k$ in \%;
+  lower median rank is better.}
+  \label{tab:retrieval}
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Other half (518)} & \multicolumn{2}{c}{Last 3 (398)} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-6}
+    Representation & Top 1 & Top 10 & Rank & Top 10 & Rank \\
+    \midrule
+    Career averages (8) & 3.9 & 18.1 & 71 & -- & -- \\
+    14 stats, Euclidean & 10.2 & 29.0 & 39.5 & -- & -- \\
+    14 stats, stability-wtd. & 11.8 & 33.4 & 27 & 24.1 & 43 \\
+    \textbf{14 stats, learned} & \textbf{14.9} & \textbf{37.6} & \textbf{22.5} & \textbf{26.1} & \textbf{33.5} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:retrieval} shows that the richer statistics already improve top-10 retrieval from 18.1\%
+to 29.0\%, and that the learned metric raises it to 37.6\% while lowering the median rank from 71
+to 22.5. Two alternatives were rejected. Opponent-adjusted statistics were worse on both tests,
+plausibly because strong fighters mostly face strong opponents, so the adjustment removes genuine
+signal. Weighting recent fights (half-life six years) improved forward top-10 retrieval (28.1\%) but
+degraded half-career retrieval (35.5\%) and top-1 retrieval on both tests.
+
+\subsection{Styles, Layouts and Style Arithmetic}
+
+\paragraph{Styles.} $k$-means~\citep{lloyd1982} with $k=5$ on $z$ yields kickboxers, volume
+boxers, dominant wrestlers, clinch fighters and low-volume all-rounders (\cref{fig:stylemap}). The
+silhouette~\citep{rousseeuw1987} is low for every $k$ (0.08 at $k=5$, at most 0.14): styles form a
+continuum, and $k=5$ is chosen for interpretability rather than discovered.
+
+\paragraph{Layouts.} Hand-defined \emph{style axes} (grappling, striking and defence scores,
+weighted averages of statistics) are interpretable by construction; axes from PCA with varimax
+rotation were tried first, but the dominant component (accuracy) was hard to name. The
+\emph{similarity} view is t-SNE~\citep{vandermaaten2008} on $z$. Of each fighter's ten nearest
+neighbours in the full embedding, the 3-D style axes keep 10\% nearby and t-SNE 41\%
+(trustworthiness~\citep{venna2001} 0.75 and 0.92), so the application lists true neighbours
+separately from either map.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{style_map.pdf}
+  \caption{t-SNE of the learned embedding for 725 active fighters, coloured by $k$-means style;
+  circles mark current champions. Styles overlap at their borders, consistent with the low
+  silhouette.}
+  \label{fig:stylemap}
+\end{figure}
+
+\paragraph{Style arithmetic.} A style is the mean of its fighters' statistics, $\mu_s$. In the
+spirit of word-vector analogies~\citep{mikolov2013}, an expression is evaluated on the statistics,
+\begin{equation}
+  v = x_{\text{Topuria}} - \mu_{\text{volume boxers}} + \mu_{\text{wrestlers}},
+\end{equation}
+and answered with the nearest real fighter excluding the operands,
+$\argmin_f \lVert (x_f - v)\,W\rVert$. This is meaningful because $x \mapsto xW$ and the
+style-axes projection are linear, so arrows drawn on the map compose exactly. Displayed similarity
+scores are $100\,(1 - d/d_{\mathrm{med}})$, clipped to $[0,100]$, with $d_{\mathrm{med}}$ the
+median pairwise distance.
+
+\section{Fight Prediction}\label{sec:predict}
+
+\paragraph{Features.} For each fighter we compute 46 features from earlier fights only
+(\cref{app:features}): experience, age with an age curve, physical attributes, shrunk per-minute
+rates for striking, grappling and defence, finishing and durability, recent form, a Glicko
+rating~\citep{glickman1999} with its uncertainty, strength of schedule, and the distance below the
+career-peak rating.
+
+\paragraph{Win model.} With feature vectors $x_A$ and $x_B$,
+\begin{equation}
+  P(A \succ B) = \sigma\!\left(w^\top (x_A - x_B)\right),
+\end{equation}
+an $\ell_2$-regularised logistic regression~\citep{pedregosa2011} without intercept, that is, a
+Bradley--Terry model~\citep{bradley1952} with feature-based strengths. Hence
+$P(A \succ B) = 1 - P(B \succ A)$ exactly, and the assignment of corners is irrelevant.
+
+\paragraph{Method model.} Conditional on the winner, a multinomial logistic regression predicts
+KO/TKO, submission or decision from the winner's finishing profile, the loser's durability and the
+weight class; its log loss is 0.990, against 1.041 for the base rates.
+
+\paragraph{Protocol.} Splits are temporal only. In rolling validation each year from 2019 to 2023
+is predicted by a model trained on all earlier years (2{,}457 fights); fights from 2024 on form a
+locked test set. Log loss is the primary metric.
+
+\begin{table}[t]
+  \caption{Rolling validation, 2019--2023: all 2{,}457 fights, and the 2{,}284 of them with
+  odds, on which the market can be compared. Accuracy in \%.}
+  \label{tab:predict}
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{All fights} & \multicolumn{3}{c}{Fights with odds} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-6}
+    Model & Acc. & LL $\downarrow$ & Acc. & LL $\downarrow$ & AUC \\
+    \midrule
+    Elo & 55.5 & 0.685 & 55.3 & 0.686 & 0.577 \\
+    Ours, career only & 61.1 & 0.654 & 61.7 & 0.651 & 0.665 \\
+    \textbf{Ours (deployed)} & \textbf{62.2} & \textbf{0.652} & \textbf{62.9} & \textbf{0.648} & \textbf{0.669} \\
+    \midrule
+    Betting market & -- & -- & 66.2 & 0.614 & 0.722 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{predictor.pdf}
+  \caption{Rolling validation on the 2{,}284 fights with odds. (a)~Reliability diagram.
+  (b)~Accuracy of the favourite as the confidence threshold rises from 50\% to 85\%, against the
+  share of fights above it. (c)~ROC curves; the legend gives the AUC on this subset.}
+  \label{fig:predict}
+\end{figure*}
+
+\Cref{tab:predict} and \cref{fig:predict} summarise the results. The model is well calibrated and
+clearly outperforms Elo, while on the same fights the market remains ahead by 3.3 points of
+accuracy and 0.034 in log loss. On the 2022--23 years alone (896 fights) the deployed model scores 65.5\% and 0.638, against
+69.0\% and 0.596 for the market. We expect much of the gap to come from information absent from fight
+statistics, such as injuries, short-notice replacements, training camps and pre-UFC careers.
+
+\section{What Does Not Help}\label{sec:experiments}
+
+We evaluated five extensions under the same protocol, each tuned separately, with paired
+bootstrap~\citep{efron1979} 95\% intervals (\cref{tab:experiments}); the test set remained locked.
+
+\begin{table}[t]
+  \caption{Extensions of the deployed model, rolling log loss. Gain is relative to the deployed
+  model (positive is better), with a paired bootstrap 95\% interval.}
+  \label{tab:experiments}
+  \centering
+  \small
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Variant & Log loss & Gain $\times 10^{3}$ (95\% CI) \\
+    \midrule
+    Deployed linear model & 0.6513 & -- \\
+    Recency weighting & 0.6507 & $+0.7$ \;($-1.5$, $+2.8$) \\
+    Expert matchup features & 0.6511 & $+0.2$ \;($-1.0$, $+1.3$) \\
+    Tree-augmented naive Bayes & 0.6608 & $-9.4$ \;($-16.6$, $-2.6$) \\
+    Gradient boosting & 0.6552 & $-4.0$ \;($-8.5$, $+0.6$) \\
+    Random forest & 0.6563 & $-5.1$ \;($-10.0$, $+0.1$) \\
+    Per-feature splines & 0.6525 & $-1.4$ \;($-5.0$, $+2.0$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Recency.} The sport changed markedly (\cref{fig:drift}): striking output more than
+doubled (from 3.5 to 8.3 significant strikes thrown per minute between 1997--2000 and 2023--26),
+while the share of strikes thrown in the clinch or on the ground fell from 53\% to 13\%. Weighting recent fights nevertheless does not help, because both fighters in a bout come
+from the same era and the drift largely cancels in $x_A - x_B$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{drift.pdf}
+  \caption{Drift of the sport, 1997--2026. (a)~Share of significant strikes by position (solid)
+  and target (dashed). (b)~Significant strikes thrown per minute.}
+  \label{fig:drift}
+\end{figure}
+
+\paragraph{Matchups.} Hand-crafted interactions (takedowns against takedown defence, power against
+durability, striking conditional on the fight staying standing) are predictive in isolation but
+add nothing measurable to the linear model.
+
+\paragraph{Bayesian networks.} Naive Bayes double-counts correlated features (log loss 1.18); a
+tree-augmented network~\citep{friedman1997} recovers much of the loss but remains significantly
+worse.
+
+\paragraph{Trees and non-linear terms.} The best gradient boosting~\citep{friedman2001} uses
+depth-1 trees, that is, no interactions; deeper trees and random forests~\citep{breiman2001} do
+worse. Squares, cubes, splines and pairwise interactions all lose, and the learned per-feature
+curves are nearly straight.
+
+With $\approx$\,6{,}000 training fights, the signal we can extract from fight statistics thus appears
+additive and close to linear, and the remaining gap to the market seems more likely due to missing
+information than to a missing model class.
+
+\section{Forecasting Elo Three Fights Ahead}\label{sec:elo}
+
+The application also ranks fighters by Elo~\citep{elo1978}: with ratings $R_A$ and $R_B$,
+\begin{gather}
+  E_A = \frac{1}{1 + 10^{(R_B - R_A)/400}}, \\
+  R_A' = R_A + K\,(S_A - E_A),
+\end{gather}
+with outcome $S_A \in \{0, \tfrac12, 1\}$ (a draw scores $\tfrac12$), initial rating 1500 and $K = 80$. We forecast the distribution of a
+fighter's rating after each of their next three fights.
+
+\paragraph{Why trends fail.} If Elo's probabilities were correct, the expected rating change in any
+fight would be $\mathbb{E}[\Delta] = K(p - E) = 0$. Extrapolating a recent trend is therefore
+unjustified by construction; a forecast can beat a flat one only where $E$ is \emph{systematically}
+biased, for instance for improving young fighters or declining veterans.
+
+\paragraph{Model.} Each forecast simulates the next three fights 600 times. The opponent's rating
+is drawn from a fitted linear matchmaking relation (slope $\approx 0.62$) with its residual
+scatter; the time to each fight is drawn from past gaps, so the fighter ages; the result comes
+from a logistic model of the rating gap, a quadratic age term around 30, log experience and recent
+trend; and the rating is updated by the Elo rule. Everything is fitted on fights before 2021, model variants are compared on forecasts issued in
+2018--20 (fitted on earlier fights), and every forecast issued from 2021 on is scored. The baselines are \emph{flat} (the current rating
+with the spread of past changes) and \emph{trend} (flat, shifted by the mean of the last three
+changes). We report the error of the median, the continuous ranked probability score
+(CRPS;~\citealp{gneiting2007}) and the coverage of the 80\% band.
+
+\begin{table}[t]
+  \caption{Elo forecasts on the test period (2021 on). Error and CRPS in Elo points; coverage of
+  the 80\% band in \% (target 80), for 1/2/3 fights ahead.}
+  \label{tab:elo}
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Forecast & Error$_1$ $\downarrow$ & CRPS$_{1/2/3}$ $\downarrow$ & Coverage$_{1/2/3}$ \\
+    \midrule
+    Flat & 38.7 & 21.7 / 32.3 / 39.7 & 79 / 79 / 76 \\
+    Trend & 40.2 & 26.3 / 41.1 / 55.8 & 62 / 72 / 61 \\
+    \textbf{Simulation} & \textbf{35.2} & \textbf{21.2 / 31.7 / 39.3} & 78 / 79 / 80 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{elo.pdf}
+  \caption{Elo forecasts on the test period. (a)--(c)~Forecasts issued after a fighter's first
+  fight in 2021, with what followed. (d)~Share of outcomes inside the 80\% band: the trend baseline is
+  badly miscalibrated, while the simulation stays near the nominal level at every horizon.}
+  \label{fig:elo}
+\end{figure*}
+
+\paragraph{Results.} Trend extrapolation is clearly worse (\cref{tab:elo,fig:elo}): Elo has no
+momentum. The simulation improves on flat at one fight (error of the median $-3.5$ points, 95\% CI
+$[-4.4, -2.6]$) and slightly at two (CRPS $-0.6$, CI $[-0.8, -0.3]$); at three fights the gain is
+within noise. Its win model also beats Elo's own probability on the 6{,}094 test fights (log loss
+0.671 against 0.682), mainly through age. A free age
+effect per age band and rating-decile matchmaking changed CRPS by less than 0.1 on both validation
+and test, so the simpler model is retained. The main miss is that fighters aged 27 or younger gained
+$+10.5$ points on average in their next fight but were forecast $+4.5$, a faster rise than in the
+training years. Elo's flat forecast is thus hard to improve on; the simulation's main contribution
+is a calibrated spread.
+
+\section{System}\label{sec:system}
+
+A Python pipeline rebuilds the data, embedding and models twice a week as a scheduled CI job;
+data checks and unit tests reject a faulty refresh, and the outputs are published as versioned
+JSON. The client is a static web application: the win model, similarity search and style arithmetic
+run in the browser on the exported parameters, while layouts and rating forecasts are
+precomputed. A prediction game
+synchronises fight cards and results every five minutes on fight nights and enters the win model
+as a player against the users.
+
+\section{Limitations}
+
+UFCStats records where a strike lands but not its type, so a calf kick is simply a leg kick.
+Pre-UFC careers are missing, so fighters with few UFC fights are described mainly by the shrinkage
+prior. Gyms and training camps are not modelled, because the available sources lack dates and
+would leak future information. Finally, retrieval measures the \emph{stability} of a style
+representation, not its agreement with expert judgement.
+
+\section{Conclusion}
+
+Learning the metric from the fights themselves, with split-career differences as within-class
+noise, yields a style embedding that recognises fighters twice as well as standard career
+averages while remaining linear enough for style arithmetic. For prediction, a leakage-free linear
+model is difficult to beat with fight statistics alone, and the gap to the betting market appears
+to be one of information rather than modelling. For ratings, Elo's own flat forecast is hard to
+improve on. The code reproduces every result from public data.
+
+\section*{Impact Statement}
+
+This work analyses publicly available sports statistics. Its predictions are probabilistic and are
+presented with their uncertainty and calibration; the accompanying application offers no betting
+functionality, and the model is shown to be weaker than the betting market. Descriptions of
+fighters are derived from aggregate fight statistics only.
+
+\bibliography{refs}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Style Statistics}\label{app:stats}
+
+\Cref{tab:stats} lists the 14 statistics of \cref{sec:style}. Influence is the norm of a
+statistic's row of $W$, i.e.\ how far a one-standard-deviation change moves a fighter in the
+embedding, scaled so that the largest is 1. The prior $k$ of \cref{eq:shrink} is given in the
+denominator's units; rates per minute and per 15 minutes are additionally log-transformed. Values are from the
+evaluation run of \cref{sec:style}; the deployed metric, refitted at each data refresh, differs
+slightly.
+
+\begin{table}[h]
+  \caption{The 14 style statistics and their influence in the learned metric.}
+  \label{tab:stats}
+  \centering
+  \small
+  \begin{tabular}{@{}llll c@{}}
+    \toprule
+    Group & Statistic & Unit & Denominator (prior $k$) & Influence \\
+    \midrule
+    Striking & Significant strikes landed & per minute & minutes (30) & 0.84 \\
+             & Striking accuracy & \% landed & strikes attempted (20) & 0.73 \\
+             & Knockdowns & per 15 minutes & minutes (30) & 0.49 \\
+             & Significant strikes absorbed & per minute & minutes (30) & 0.86 \\
+             & Strike defence & \% avoided & opponent strikes attempted (20) & 0.61 \\
+    \midrule
+    Shot selection & Body strikes & \% of strikes & strikes attempted (20) & 0.65 \\
+             & Leg strikes & \% of strikes & strikes attempted (20) & 0.64 \\
+             & Strikes in the clinch & \% of strikes & strikes attempted (20) & 0.48 \\
+             & Strikes on the ground & \% of strikes & strikes attempted (20) & 0.59 \\
+    \midrule
+    Grappling & Takedowns landed & per 15 minutes & minutes (30) & \textbf{1.00} \\
+             & Takedown accuracy & \% landed & takedown attempts (5) & 0.51 \\
+             & Control time & \% of fight time & minutes (30) & 0.90 \\
+             & Submission attempts & per 15 minutes & minutes (30) & 0.48 \\
+             & Takedown defence & \% defended & opponent takedown attempts (5) & 0.45 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Prediction Features}\label{app:features}
+
+All features are computed per fighter from fights strictly before the one being predicted; the
+model uses the difference between the two fighters.
+
+\begin{itemize}
+  \item \textbf{Experience and record:} UFC fights, minutes in the cage, UFC win rate, win and
+        losing streaks, professional fights and win rate entering the UFC, debut indicator.
+  \item \textbf{Physical and age:} age, years past 32, squared distance from age 30, height, reach,
+        southpaw stance, time since the last fight.
+  \item \textbf{Shrunk rates:} strikes landed and absorbed per minute, striking accuracy and
+        defence, takedowns per 15 minutes, takedown accuracy and defence, submission attempts per
+        15 minutes, share of time controlling and being controlled, knockdowns scored and
+        suffered per 15 minutes.
+  \item \textbf{Finishing:} rates of wins by KO and by submission, rate of being finished.
+  \item \textbf{Recent form:} results, margins over opponents in significant strikes, takedowns,
+        control time and knockdowns, and how often the fighter was finished, each both
+        exponentially weighted toward recent fights and over the last three fights.
+  \item \textbf{Ratings:} Glicko rating and rating deviation, average rating of past opponents,
+        distance below the career-peak rating.
+\end{itemize}
+
+\section{Reproducibility}\label{app:repro}
+
+Data are public (UFCStats via Kaggle). The code is available at
+\url{https://github.com/abbasly/ufc_embedded}; the pipeline is deterministic given its seeds, and
+the style embedding, the predictor with its experiments, and the Elo forecast are each reproduced
+by one command. The figures in this report are drawn by scripts in the same repository, which
+rerun the experiment code at paper size.
+
+\end{document}

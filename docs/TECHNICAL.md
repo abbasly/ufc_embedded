@@ -68,24 +68,24 @@ evaluated, how Pick'em runs, and where the data comes from.
    fights since 1994, not only the active ones. Takedowns and control time count the most;
    takedown defence and clinch work the least.
 5. **Test** the embedding: split each fighter's fights alternately into two halves and look for
-   one half's profile among everyone's other halves (the 517 active fighters with 6+ fights).
+   one half's profile among everyone's other halves (the 518 active fighters with 6+ fights).
    The learned embedding is scored fairly: the fighters are split into 5 groups, and each
    group is scored with a metric learned without their fights. A second test predicts forward:
-   a profile from all but a fighter's last 3 fights looks for those 3 (393 fighters with 8+).
+   a profile from all but a fighter's last 3 fights looks for those 3 (398 fighters with 8+).
 
    | Embedding | Own other half: top 10 | Top 1 | Median rank | Last 3 fights: top 10 | Median rank |
    |---|---|---|---|---|---|
-   | 8 UFCStats career averages | 17.8% | 3.9% | 70 | | |
-   | 14 stats | 28.2% | 10.1% | 38 | | |
-   | 14 stats, stability-weighted (before) | 32.9% | 10.8% | 27 | 23.7% | 41 |
-   | **14 stats, learned metric (deployed)** | **36.8%** | **15.1%** | **22** | **25.7%** | **34** |
+   | 8 UFCStats career averages | 18.1% | 3.9% | 71 | | |
+   | 14 stats | 29.0% | 10.2% | 39.5 | | |
+   | 14 stats, stability-weighted (before) | 33.4% | 11.8% | 27 | 24.1% | 43 |
+   | **14 stats, learned metric (deployed)** | **37.6%** | **14.9%** | **22.5** | **26.1%** | **33.5** |
 
    `uv run python -m ufc_embedded.style_map` reproduces this. Tried and left out:
    - **Opponent-adjusted stats** (each stat against what that fight's opponent usually
      allows): worse on both tests, likely because good fighters mostly face good opponents,
      so adjusting strips out real signal along with the opponent's.
    - **Weighting recent fights more** (half-life 6 years): slightly better at finding the
-     last 3 fights (27.0%) but worse at finding the other half (35.4%), with fewer top-1 hits
+     last 3 fights (28.1%) but worse at finding the other half (35.5%), with fewer top-1 hits
      on both, so not worth it.
 6. Two layouts:
    - **Style axes:** hand-defined Grappling, Striking and Defence scores (weighted stat

@@ -16,10 +16,10 @@
 
 ## Abstract
 
-Two models learned from every UFC fight since 1994 (8,819 decisive fights, UFCStats):
+Two models learned from every UFC fight since 1994 (8,857 decisive fights to 21 November 2026, UFCStats):
 
 - a **style embedding** of ~700 active fighters, a metric learned with LDA, which finds a
-  fighter's held-out half career in the top 10 for 36.8% of fighters (17.8% for UFCStats'
+  fighter's held-out half career in the top 10 for 37.6% of fighters (18.1% for UFCStats'
   averages), and is linear, so styles can be added and subtracted ("fighter math");
 - a **win model**, a leak-free logistic regression: 62.2% accuracy and 0.652 log loss on rolling
   2019–23 validation, against 66.2% and 0.614 for the betting market.
@@ -27,6 +27,9 @@ Two models learned from every UFC fight since 1994 (8,819 decisive fights, UFCSt
 Five experiments (recency weighting, expert matchups, Bayesian networks, tree ensembles,
 non-linear terms) did not beat the linear model. Both models run in a public website with a
 prediction game against the model.
+
+**Technical report:** [PDF](https://github.com/abbasly/ufc_embedded/releases/download/paper-v1/ufc_embedded_paper.pdf)
+(preprint, not peer-reviewed), with its source and figure scripts in [paper/](paper).
 
 ## Contents
 
@@ -135,14 +138,14 @@ the Mahalanobis distance in units of fight-to-fight noise. Statistics that wobbl
 fighter count less, and correlated ones (takedowns and control time) are not counted twice.
 Each $\lambda$ is the signal-to-noise ratio of its direction.
 
-**Evaluation.** Find each fighter's held-out half among everyone's other halves (517 fighters),
-with $W$ learned without the fighters being tested (5-fold).
+**Evaluation.** Find each fighter's held-out half among everyone's other halves,
+with $W$ learned without the fighters being tested (5-fold); 518 fighters.
 
 | Find the held-out half career | Top 1 | Top 10 | Median rank |
 |---|---|---|---|
-| UFCStats career averages | 3.9% | 17.8% | 70 |
-| 14 statistics | 10.1% | 28.2% | 38 |
-| **14 statistics, learned metric** | **15.1%** | **36.8%** | **22** |
+| UFCStats career averages | 3.9% | 18.1% | 71 |
+| 14 statistics | 10.2% | 29.0% | 39.5 |
+| **14 statistics, learned metric** | **14.9%** | **37.6%** | **22.5** |
 
 **Fighter math.** A style is the mean of its fighters, $\mu_s$. A sum is computed on the
 statistics and answered with the nearest real fighter in the embedding, the terms excluded:
@@ -217,16 +220,16 @@ the real Elo update ($K = 80$). Fit on fights before 2021, scored on every forec
 
 | Forecast (test, 2021+) | Error, next fight ↓ | CRPS, next / 2 / 3 fights ↓ | 80% band holds |
 |---|---|---|---|
-| Flat (Elo's own assumption) | 38.3 | 21.6 / 32.3 / 39.6 | 79 / 79 / 76% |
-| Trend (extend the last three) | 40.1 | 26.2 / 41.3 / 55.8 | 62 / 72 / 62% |
-| **Simulation** | **35.4** | **21.2 / 31.8 / 39.2** | 78 / 79 / 79% |
+| Flat (Elo's own assumption) | 38.7 | 21.7 / 32.3 / 39.7 | 79 / 79 / 76% |
+| Trend (extend the last three) | 40.2 | 26.3 / 41.1 / 55.8 | 62 / 72 / 61% |
+| **Simulation** | **35.2** | **21.2 / 31.7 / 39.3** | 78 / 79 / 80% |
 
 Extrapolating the trend is clearly worse (Elo has no momentum). The simulation beats flat at
-one and two fights (next-fight error −2.9 points, 95% interval −2.0 to −3.8); at three the gain
-is within noise. Its win model beats Elo's own chance on test fights (log loss 0.671 vs 0.681),
+one and two fights (next-fight error −3.5 points, 95% interval −2.6 to −4.4); at three the gain
+is within noise. Its win model beats Elo's own chance on test fights (log loss 0.671 vs 0.682),
 mostly through age. A free age effect (per age band) and matchmaking by rating level change
 CRPS by under 0.1 on both validation and test, so the simpler model stays. What it misses:
-fighters under 28 gained +10 on average in their next fight, forecast +4, a faster rise than
+fighters aged 27 or younger gained +10.5 on average in their next fight, forecast +4.5, a faster rise than
 before 2021 that no variant fitted on the earlier years captures. Elo is close to its own best
 forecast; what the site shows is the honest spread. [Code](src/ufc_embedded/elo_forecast.py) · [examples](docs/experiments/elo_forecast_examples.png) ·
 [calibration](docs/experiments/elo_forecast_coverage.png)
@@ -247,6 +250,8 @@ uv run python -m ufc_embedded.recency              # §5.1; also matchups_experi
                                                    # trees_experiment, polynomial_experiment
 uv run python -m ufc_embedded.elo_forecast         # §5.6 (W&B)
 uv run pytest
+uv run python paper/figures/compute.py && uv run python paper/figures/plot.py   # report figures
+cd paper && tectonic main.tex && cd ..             # the report (any LaTeX with BibTeX works)
 
 cd web && npm install && node scripts/fetch-data.mjs
 npm run dev                                        # http://localhost:5173
