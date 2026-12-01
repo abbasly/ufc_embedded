@@ -1516,3 +1516,23 @@ html {
     gap: 4px 10px;
   }
 }
+
+/* Fighter Lab's "bigger" pop-up: the radar beside the list. */
+.lab-big {
+  background: #18191c;
+}
+.lab-big-title {
+  font-weight: 800;
+  font-size: 18px;
+}
+.lab-big-grid {
+  display: grid;
+  grid-template-columns: 470px minmax(0, 1fr);
+  gap: 12px 28px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .lab-big-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

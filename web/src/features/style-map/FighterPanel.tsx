@@ -1,4 +1,5 @@
-import { Anchor, Avatar, Box, CloseButton, Group, SegmentedControl, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Anchor, Avatar, Box, CloseButton, Group, Modal, SegmentedControl, Stack, Text, Title, Tooltip, UnstyledButton } from "@mantine/core";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { Fighter, Neighbour, StyleMapData } from "../../data/types";
@@ -70,12 +71,20 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
   const compared = byId.get(focusId ?? neighbours[0]?.id ?? "");
   const color = colorOfGroup(styleOf(fighter), "style");
   const page = useFighterPage(fighter.id);
+  const [big, setBig] = useState(false); // the radar and the list, large, in a pop-up
+  const groups = styleStatGroups(data, fighter);
+  const statsOf = (f: Fighter) => styleStatGroups(data, f).flatMap((g) => g.rows);
 
   return (
     <div>
       <Group justify="space-between" align="center" mt="xs" mb={4} gap="xs">
-        <Group gap={8} align="baseline">
+        <Group gap={6} align="center">
           <Text fw={700}>Most similar fighters</Text>
+          <Tooltip label="Bigger" withArrow openDelay={300}>
+            <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => setBig(true)} aria-label="Show bigger">
+              {expandIcon}
+            </ActionIcon>
+          </Tooltip>
           {props.onShowOnMap && (
             <Anchor component="button" size="xs" onClick={props.onShowOnMap}>
               Show on map
@@ -93,13 +102,53 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
         />
       </Group>
       <div className="lab-radar">
-        <StyleRadar
-          groups={styleStatGroups(data, fighter)}
-          color={color}
-          name={fighter.name}
-          compare={compared ? { name: compared.name, stats: styleStatGroups(data, compared).flatMap((g) => g.rows) } : null}
-        />
+        <StyleRadar groups={groups} color={color} name={fighter.name} compare={compared ? { name: compared.name, stats: statsOf(compared) } : null} />
       </div>
+      {/* The same, large: the radar beside the list; hovering a fighter puts them on the radar. */}
+      <Modal
+        opened={big}
+        onClose={() => setBig(false)}
+        centered
+        size={980}
+        radius={3}
+        title={`Fighters like ${fighter.name}`}
+        transitionProps={{ transition: "pop", duration: 200 }}
+        overlayProps={{ backgroundOpacity: 0.65, blur: 2 }}
+        classNames={{ content: "lab-big", header: "lab-big", title: "lab-big-title" }}
+      >
+        <div className="lab-big-grid">
+          <StyleRadar groups={groups} color={color} name={fighter.name} compare={compared ? { name: compared.name, stats: statsOf(compared) } : null} />
+          <div>
+            <ol className="seo-simlist" onPointerLeave={() => onFocus(null)}>
+              {neighbours.map((n, i) => {
+                const f = byId.get(n.id);
+                if (!f) return null;
+                return (
+                  <li key={n.id} data-on={(compared?.id === n.id) || undefined} onPointerEnter={() => onFocus(n.id)} onClick={() => onFocus(n.id)}>
+                    <span className="seo-sim-place">{i + 1}</span>
+                    <FighterAvatar fighter={f} size={34} square />
+                    <span className="seo-simlist-who">
+                      <span>{f.name}</span>
+                      <span>{f.weight_class}</span>
+                    </span>
+                    <span className="seo-sim-score" style={{ "--style": colorOfGroup(styleOf(f), "style") } as React.CSSProperties}>
+                      <b>{n.similarity}</b>
+                      <span className="seo-sim-bar" aria-hidden>
+                        <span style={{ width: `${n.similarity}%` }} />
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            {page && (
+              <Anchor component={Link} to={`${page}similar/`} size="sm" mt={12} display="block" onClick={() => setBig(false)}>
+                All 10 fighters like {fighter.name.split(" ").at(-1)}, on their page →
+              </Anchor>
+            )}
+          </div>
+        </div>
+      </Modal>
       {neighbours.length === 0 && (
         <Text size="sm" c="dimmed">
           No one else in {fighter.weight_class} is on the map.
@@ -181,6 +230,12 @@ function FighterName({ fighter }: { fighter: Fighter }) {
     </Title>
   );
 }
+
+const expandIcon = (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+  </svg>
+);
 
 export function FighterAvatar({ fighter, size, square }: { fighter: Fighter; size: number; square?: boolean }) {
   const initials = fighter.name
