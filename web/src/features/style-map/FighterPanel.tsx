@@ -1,11 +1,12 @@
-import { Anchor, Avatar, Badge, Box, Button, CloseButton, Group, Progress, SegmentedControl, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Anchor, Avatar, Box, CloseButton, Group, SegmentedControl, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { Link } from "react-router-dom";
 
-import type { Feature, Fighter, Neighbour, StyleMapData } from "../../data/types";
+import type { Fighter, Neighbour, StyleMapData } from "../../data/types";
 import { RecordText } from "../../components/RecordText";
-import { FighterTradingCard } from "../predictor/FighterTradingCard";
-import { FighterPageButton } from "../seo/FighterPageLink";
-import { type Scope, colorOfGroup, featureGroups, ordinal, sharedTraits } from "./model";
+import { useFighterPage } from "../seo/FighterPageLink";
+import { styleStatGroups } from "../seo/content";
+import { StyleRadar } from "../seo/StyleRadar";
+import { type Scope, colorOfGroup } from "./model";
 
 interface Props {
   data: StyleMapData;
@@ -24,35 +25,22 @@ export function FighterPanel(props: Props) {
   if (!fighter) return <StyleOverview data={data} />;
 
   const byId = new Map(data.fighters.map((f) => [f.id, f]));
-  const style = data.clusters.find((c) => c.id === fighter.cluster);
 
+  // Just who it is: photo, name (to their page) with the record beside it, division and rank.
   const header = (
-    <>
-      <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <Group wrap="nowrap" align="flex-start">
-          <FighterAvatar fighter={fighter} size={64} />
-          <div>
-            <Title order={3}>{fighter.name}</Title>
-            <RecordText record={fighter.record} />
-            <Text size="sm" c="dimmed">
-              {fighter.weight_class}
-              {fighter.rank !== null && fighter.rank > 0 && ` · #${fighter.rank}`}
-            </Text>
-            <Text size="sm" c="dimmed">
-              Last fight {fighter.last_fight}
-            </Text>
-          </div>
+    <Group wrap="nowrap" align="center" gap="sm">
+      <FighterAvatar fighter={fighter} size={52} />
+      <div style={{ minWidth: 0 }}>
+        <Group gap={10} align="baseline" wrap="wrap">
+          <FighterName fighter={fighter} />
+          <RecordText record={fighter.record} legend={false} />
         </Group>
-      </Group>
-      <Group gap="xs">
-        {fighter.champion && (
-          <Badge color="yellow" variant="filled">
-            🏆 {fighter.champion} champion
-          </Badge>
-        )}
-        {style && <Badge variant="light">{style.name}</Badge>}
-      </Group>
-    </>
+        <Text size="sm" c="dimmed">
+          {fighter.weight_class}
+          {fighter.rank !== null && fighter.rank > 0 && ` · #${fighter.rank}`}
+        </Text>
+      </div>
+    </Group>
   );
 
   return (
@@ -60,15 +48,11 @@ export function FighterPanel(props: Props) {
       <Group justify="flex-end" mb={-8}>
         <CloseButton onClick={() => onSelect(null)} aria-label="Clear selection" />
       </Group>
-      <FighterTradingCard id={fighter.id} fallback={header} />
-      <Button component={Link} to={`/predictor?a=${fighter.id}`} variant="light">
-        Predict a fight with {fighter.name.split(" ").at(-1)}
-      </Button>
-      <FighterPageButton id={fighter.id}>{fighter.name.split(" ").at(-1)}'s fighter page</FighterPageButton>
+      {/* The compact header for now, with the radar below doing the talking. To bring the card back:
+          <Box maw={230} w="100%" mx="auto"><FighterTradingCard id={fighter.id} fallback={header} /></Box> */}
+      {header}
 
       <SimilarFighters {...props} fighter={fighter} byId={byId} />
-
-      <StyleProfile data={data} fighter={fighter} />
 
       {fighter.image && (
         <Anchor href={fighter.image.credit_url} target="_blank" size="xs" c="dimmed">
@@ -82,6 +66,10 @@ export function FighterPanel(props: Props) {
 function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fighter> }) {
   const { data, fighter, byId, neighbours, scope, onScope, focusId, onFocus, onSelect } = props;
   const styleOf = (f: Fighter) => data.clusters.find((c) => c.id === f.cluster)?.name ?? "";
+  // The radar: this fighter, with the similar fighter being looked at (or the closest) over it.
+  const compared = byId.get(focusId ?? neighbours[0]?.id ?? "");
+  const color = colorOfGroup(styleOf(fighter), "style");
+  const page = useFighterPage(fighter.id);
 
   return (
     <div>
@@ -104,10 +92,14 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
           ]}
         />
       </Group>
-      <Text size="xs" c="dimmed" mb={6}>
-        Style similarity across {data.features.length} stats, out of 100: 100 is the same style, 0
-        is as different as two fighters picked at random. Click one to jump to them.
-      </Text>
+      <div className="lab-radar">
+        <StyleRadar
+          groups={styleStatGroups(data, fighter)}
+          color={color}
+          name={fighter.name}
+          compare={compared ? { name: compared.name, stats: styleStatGroups(data, compared).flatMap((g) => g.rows) } : null}
+        />
+      </div>
       {neighbours.length === 0 && (
         <Text size="sm" c="dimmed">
           No one else in {fighter.weight_class} is on the map.
@@ -118,7 +110,6 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
           const f = byId.get(n.id);
           if (!f) return null;
           const color = colorOfGroup(styleOf(f), "style");
-          const traits = sharedTraits(fighter, f, data.features);
           return (
             <Group
               key={n.id}
@@ -138,8 +129,8 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                     {i + 1}
                   </Text>
                   <Box pos="relative" style={{ flexShrink: 0 }}>
-                    <FighterAvatar fighter={f} size={36} />
-                    <Box pos="absolute" bottom={-1} right={-1} w={11} h={11} bg={color} style={{ borderRadius: "50%", border: "2px solid var(--mantine-color-body)" }} />
+                    <FighterAvatar fighter={f} size={36} square />
+                    <Box pos="absolute" bottom={0} right={0} w={8} h={8} bg={color} />
                   </Box>
                   <div style={{ minWidth: 0 }}>
                     <Text size="sm" fw={600} truncate>
@@ -149,11 +140,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                     <Text size="xs" c="dimmed" truncate>
                       {scope === "all" ? f.weight_class : `${f.rank !== null && f.rank > 0 ? `#${f.rank} · ` : ""}${styleOf(f)}`}
                     </Text>
-                    {traits.length > 0 && (
-                      <Text size="xs" c="dimmed" fs="italic" truncate>
-                        {traits.join(" · ")}
-                      </Text>
-                    )}
+
                   </div>
                 </Group>
               </UnstyledButton>
@@ -161,69 +148,48 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                 <Text size="md" fw={800} c={color} lh={1} style={{ fontVariantNumeric: "tabular-nums" }}>
                   {n.similarity}
                 </Text>
-                <Box w="100%" h={3} bg="rgba(255,255,255,0.1)" style={{ borderRadius: 2 }}>
-                  <Box w={`${n.similarity}%`} h="100%" bg={color} style={{ borderRadius: 2 }} />
+                <Box w="100%" h={3} bg="rgba(255,255,255,0.1)">
+                  <Box w={`${n.similarity}%`} h="100%" bg={color} />
                 </Box>
               </Stack>
             </Group>
           );
         })}
       </Stack>
+      {page && (
+        <Anchor component={Link} to={`${page}similar/`} size="sm" mt={8} display="block">
+          All fighters like {fighter.name.split(" ").at(-1)} →
+        </Anchor>
+      )}
     </div>
   );
 }
 
-const formatStat = (v: number, unit: string) => (unit.startsWith("%") ? `${Math.round(v)}%` : v.toFixed(2));
-
-/** Percentile bars, grouped (striking, shot selection, grappling). */
-function StyleProfile({ data, fighter }: { data: StyleMapData; fighter: Fighter }) {
+/** The name, linking to their fighter page when they have one (a component: the page check is
+ * a hook, and the panel returns early for no fighter). */
+function FighterName({ fighter }: { fighter: Fighter }) {
+  const page = useFighterPage(fighter.id);
   return (
-    <div>
-      <Text fw={700} mt="xs">
-        Style profile
-      </Text>
-      <Text size="xs" c="dimmed" mb={4}>
-        Percentile among fighters on the map.
-      </Text>
-      <Stack gap={10}>
-        {featureGroups(data.features).map(({ group, features }) => (
-          <Stack key={group} gap={6}>
-            <Text size="xs" fw={700} c="dimmed">
-              {group}
-            </Text>
-            {features.map((feat) => (
-              <StatBar key={feat.key} feat={feat} fighter={fighter} />
-            ))}
-          </Stack>
-        ))}
-      </Stack>
-    </div>
+    <Title order={3}>
+      {page ? (
+        <Anchor component={Link} to={page} inherit c="inherit" underline="hover" title={`${fighter.name}'s fighter page`}>
+          {fighter.name}
+        </Anchor>
+      ) : (
+        fighter.name
+      )}
+    </Title>
   );
 }
 
-function StatBar({ feat, fighter }: { feat: Feature; fighter: Fighter }) {
-  const pct = (fighter.percentiles[feat.key] ?? 0) * 100;
-  return (
-    <div>
-      <Group justify="space-between" wrap="nowrap" gap={6}>
-        <Text size="xs">{feat.label}</Text>
-        <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-          {formatStat(fighter.stats[feat.key] ?? 0, feat.unit)} · {ordinal(Math.round(pct))}
-        </Text>
-      </Group>
-      <Progress value={pct} size="sm" />
-    </div>
-  );
-}
-
-export function FighterAvatar({ fighter, size }: { fighter: Fighter; size: number }) {
+export function FighterAvatar({ fighter, size, square }: { fighter: Fighter; size: number; square?: boolean }) {
   const initials = fighter.name
     .split(" ")
     .map((w) => w[0])
     .slice(0, 2)
     .join("");
   return (
-    <Avatar src={fighter.image?.url} alt={fighter.name} size={size} radius="xl" color="red">
+    <Avatar src={fighter.image?.url} alt={fighter.name} size={size} radius={square ? 3 : "xl"} color="red">
       {initials}
     </Avatar>
   );

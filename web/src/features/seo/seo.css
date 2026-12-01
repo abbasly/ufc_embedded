@@ -1495,3 +1495,24 @@ html {
 .seo-page-similar .seo-links {
   margin-top: 28px;
 }
+
+/* The radar in a narrow column (Fighter Lab's panel): bigger text in the chart's own units. */
+.lab-radar {
+  container-type: inline-size;
+  margin: 4px 0 2px;
+}
+.lab-radar .seo-radar-wrap {
+  width: 100%;
+}
+@container (max-width: 460px) {
+  .seo-radar-label {
+    font-size: 13px;
+  }
+  .seo-radar-group text {
+    font-size: 11px;
+  }
+  .seo-radar-readout {
+    font-size: 12px;
+    gap: 4px 10px;
+  }
+}

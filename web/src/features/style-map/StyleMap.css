@@ -11,7 +11,7 @@
 }
 .similar-row {
   transition: opacity 0.15s, background 0.15s;
-  border-radius: 8px;
+  border-radius: 2px;
 }
 /* The closest match: a faint wash of its style colour. */
 .similar-row[data-top] {

@@ -248,8 +248,13 @@ function statValue(value: number, unit: string): string {
 
 /** All of a fighter's career stats, grouped (striking, shot selection, grappling). */
 function statGroups(d: SeoData, f: { stats: Record<string, number>; percentiles: Record<string, number> }): { name: string; rows: StatRow[] }[] {
+  return styleStatGroups(d.styles, f);
+}
+
+/** The same, from the style map alone (Fighter Lab draws the radar with it). */
+export function styleStatGroups(styles: StyleMapData, f: { stats: Record<string, number>; percentiles: Record<string, number> }): { name: string; rows: StatRow[] }[] {
   const groups = new Map<string, StatRow[]>();
-  for (const feature of d.styles.features) {
+  for (const feature of styles.features) {
     const rows = groups.get(feature.group) ?? [];
     rows.push({
       label: feature.label,
