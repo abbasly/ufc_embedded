@@ -28,8 +28,9 @@ Five experiments (recency weighting, expert matchups, Bayesian networks, tree en
 non-linear terms) did not beat the linear model. Both models run in a public website with a
 prediction game against the model.
 
-**Technical report:** [PDF](https://github.com/abbasly/ufc_embedded/releases/download/paper-v1/ufc_embedded_paper.pdf)
-(preprint, not peer-reviewed), with its source and figure scripts in [paper/](paper).
+**Technical report:** [PDF](https://ufc.anarli.com/paper.pdf)
+(preprint, not peer-reviewed; [frozen copy](https://github.com/abbasly/ufc_embedded/releases/tag/paper-v1)),
+with its source and figure scripts in [paper/](paper).
 
 ## Contents
 

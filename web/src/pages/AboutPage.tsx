@@ -240,8 +240,11 @@ export function AboutPage() {
           UFC Embedded is an independent fan project. It is not affiliated with, endorsed or
           sponsored by the UFC, Zuffa or TKO Group; UFC and related marks belong to their owners.
           Predictions are for fun, not betting advice. Fighter photos from Wikimedia Commons /
-          Wikipedia under free licences, credited on each fighter. How each model works is in the
-          README on GitHub.{" "}
+          Wikipedia under free licences, credited on each fighter. How each model works is in the{" "}
+          <Anchor href={`${import.meta.env.BASE_URL}paper.pdf`} target="_blank" rel="noreferrer" size="xs">
+            technical report
+          </Anchor>{" "}
+          and the README on GitHub.{" "}
           <Anchor component={Link} to="/privacy" size="xs">
             Privacy
           </Anchor>
