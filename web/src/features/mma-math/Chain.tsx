@@ -5,6 +5,7 @@ import type { Fighter as StyleFighter, MmaFighter, StyleMapData } from "../../da
 import { RecordText } from "../../components/RecordText";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
 import { FighterPageButton, useFighterPage } from "../seo/FighterPageLink";
+import { styleBlurb } from "../style-map/copy";
 import { GOLD, STYLE_COLORS, ordinal } from "../style-map/model";
 import { type Fight, isUpset } from "./graph";
 
@@ -97,7 +98,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
                 {cluster.name}
               </Badge>
               <Text size="xs" c="dimmed">
-                {cluster.description}
+                {styleBlurb(cluster)}
               </Text>
               {topTraits(style, lookup.styleMap).map((t) => (
                 <Text key={t} size="xs">

@@ -7,6 +7,7 @@ import { RecordText } from "../../components/RecordText";
 import { useFighterPage } from "../seo/FighterPageLink";
 import { styleStatGroups } from "../seo/content";
 import { StyleRadar } from "../seo/StyleRadar";
+import { styleBlurb } from "./copy";
 import { type Scope, colorOfGroup } from "./model";
 
 interface Props {
@@ -271,45 +272,37 @@ function StyleOverview({ data }: { data: StyleMapData }) {
     <Stack gap="sm">
       <Title order={4}>Styles</Title>
       <Text size="sm" c="dimmed">
-        Click any fighter on the map, or search for one, to see their profile and the fighters
-        whose style is closest. Drag to rotate, scroll to zoom. Click a style in the legend to hide
-        it, or use "Show" to focus on champions or ranked fighters.
+        Click or search a fighter. Drag to rotate, scroll to zoom.
       </Text>
-      {data.clusters.map((c) => (
-        <div key={c.id}>
-          <Group gap={6} wrap="nowrap">
-            <Box w={8} h={8} bg={colorOfGroup(c.name, "style")} style={{ borderRadius: "50%", flexShrink: 0 }} />
-            <Text fw={600} size="sm">
-              {c.name} <Text span c="dimmed" size="xs">({c.size})</Text>
+      <Stack gap={4}>
+        {data.clusters.map((c) => (
+          <Group key={c.id} gap={8} wrap="nowrap" align="baseline">
+            <Box w={8} h={8} bg={colorOfGroup(c.name, "style")} style={{ borderRadius: 1, flexShrink: 0, alignSelf: "center" }} />
+            <Text size="sm" lh={1.35}>
+              <b>{c.name}</b>{" "}
+              <Text span c="dimmed" size="xs">
+                {styleBlurb(c)}
+              </Text>
             </Text>
           </Group>
-          <Text size="xs" c="dimmed">
-            {c.description}
-          </Text>
-        </div>
-      ))}
+        ))}
+      </Stack>
       <Title order={5} mt="xs">
         How similarity works
       </Title>
       <Text size="xs" c="dimmed">
-        Every fighter is a point in a {data.features.length}-stat style space: output, accuracy and
-        power, where their strikes land (head, body, legs) and where they throw them (at range, in
-        the clinch, on the ground), takedowns, control and submissions. Stats from only a few fights
-        are pulled toward the average. How the stats combine is learned from the fights themselves:
-        what tells one fighter from another counts, what changes from fight to fight doesn't, and
-        stats that say the same thing aren't counted twice.
+        {data.features.length} stats per fighter (strikes, where they land, takedowns, control,
+        subs). The fights themselves teach which stats tell styles apart.
       </Text>
       {before && now && (
         <Text size="xs" c="dimmed">
-          The test: split a fighter's fights in two and look for the other half among {now.n}{" "}
-          fighters, with the embedding learned without that fighter. It's in the top 10{" "}
-          {Math.round(now.top10 * 100)}% of the time, up from {Math.round(before.top10 * 100)}% with
-          UFCStats' 8 career averages alone.
+          Test: half a fighter's fights find the other half in the top 10{" "}
+          <b>{Math.round(now.top10 * 100)}%</b> of the time ({Math.round(before.top10 * 100)}% with
+          career averages).
         </Text>
       )}
       <Text size="xs" c="dimmed">
-        Data from UFCStats, fights until {data.source.fights_until}; rankings as of{" "}
-        {data.champions_as_of}.
+        UFCStats, to {data.source.fights_until}.
       </Text>
     </Stack>
   );

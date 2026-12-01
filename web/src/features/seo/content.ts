@@ -10,6 +10,7 @@ import { type EloPoint, eloPointsOf } from "./eloHistory";
 
 export type { EloPoint } from "./eloHistory";
 import { headToHead, outcomes, winProb } from "../predictor/model";
+import { styleBlurb } from "../style-map/copy";
 import { STYLE_COLORS } from "../style-map/model";
 
 export interface SeoData {
@@ -410,7 +411,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         ? {
             name: cluster.name,
             color: STYLE_COLORS[cluster.name] ?? "#999",
-            description: cluster.description,
+            description: styleBlurb(cluster),
             traits,
             groups: statGroups(d, style),
           }
@@ -496,7 +497,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         name: f.name,
         intro: sIntro,
         fighterPath: path,
-        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: cluster.description, traits, groups: statGroups(d, style) },
+        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: styleBlurb(cluster), traits, groups: statGroups(d, style) },
         matches,
         division: { name: f.weight_class, rows: inDivision },
         meta: {

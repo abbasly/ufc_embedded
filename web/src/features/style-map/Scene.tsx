@@ -11,6 +11,7 @@ import { type Mesh, MOUSE, SphereGeometry, Vector3 } from "three";
 import type { Line2, LineSegmentsGeometry } from "three-stdlib";
 
 import type { Fighter, LayoutId, Neighbour, StyleMapData } from "../../data/types";
+import { axisEnds } from "./copy";
 import { type Box, nearestEdge, placeLabels } from "./labelLayout";
 import { MathArrows, type MathView } from "./MathArrows";
 import { type Dims, GOLD, positionOf } from "./model";
@@ -639,10 +640,10 @@ function Axes({ data, dims, hidden, portal }: AxesProps) {
           <group key={axis.label} visible={!hidden}>
             <Line points={[end(-1), end(1)]} color="#7a7f88" lineWidth={2} transparent opacity={0.7} />
             <Html portal={portal} position={end(1.08)} center zIndexRange={LABEL_Z} style={labelStyle}>
-              {axis.high} →
+              {axisEnds(axis).high} →
             </Html>
             <Html portal={portal} position={end(-1.08)} center zIndexRange={LABEL_Z} style={labelStyle}>
-              ← {axis.low}
+              ← {axisEnds(axis).low}
             </Html>
           </group>
         );

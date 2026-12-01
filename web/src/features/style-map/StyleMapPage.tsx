@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Center, CloseButton, Grid, Group, MultiSelect, Paper, SegmentedControl, Select, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Button, Center, CloseButton, Grid, Group, MultiSelect, Paper, SegmentedControl, Select, Stack, Switch, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import "./StyleMap.css";
 
@@ -12,6 +12,7 @@ import { ChampionsStrip } from "./ChampionsStrip";
 import { MathBar, MathDetails } from "./FighterMath";
 import { chain, closest, combine, formatTerms, hasMath, isStyleRef, parseTerms, place, PRESETS, presetTerms, styleRef, type Term, termName, termVector } from "./mathModel";
 import type { MathView } from "./MathArrows";
+import { axisEnds } from "./copy";
 import { FighterPanel } from "./FighterPanel";
 import { type ColorBy, type Dims, SHOW_OPTIONS, type Scope, type Show, WEIGHT_CLASSES, colorOfGroup, groupOf, legend, positionOf, similarTo } from "./model";
 import { Scene } from "./Scene";
@@ -368,23 +369,27 @@ function LayoutInfo({ data, layout, dims }: { data: StyleMapData; layout: Layout
   const kept = Math.round(meta.quality[String(dims) as "2" | "3"].knn_kept * 100);
 
   return (
-    <Stack gap={4}>
+    <Stack gap={2}>
+      {/* One line per axis; what it is made of shows on hover. */}
       {meta.interpretable &&
-        data.axes.slice(0, dims).map((a) => (
-          <Text key={a.label} size="xs" c="dimmed">
-            <b>{a.label}</b>: {a.low} → {a.high}
-            <br />
-            <Text span size="xs" c="dimmed" fs="italic">
-              from{" "}
-              {Object.entries(a.weights)
-                .map(([k, w]) => `${w < 0 ? "less " : ""}${labelOf(k).toLowerCase()}${Math.abs(w) > 1 ? ` (×${Math.abs(w)})` : ""}`)
-                .join(", ")}
-            </Text>
-          </Text>
-        ))}
-      <Text size="xs" c="dimmed">
-        Keeps {kept}% of each fighter's 10 most similar fighters (by all {data.features.length} stats) nearby in this view.
-      </Text>
+        data.axes.slice(0, dims).map((a) => {
+          const ends = axisEnds(a);
+          const from = Object.entries(a.weights)
+            .map(([k, w]) => `${w < 0 ? "less " : ""}${labelOf(k).toLowerCase()}${Math.abs(w) > 1 ? ` ×${Math.abs(w)}` : ""}`)
+            .join(", ");
+          return (
+            <Tooltip key={a.label} label={`From ${from}`} multiline w={260} withArrow openDelay={200}>
+              <Text size="xs" c="dimmed" style={{ cursor: "help" }}>
+                <b>{a.label}</b>: {ends.low} → {ends.high}
+              </Text>
+            </Tooltip>
+          );
+        })}
+      <Tooltip label={`Of each fighter's 10 most similar, ${kept}% stay close in this view.`} multiline w={260} withArrow openDelay={200}>
+        <Text size="xs" c="dimmed" style={{ cursor: "help" }}>
+          Near here ≠ similar. Use the list.
+        </Text>
+      </Tooltip>
     </Stack>
   );
 }
