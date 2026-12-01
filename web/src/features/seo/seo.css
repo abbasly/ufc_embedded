@@ -1362,3 +1362,8 @@ html {
     animation: none;
   }
 }
+
+/* Every other fight a shade lighter, for easier reading across the row. */
+.seo-history tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.035);
+}

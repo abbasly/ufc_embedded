@@ -163,7 +163,7 @@ export default function LadderPage() {
               ) : (
               <>
               <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
-                <Table highlightOnHover verticalSpacing={6} fz="sm">
+                <Table highlightOnHover striped stripedColor="rgba(255, 255, 255, 0.035)" verticalSpacing={6} fz="sm">
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th w={44}>#</Table.Th>
@@ -263,7 +263,7 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
   return (
     <>
       <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
-        <Table highlightOnHover verticalSpacing={6} fz="sm">
+        <Table highlightOnHover striped stripedColor="rgba(255, 255, 255, 0.035)" verticalSpacing={6} fz="sm">
           <Table.Thead>
             <Table.Tr>
               <Table.Th w={44}>#</Table.Th>
