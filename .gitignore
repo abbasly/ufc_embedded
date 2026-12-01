@@ -35,3 +35,6 @@ wandb/
 web/tsconfig.tsbuildinfo
 notebooks/1.DATASET.ipynb
 
+
+# Weights & Biases artifacts downloaded by local runs
+artifacts/
