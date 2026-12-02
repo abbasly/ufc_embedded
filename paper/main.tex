@@ -64,8 +64,9 @@ provide the within-class noise; it recognises a fighter from half of their fight
 as the official career averages, and its linearity supports arithmetic on styles. For prediction,
 a symmetric, leakage-free logistic regression reaches a log loss of 0.648 in rolling validation,
 against 0.686 for Elo and 0.614 for the betting market on the same fights, and five extensions,
-from tree ensembles to Bayesian networks, do not improve on it. We further forecast Elo ratings three fights ahead as calibrated distributions and
-explain why such forecasts can improve only slightly on Elo's own assumption. The models are
+from tree ensembles to Bayesian networks, do not improve on it. We further forecast Elo ratings three fights ahead as calibrated distributions, explain why
+such forecasts can improve only slightly on Elo's own assumption, and find that Gaussian
+processes help only as a nonparametric drift at longer horizons. The models are
 deployed in a public web application.
 \end{abstract}
 
@@ -89,7 +90,9 @@ Elo, and five richer alternatives, from tree ensembles to Bayesian networks, fai
 (\cref{sec:experiments}); we suggest that the remaining gap to the market reflects missing
 information rather than a missing model class. Finally, we explain why a rating system's own
 updates leave little room for forecasting it, and build a simulation-based forecast that is
-calibrated and modestly better than the flat baseline (\cref{sec:elo}).
+calibrated and modestly better than the flat baseline (\cref{sec:elo}). Gaussian processes,
+tried in each place they could enter, improve on it only three fights ahead, and only when their
+nonparametric mean is combined with the empirical, win-or-lose shape of a rating change.
 
 \begin{figure}[t]
   \centering
@@ -143,6 +146,10 @@ information~\citep{xing2003}, neighbourhood objectives~\citep{goldberger2005,wei
 class labels through Fisher's discriminant~\citep{fisher1936}. We use the classical
 generalised-eigenproblem form of the latter, with every fighter as a class, observed through
 disjoint halves of their own career.
+
+\paragraph{Gaussian processes.} We use exact GP regression and classification with ARD kernels
+\citep{rasmussen2006} and a two-stage heteroscedastic variant~\citep{kersting2007}; our interest
+is less in the models than in where a rating forecast can use them.
 
 \section{Data}\label{sec:data}
 
@@ -474,6 +481,58 @@ $+10.5$ points on average in their next fight but were forecast $+4.5$, a faster
 training years. Elo's flat forecast is thus hard to improve on; the simulation's main contribution
 is a calibrated spread.
 
+\paragraph{Gaussian processes.} A GP can enter the forecast in three places, each scored as above
+(kernels fitted on a random subsample of 3{,}000 training points, exact GPs costing $O(n^3)$; two
+seeds for the subsample and the sampling). (i)~A \emph{trajectory GP} models a fighter's own
+ratings over fight number $i$ with an Ornstein--Uhlenbeck kernel
+$k(i,j) = \sigma^2 e^{-|i-j|/\ell}$ and a shared mean, learned from all histories
+($\ell \approx 8.6$ fights). (ii)~A GP classifier with an ARD RBF kernel and the Laplace
+approximation replaces the simulation's logistic \emph{win model}. (iii)~A \emph{direct GP}
+regresses the change after $h$ fights on the fighter's state $x$ (rating, age, experience, form),
+$R_{t+h} - R_t = f_h(x) + \varepsilon$ with $f_h \sim \mathcal{GP}$; $\varepsilon$ is Gaussian
+(homoscedastic, preferred on validation to a heteroscedastic GP), or, for \emph{GP drift}, a draw
+from the training residuals, which keeps the empirical shape of a rating change.
+
+\begin{table}[t]
+  \caption{Gaussian processes for the Elo forecast (test, 2021 on). CRPS in Elo points and 80\%
+  band coverage in \%, for 1/2/3 fights ahead; $\Delta_3$: CRPS gain over the simulation at three
+  fights for seeds 0 and 1 (positive is better; $^\dagger$95\% interval includes 0).}
+  \label{tab:gp}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Forecast & CRPS$_{1/2/3}$ $\downarrow$ & Cov.$_{1/2/3}$ & $\Delta_3$ \\
+    \midrule
+    Sim., logistic & 21.2\,/\,31.7\,/\,39.3 & 78\,/\,79\,/\,80 & -- \\
+    Sim., GP win & 21.2\,/\,31.5\,/\,38.9 & 79\,/\,80\,/\,80 & $+0.5$\,/\,$+0.1^\dagger$ \\
+    \textbf{GP drift} & 21.6\,/\,31.7\,/\,\textbf{38.2} & 80\,/\,78\,/\,77 & $\mathbf{+1.1}$\,/\,$\mathbf{+0.9}$ \\
+    Direct GP, Gaussian & 23.2\,/\,32.1\,/\,38.4 & 89\,/\,68\,/\,76 & $+0.9$\,/\,$+0.8$ \\
+    Trajectory GP & 24.8\,/\,35.9\,/\,45.4 & 79\,/\,59\,/\,65 & $-6.1$\,/\,$-6.1$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{gp.pdf}
+  \caption{CRPS gain over the flat forecast with paired 95\% intervals (seed 0). The trajectory
+  GP, far below at every horizon, is omitted.}
+  \label{fig:gp}
+\end{figure}
+
+\Cref{tab:gp,fig:gp} give the results. One fight moves a rating by about $\pm 38$ points and
+almost never by zero, so a Gaussian forecast centres its mass where outcomes do not fall: both
+Gaussian GPs lose at one fight and their bands misfire; by three fights the sum of jumps is closer
+to Gaussian and the direct GP catches up. The GP win model matches the logistic one on the test
+fights (log loss 0.671 against 0.671 and 0.672 for the two seeds), and its small gains in the
+simulation with one subsample vanish with the other. GP drift, the GP's conditional mean on the
+empirical spread, gives the best three-fight forecast with both seeds, about one CRPS point below
+the simulation with intervals excluding zero, but is worse for the next fight, where the size of
+the jump depends on the opponent, which it does not model. The trajectory GP is worst at every
+horizon: a fighter's own path has no momentum to extend.
+
 \section{System}\label{sec:system}
 
 A Python pipeline rebuilds the data, embedding and models twice a week as a scheduled CI job;
@@ -499,7 +558,7 @@ noise, yields a style embedding that recognises fighters twice as well as standa
 averages while remaining linear enough for style arithmetic. For prediction, a leakage-free linear
 model is difficult to beat with fight statistics alone, and the gap to the betting market appears
 to be one of information rather than modelling. For ratings, Elo's own flat forecast is hard to
-improve on. The code reproduces every result from public data.
+improve on, and Gaussian processes add little beyond a better drift three fights ahead. The code reproduces every result from public data.
 
 \section*{Impact Statement}
 

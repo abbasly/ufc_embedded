@@ -235,6 +235,40 @@ before 2021 that no variant fitted on the earlier years captures. Elo is close t
 forecast; what the site shows is the honest spread. [Code](src/ufc_embedded/elo_forecast.py) · [examples](docs/experiments/elo_forecast_examples.png) ·
 [calibration](docs/experiments/elo_forecast_coverage.png)
 
+### 5.7 Gaussian processes for the forecast
+
+The three places a Gaussian process can enter, scored like §5.6 (same split and scores; kernels
+fit on a random 3,000-fight subsample, exact GPs being $O(n^3)$; two seeds):
+
+- **Trajectory GP:** a fighter's own ratings over fight number $i$, with an Ornstein–Uhlenbeck
+  kernel $k(i,j)=\sigma^2 e^{-|i-j|/\ell}$ and a shared mean, learned from every history
+  ($\ell \approx 8.6$ fights).
+- **GP win model:** a GP classifier (ARD RBF kernel, Laplace approximation) in place of the
+  simulation's logistic win model.
+- **Direct GP:** $R_{t+h}-R_t = f_h(x)+\varepsilon$, $f_h \sim \mathcal{GP}$, $x$ = rating, age,
+  experience, form; Gaussian $\varepsilon$ (homoscedastic, chosen over a heteroscedastic GP on
+  validation), or **GP drift**: $f_h(x)$ plus a residual drawn from the training residuals.
+
+| Forecast (test, 2021+) | CRPS, next / 2 / 3 fights ↓ | 80% band holds | vs simulation at 3 fights, seeds 0 / 1 |
+|---|---|---|---|
+| Simulation (§5.6) | 21.2 / 31.7 / 39.3 | 78 / 79 / 80% | |
+| Simulation, GP win model | 21.2 / 31.5 / 38.9 | 79 / 80 / 80% | +0.46 / +0.11 (n.s.) |
+| **GP drift** | 21.6 / 31.7 / **38.2** | 80 / 78 / 77% | **+1.09 / +0.91** |
+| Direct GP, Gaussian | 23.2 / 32.1 / 38.4 | 89 / 68 / 76% | +0.92 / +0.78 |
+| Trajectory GP | 24.8 / 35.9 / 45.4 | 79 / 59 / 65% | −6.1 / −6.1 |
+
+A fight moves Elo by about ±38, almost never by 0, so a Gaussian forecast puts its centre where
+outcomes never fall: the Gaussian GPs lose at one fight and their bands misfire. By three fights
+the sum of jumps is closer to Gaussian and they catch up. The GP win model matches the logistic
+one (test log loss 0.671 vs 0.671 / 0.672 across seeds); its gains with one subsample vanish
+with the other. **GP drift**, a GP's conditional mean on the flat forecast's empirical spread, is
+the best three-fight forecast with both seeds (CRPS −1.0 against the simulation, intervals
+excluding 0) but worse for the next fight, where the jump's size depends on the opponent, which
+it doesn't model; the site keeps the simulation. The trajectory GP is worst: a fighter's own path
+has no momentum to extend (as in §5.6). [Code](src/ufc_embedded/gp_forecast.py) ·
+[scores](docs/experiments/gp_forecast_scores.png) ·
+[win model by age](docs/experiments/gp_forecast_win_by_age.png)
+
 ## 6. Limitations
 
 - UFCStats records where a strike lands, not which strike (a calf kick is just a leg kick).
@@ -250,6 +284,7 @@ uv run python -m ufc_embedded.train                # §4 (W&B)
 uv run python -m ufc_embedded.recency              # §5.1; also matchups_experiment,
                                                    # trees_experiment, polynomial_experiment
 uv run python -m ufc_embedded.elo_forecast         # §5.6 (W&B)
+uv run python -m ufc_embedded.gp_forecast          # §5.7 (W&B; --seed 1 for the check)
 uv run pytest
 uv run python paper/figures/compute.py && uv run python paper/figures/plot.py   # report figures
 cd paper && tectonic main.tex && cd ..             # the report (any LaTeX with BibTeX works)
