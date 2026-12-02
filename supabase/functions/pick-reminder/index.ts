@@ -1,8 +1,9 @@
-// A one-off "pick your fights" email before a big card (first used for UFC 334). Called by hand,
+// A one-off "pick your fights" email before a card (first used for UFC 334). Called by hand,
 // never by the site, with the REMINDER_TOKEN secret as the x-reminder-token header:
 //   {"event": "<id>"}                        a dry run: who would get it, and the email itself
 //   {"event": "<id>", "only": "<address>"}   send it to one address (a test)
 //   {"event": "<id>", "send": true}          send it to everyone it's for
+// Optional "image": a banner, a file in web/public/email/ or a full URL (UFC 334 used "ufc-334.jpg").
 // Goes to accounts with a confirmed email that haven't turned emails off and haven't picked the
 // whole main card yet. Not repeatable: run "send" once.
 
@@ -19,7 +20,7 @@ const json = (status: number, body: unknown) =>
 Deno.serve(async (req) => {
   const token = Deno.env.get("REMINDER_TOKEN");
   if (!token || req.headers.get("x-reminder-token") !== token) return json(403, { error: "forbidden" });
-  const { event, send, only } = await req.json();
+  const { event, send, only, image } = await req.json();
   if (typeof event !== "string") return json(400, { error: "event missing" });
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -47,12 +48,12 @@ Deno.serve(async (req) => {
     .map((p) => ({ to: emailOf.get(p.id)!, picked: pickedBy.get(p.id) ?? 0 }))
     .filter((r) => r.picked < main.length);
 
-  const sample = reminder(ev.data.name, event, ev.data.locks_at, main, 2);
+  const sample = reminder(ev.data.name, event, ev.data.locks_at, main, 2, image);
   if (!send && !only) {
     return json(200, { recipients: to.length, none_picked: to.filter((r) => r.picked === 0).length, subject: sample.subject, text: sample.text });
   }
   const list = only ? [{ to: String(only), picked: 2 }] : to;
-  const emails = list.map((r) => ({ to: r.to, ...reminder(ev.data.name, event, ev.data.locks_at, main, r.picked) }));
+  const emails = list.map((r) => ({ to: r.to, ...reminder(ev.data.name, event, ev.data.locks_at, main, r.picked, image) }));
 
   let delivered = 0;
   const failed: string[] = [];
