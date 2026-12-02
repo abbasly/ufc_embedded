@@ -250,9 +250,45 @@ def elo():
     save(fig, "elo")
 
 
+def gp() -> None:
+    """CRPS gain of each forecast over the flat one, with paired 95% intervals, from the GP
+    study's own output (``uv run python -m ufc_embedded.gp_forecast``)."""
+    g = pd.read_csv(ROOT / "docs/experiments/gp_forecast_gains.csv")
+    g = g[(g["vs"] == "flat") & (g["metric"] == "crps")]
+    shown = [
+        ("simulation", "Simulation (logistic)", INK),
+        ("gp_sim", "Simulation (GP win model)", BASE),
+        ("gp_drift", "GP drift", MODEL),
+        ("gp_direct", "Direct GP (Gaussian)", GREY),
+    ]
+    fig, ax = plt.subplots(figsize=(COL, 1.85))
+    width = 0.19
+    for i, (m, label, color) in enumerate(shown):
+        r = g[g["model"] == m].sort_values("h")
+        x = r["h"] + (i - 1.5) * width
+        err = [r["gain"] - r["ci_low"], r["ci_high"] - r["gain"]]
+        ax.bar(x, r["gain"], width=width * 0.9, color=color, label=label, linewidth=0)
+        ax.errorbar(x, r["gain"], yerr=err, fmt="none", ecolor=INK, lw=0.6, capsize=1.5)
+    ax.axhline(0, color=INK, lw=0.6)
+    ax.set_xticks([1, 2, 3], ["next fight", "2 fights", "3 fights"])
+    ax.set_ylabel("CRPS gain over flat")
+    ax.set_ylim(-1.8, 2.1)
+    ax.grid(axis="x", visible=False)
+    ax.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.0),
+        ncol=2,
+        fontsize=5.8,
+        handlelength=1.0,
+        columnspacing=1.0,
+    )
+    save(fig, "gp")
+
+
 if __name__ == "__main__":
     style_map()
     drift()
     predictor()
     if (CACHE / "elo.pkl").exists():
         elo()
+    gp()
