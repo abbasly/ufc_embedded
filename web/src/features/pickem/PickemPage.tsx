@@ -819,11 +819,12 @@ function BoutFooter({ bout, known, pickedBy, leagueName }: { bout: PickemBout; k
   return (
     <Group gap="md" wrap="wrap" px={4} align="center">
       {known && (
+        // In a new tab, so the card (and the picks being made on it) stays where it is.
         <>
-          <Anchor component={Link} to={`/predictor?a=${bout.fighterA}&b=${bout.fighterB}`} size="xs" c="dimmed">
+          <Anchor component={Link} to={`/predictor?a=${bout.fighterA}&b=${bout.fighterB}`} target="_blank" rel="noopener" size="xs" c="dimmed">
             Full prediction
           </Anchor>
-          <Anchor component={Link} to={`/mma-math?winner=${bout.fighterA}&loser=${bout.fighterB}`} size="xs" c="dimmed">
+          <Anchor component={Link} to={`/mma-math?winner=${bout.fighterA}&loser=${bout.fighterB}`} target="_blank" rel="noopener" size="xs" c="dimmed">
             MMA math
           </Anchor>
         </>
