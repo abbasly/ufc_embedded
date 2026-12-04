@@ -2,7 +2,7 @@ import "./About.css";
 
 import { Anchor, Container, Text } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
-import { type CSSProperties, Fragment, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { accountsEnabled } from "../backend";
@@ -11,6 +11,7 @@ const REPO = "https://github.com/abbasly/ufc_embedded";
 const HOME = "https://anarli.com"; // my personal site
 
 interface FlowItem {
+  id: string;
   title: string;
   text: string;
   to?: string;
@@ -23,21 +24,21 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
   {
     label: "Data",
     items: [
-      { title: "UFCStats", text: "Every fight since 1994, round by round" },
-      { title: "Betting odds", text: "Past fights and upcoming cards" },
-      { title: "Official rankings", text: "Champions and top 15s" },
-      { title: "Wikipedia", text: "Photos, events and fight cards" },
+      { id: "ufcstats", title: "UFCStats", text: "Every fight since 1994, round by round" },
+      { id: "odds", title: "Betting odds", text: "Past fights and upcoming cards" },
+      { id: "rankings", title: "Official rankings", text: "Champions and top 15s" },
+      { id: "wikipedia", title: "Wikipedia", text: "Photos, events and fight cards" },
     ],
   },
   {
     label: "Python pipeline",
     core: true,
     items: [
-      { title: "Point-in-time features", text: "Only fights before the one in question" },
-      { title: "Style embedding", text: "14 stats and a learned metric" },
-      { title: "Ratings", text: "Elo and Glicko, fight by fight" },
-      { title: "Fight models", text: "Who wins, and how" },
-      { title: "Win graph", text: "Who beat whom" },
+      { id: "features", title: "Point-in-time features", text: "Only fights before the one in question" },
+      { id: "style", title: "Style embedding", text: "14 stats and a learned metric" },
+      { id: "ratings", title: "Ratings", text: "Elo and Glicko, fight by fight" },
+      { id: "models", title: "Fight models", text: "Who wins, and how" },
+      { id: "graph", title: "Win graph", text: "Who beat whom" },
     ],
   },
   {
@@ -47,17 +48,61 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
     items: [
       ...(accountsEnabled
         ? [
-            { title: "Pick'em", text: "Pick every fight, beat your friends", to: "/pickem" },
-            { title: "The model's picks", text: "It plays Pick'em on every card", to: "/u/the_model" },
+            { id: "pickem", title: "Pick'em", text: "Pick every fight, beat your friends", to: "/pickem" },
+            { id: "modelpicks", title: "The model's picks", text: "It plays Pick'em on every card", to: "/u/the_model" },
           ]
         : []),
-      { title: "Fight Predictor", text: "Win chance and how it ends", to: "/predictor" },
-      { title: "MMA Math", text: "Anyone beats anyone, in circles", to: "/mma-math" },
-      { title: "Fighter Lab", text: "Fighter math, and every fighter in 3D by how they fight", to: "/fighter-lab" },
-      { title: "Elo", text: "Chess-style ratings vs official ranks", to: "/ladder" },
+      { id: "predictor", title: "Fight Predictor", text: "Win chance and how it ends", to: "/predictor" },
+      { id: "mmamath", title: "MMA Math", text: "Anyone beats anyone, in circles", to: "/mma-math" },
+      { id: "lab", title: "Fighter Lab", text: "Fighter math, and every fighter in 3D by how they fight", to: "/fighter-lab" },
+      { id: "elo", title: "Elo", text: "Chess-style ratings vs official ranks", to: "/ladder" },
     ],
   },
 ];
+
+// What feeds what, between neighbouring columns: the lines of the diagram.
+const EDGES: [string, string][] = [
+  ["ufcstats", "features"],
+  ["ufcstats", "style"],
+  ["ufcstats", "ratings"],
+  ["ufcstats", "graph"],
+  ["odds", "models"],
+  ["rankings", "style"],
+  ["rankings", "ratings"],
+  ["wikipedia", "models"],
+  ["features", "predictor"],
+  ["models", "predictor"],
+  ["models", "pickem"],
+  ["models", "modelpicks"],
+  ["style", "lab"],
+  ["style", "predictor"],
+  ["ratings", "elo"],
+  ["ratings", "predictor"],
+  ["graph", "mmamath"],
+];
+
+/** Everything upstream and downstream of ``id`` (itself included), and the edges on those paths. */
+function pathsThrough(id: string, edges: [string, string][]) {
+  const walk = (from: number, to: number) => {
+    const seen = new Set([id]);
+    const queue = [id];
+    while (queue.length) {
+      const at = queue.shift()!;
+      for (const e of edges) {
+        const next = e[to]!;
+        if (e[from] === at && !seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return seen;
+  };
+  const down = walk(0, 1);
+  const up = walk(1, 0);
+  const lit = new Set(edges.filter(([a, b]) => (down.has(a) && down.has(b)) || (up.has(a) && up.has(b))).map(([a, b]) => `${a}>${b}`));
+  return { nodes: new Set([...down, ...up]), lit };
+}
 
 const STATS = [
   { value: 9000, prefix: "~", suffix: "", label: "UFC fights" },
@@ -66,8 +111,15 @@ const STATS = [
   { value: 1994, prefix: "", suffix: "", label: "back to UFC 1", year: true },
 ];
 
-/** Staggered entrance: element ``i`` of the page comes in ``i`` steps after the first. */
+/** Staggered entrance: element ``i`` of the page comes in ``i`` steps (55 ms) after the first. */
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
+// The diagram comes in left to right: the data column, then its lines draw rightwards, the
+// pipeline column appears as they land, its lines draw, then the pages. In entrance steps from the
+// diagram's first: where each column starts; in ms: when each layer of lines starts drawing (the
+// draw takes 0.6 s, see About.css). The beats begin once all of it has come in.
+const COLUMN_AT = [0, 14, 28];
+const LINES_AT = [250, 1000];
 
 /** Counts up from 0 once the page has come in. A year instead counts back from this year,
  * rolling back through time to it (2026, 2025 ... 1994). */
@@ -95,43 +147,118 @@ function CountUp({ to, start, year }: { to: number; start: number; year?: boolea
   return <>{year ? n : n.toLocaleString("en-US")}</>;
 }
 
-/** Data -> pipeline -> pages, in three columns joined by rails (stacked on phones). */
+/** Data -> pipeline -> pages as a graph, like the logo: three columns of plain text nodes, with
+ * curved lines for what feeds what, and a beat running through them like a forward pass: a soft
+ * wave sweeps from the data into the pipeline, flows on into the pages, then rests. Hovering (or focusing) a node lights its whole path, from the
+ * data it comes from to the pages it feeds. The lines are measured from the laid-out nodes
+ * (offsets, so the entrance animation doesn't throw them off) and redrawn on resize. Phones stack
+ * the columns and leave the lines out. */
 function HowItFits({ first }: { first: number }) {
-  let i = first;
+  const box = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState<string | null>(null);
+  const [lines, setLines] = useState<{ key: string; d: string; x1: number; y1: number; x2: number; y2: number; layer: number }[]>([]);
+  const still = useReducedMotion();
+  const ids = useMemo(() => new Set(FLOW.flatMap((c) => c.items.map((i) => i.id))), []);
+  const edges = useMemo(() => EDGES.filter(([a, b]) => ids.has(a) && ids.has(b)), [ids]);
+  const lit = on ? pathsThrough(on, edges) : null;
+  // A line's layer is its source's column: data -> pipeline is 0, pipeline -> pages is 1.
+  const column = useMemo(() => new Map(FLOW.flatMap((c, k) => c.items.map((it) => [it.id, k] as const))), []);
+
+  const measure = useCallback(() => {
+    const root = box.current;
+    if (!root) return;
+    const at = (id: string) => {
+      const node = root.querySelector<HTMLElement>(`[data-node="${id}"]`);
+      const title = node?.querySelector<HTMLElement>("b");
+      if (!node || !title || !node.offsetWidth) return null;
+      return { left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth, y: node.offsetTop + title.offsetTop + title.offsetHeight / 2 };
+    };
+    setLines(
+      edges.flatMap(([a, b]) => {
+        const p = at(a);
+        const q = at(b);
+        if (!p || !q || q.left - p.left < 60) return []; // stacked (phones): no lines
+        // Nodes are as wide as their text: a line leaves where its row's text ends.
+        const x1 = p.right + 8;
+        const x2 = q.left - 8;
+        const dx = (x2 - x1) * 0.55;
+        const d = `M ${x1} ${p.y} C ${x1 + dx} ${p.y}, ${x2 - dx} ${q.y}, ${x2} ${q.y}`;
+        return [{ key: `${a}>${b}`, d, x1, y1: p.y, x2, y2: q.y, layer: column.get(a) ?? 0 }];
+      }),
+    );
+  }, [edges, column]);
+  useLayoutEffect(() => {
+    measure();
+    const root = box.current;
+    if (!root) return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(root);
+    void document.fonts?.ready.then(measure);
+    return () => watch.disconnect();
+  }, [measure]);
+
   return (
-    <div className="flow" role="list" aria-label="How the site is built">
-      {FLOW.map((col, c) => (
-        <Fragment key={col.label}>
-          {c > 0 && <div className="flow-rail reveal" style={step(i++)} aria-hidden />}
-          <div className={`flow-col${col.core ? " flow-core" : ""}`} role="listitem">
-            <div className="flow-label reveal" style={step(i++)}>
+    <div className="flow" ref={box} data-lit={on ? "" : undefined} role="list" aria-label="How the site is built">
+      <svg className="flow-lines" aria-hidden>
+        {lines.map((l) => {
+          const hot = lit?.lit.has(l.key);
+          const k = lines.filter((o) => o.layer === l.layer).indexOf(l); // its place within its layer
+          return (
+            <g key={l.key} className="flow-edge" data-hot={hot || undefined} style={{ "--k": k, "--start": `${LINES_AT[l.layer] ?? 0}ms` } as CSSProperties}>
+              <path d={l.d} pathLength={1} />
+              <circle className="flow-port-out" cx={l.x1} cy={l.y1} r={2.2} />
+              <circle className="flow-port-in" cx={l.x2} cy={l.y2} r={2.2} />
+              {/* The beat: a soft wave along the line, in its layer's part of the cycle. */}
+              {!still && <path className="flow-beat" d={l.d} pathLength={1} data-layer={l.layer} />}
+            </g>
+          );
+        })}
+      </svg>
+      {FLOW.map((col, c) => {
+        const base = first + (COLUMN_AT[c] ?? 0); // the column's first entrance step
+        return (
+          <div key={col.label} className={`flow-col${col.core ? " flow-core" : ""}`} role="listitem">
+            <div className="flow-label reveal" style={step(base)}>
               {col.label}
               {col.hint && <span className="flow-hint"> · {col.hint}</span>}
             </div>
-            {col.items.map((item) =>
-              item.to ? (
-                <Link key={item.title} to={item.to} className="flow-item flow-link reveal" style={step(i++)}>
-                  <div>
-                    <b>
-                      {item.title}
-                      {item.tag && <em className="flow-tag">{item.tag}</em>}
-                    </b>
-                    <span>{item.text}</span>
-                  </div>
-                  <span className="flow-arrow" aria-hidden>
-                    →
-                  </span>
+            {col.items.map((item, j) => {
+              const props = {
+                "data-node": item.id,
+                "data-on": (lit?.nodes.has(item.id) && on !== null) || undefined,
+                onPointerEnter: () => setOn(item.id),
+                onPointerLeave: () => setOn(null),
+                onFocus: () => setOn(item.id),
+                onBlur: () => setOn(null),
+                style: step(base + 1 + j),
+              };
+              const body = (
+                <>
+                  <b>
+                    {item.title}
+                    {item.tag && <em className="flow-tag">{item.tag}</em>}
+                    {item.to && (
+                      <span className="flow-arrow" aria-hidden>
+                        →
+                      </span>
+                    )}
+                  </b>
+                  <span>{item.text}</span>
+                </>
+              );
+              return item.to ? (
+                <Link key={item.id} to={item.to} className="flow-item flow-link reveal" {...props}>
+                  {body}
                 </Link>
               ) : (
-                <div key={item.title} className="flow-item reveal" style={step(i++)}>
-                  <b>{item.title}</b>
-                  <span>{item.text}</span>
+                <div key={item.id} className="flow-item reveal" tabIndex={0} {...props}>
+                  {body}
                 </div>
-              ),
-            )}
+              );
+            })}
           </div>
-        </Fragment>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -147,8 +274,8 @@ function GitHubMark({ size = 20 }: { size?: number }) {
 
 export function AboutPage() {
   const flowStart = 1;
-  // After the diagram's labels, rails and items.
-  const statsStart = flowStart + FLOW.length * 2 - 1 + FLOW.reduce((n, col) => n + col.items.length, 0);
+  // After the diagram: its last column's label and items.
+  const statsStart = flowStart + (COLUMN_AT.at(-1) ?? 0) + 1 + (FLOW.at(-1)?.items.length ?? 0);
   return (
     // Everything but the disclaimer fits on one laptop screen, so there's no big title.
     <Container size="md" py="lg" className="about">
