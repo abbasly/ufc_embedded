@@ -511,6 +511,11 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
         if (error) throw friendly(error);
         return Number(data);
       },
+      async pickRandom(player, eventId) {
+        const { data, error } = await db.rpc("admin_pick_random", { player, event: eventId });
+        if (error) throw friendly(error);
+        return Number(data);
+      },
       async reminder(mode, eventId) {
         const body = { ...(eventId && { event: eventId }), ...(mode === "test" && { test: true }), ...(mode === "send" && { send: true }) };
         const { data, error } = await db.functions.invoke("pick-reminder", { body });

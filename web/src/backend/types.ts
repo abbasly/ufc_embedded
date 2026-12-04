@@ -370,6 +370,9 @@ export interface Backend {
      * (no winner), or every missing bout with the model's (no bout). Never overwrites their own
      * picks; refused once the card has locked. Resolves to how many picks were added. */
     pick(player: string, eventId: string, pick?: { boutId: string; winner?: string; method?: Method | null }): Promise<number>;
+    /** Fill every missing pick at random (a coin flip; methods at about the UFC's rates). Never
+     * overwrites their own picks; refused once the card has locked. Resolves to how many it added. */
+    pickRandom(player: string, eventId: string): Promise<number>;
     /** The pick reminder for the next open card (or ``eventId``): "check" who'd get it, send
      * yourself a "test", or "send" it to everyone (once per card). */
     reminder(mode: "check" | "test" | "send", eventId?: string): Promise<ReminderResult>;

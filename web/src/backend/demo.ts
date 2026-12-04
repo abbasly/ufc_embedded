@@ -376,6 +376,7 @@ export function demoBackend(): Backend {
           modelMethod: "DEC" as Method,
         })),
       pick: async (_player, _event, pick) => (pick ? 1 : sampleCard().bouts.length),
+      pickRandom: async () => sampleCard().bouts.length,
       reminder: async (mode) => {
         const { event } = sampleCard();
         const base = { event: event.id, name: event.name, locksAt: event.locksAt, image: null, already: null };

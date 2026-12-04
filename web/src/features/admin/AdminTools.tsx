@@ -52,7 +52,8 @@ function PickForPlayer({ users, cards }: { users: AdminUser[]; cards: PickemEven
   });
   const [done, setDone] = useState<string | null>(null);
   const fill = useMutation({
-    mutationFn: (pick?: { boutId: string; winner?: string; method?: Method | null }) => backend!.admin.pick(player!, eventId!, pick),
+    mutationFn: (pick?: { boutId: string; winner?: string; method?: Method | null } | "random") =>
+      pick === "random" ? backend!.admin.pickRandom(player!, eventId!) : backend!.admin.pick(player!, eventId!, pick),
     onSuccess: (added) => {
       setDone(added ? `${added} pick${added === 1 ? "" : "s"} added.` : "Nothing to add: those fights were already picked.");
       void queries.invalidateQueries({ queryKey: ["admin"] });
@@ -87,9 +88,16 @@ function PickForPlayer({ users, cards }: { users: AdminUser[]; cards: PickemEven
           allowDeselect={false}
         />
         {player && rows.length > 0 && (
-          <Button color="red" disabled={!fillable} loading={fill.isPending} onClick={() => fill.mutate(undefined)}>
-            {fillable ? `Fill ${fillable} missing with the model's picks` : "Nothing missing"}
-          </Button>
+          <>
+            <Button color="red" disabled={!fillable} loading={fill.isPending && fill.variables === undefined} onClick={() => fill.mutate(undefined)}>
+              {fillable ? `Fill ${fillable} missing with the model's picks` : "Nothing missing"}
+            </Button>
+            {missing.length > 0 && (
+              <Button variant="light" color="gray" loading={fill.isPending && fill.variables === "random"} disabled={fill.isPending} onClick={() => fill.mutate("random")}>
+                Fill {missing.length} randomly
+              </Button>
+            )}
+          </>
         )}
       </Group>
       {(done || fill.error) && (
