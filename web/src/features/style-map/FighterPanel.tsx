@@ -58,7 +58,8 @@ export function FighterPanel(props: Props) {
 
       {fighter.image && (
         <Anchor href={fighter.image.credit_url} target="_blank" size="xs" c="dimmed">
-          Photo: Wikimedia (licence & author)
+          {/* Most photos are Wikimedia's; a few were added by hand (data/fighter_photos_manual.json). */}
+          {fighter.image.credit_url.includes("instagram.com") ? "Photo: Instagram" : "Photo: Wikimedia (licence & author)"}
         </Anchor>
       )}
     </Stack>
