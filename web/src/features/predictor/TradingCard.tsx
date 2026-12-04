@@ -8,11 +8,12 @@ import { Box, Group, Stack, Text } from "@mantine/core";
 import { type PointerEvent, useState } from "react";
 
 import type { Cluster, PredictorFighter } from "../../data/types";
+import { CardSymbol, type SymbolName } from "./CardSymbols";
 import type { RecentResult } from "./model";
 
 interface CardType {
   label: string;
-  icon: string;
+  icon: SymbolName; // drawn in CardSymbols
   color: string; // accent: icon ring, the glow on the back
   light: string; // light tint: stat bars on the back
   face: string; // card face gradient
@@ -22,6 +23,7 @@ interface CardType {
 
 interface Move {
   name: string;
+  icon: SymbolName;
   stat: string; // feature key in the predictor data
   format: (v: number) => string;
   describe: (v: number) => string;
@@ -31,12 +33,12 @@ const per = (unit: string) => (v: number) => `${v.toFixed(2)} ${unit}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const MOVES = {
-  combo: { name: "Combination", stat: "slpm", format: (v: number) => v.toFixed(1), describe: per("strikes landed per minute") },
-  power: { name: "Knockout Power", stat: "kd15", format: (v: number) => v.toFixed(1), describe: per("knockdowns per 15 min") },
-  takedown: { name: "Takedown", stat: "td15", format: (v: number) => v.toFixed(1), describe: per("takedowns per 15 min") },
-  control: { name: "Ground Control", stat: "ctrl_share", format: pct, describe: (v: number) => `in control ${pct(v)} of cage time` },
-  sub: { name: "Submission Hunt", stat: "sub15", format: (v: number) => v.toFixed(1), describe: per("submission attempts per 15 min") },
-  defence: { name: "Slip & Counter", stat: "str_def", format: pct, describe: (v: number) => `avoids ${pct(v)} of strikes` },
+  combo: { name: "Combination", icon: "combo", stat: "slpm", format: (v: number) => v.toFixed(1), describe: per("strikes landed per minute") },
+  power: { name: "Knockout Power", icon: "power", stat: "kd15", format: (v: number) => v.toFixed(1), describe: per("knockdowns per 15 min") },
+  takedown: { name: "Takedown", icon: "takedown", stat: "td15", format: (v: number) => v.toFixed(1), describe: per("takedowns per 15 min") },
+  control: { name: "Ground Control", icon: "lock", stat: "ctrl_share", format: pct, describe: (v: number) => `in control ${pct(v)} of cage time` },
+  sub: { name: "Submission Hunt", icon: "choke", stat: "sub15", format: (v: number) => v.toFixed(1), describe: per("submission attempts per 15 min") },
+  defence: { name: "Slip & Counter", icon: "shield", stat: "str_def", format: pct, describe: (v: number) => `avoids ${pct(v)} of strikes` },
 } satisfies Record<string, Move>;
 
 /** A metallic frame: dark edges, a bright band across the middle, in one colour family. */
@@ -47,31 +49,31 @@ const metal = (dark: string, mid: string, shine: string) =>
 // the dark text along the bottom stays readable.
 const TYPES: Record<string, CardType> = {
   Kickboxers: {
-    label: "Kickboxer", icon: "💥", color: "#e8590c", light: "#ffc078",
+    label: "Kickboxer", icon: "kick", color: "#e8590c", light: "#ffc078",
     face: "linear-gradient(160deg, #fff4e6 0%, #ffd8a8 28%, #ff922b 72%, #d9480f 125%)",
     frame: metal("#7a2805", "#f76707", "#ffd8a8"),
     moves: [MOVES.combo, MOVES.power],
   },
   "Dominant wrestlers": {
-    label: "Wrestler", icon: "🤼", color: "#3b5bdb", light: "#bac8ff",
+    label: "Wrestler", icon: "takedown", color: "#3b5bdb", light: "#bac8ff",
     face: "linear-gradient(160deg, #f8f9ff 0%, #dbe4ff 28%, #91a7ff 70%, #4c3fc4 125%)",
     frame: metal("#1e2a78", "#5c7cfa", "#e5ebff"),
     moves: [MOVES.takedown, MOVES.control],
   },
   "Clinch fighters": {
-    label: "Clinch", icon: "🌀", color: "#ae3ec9", light: "#eebefa",
+    label: "Clinch", icon: "clinch", color: "#ae3ec9", light: "#eebefa",
     face: "linear-gradient(160deg, #fdf4ff 0%, #f3d9fa 28%, #da77f2 70%, #862e9c 125%)",
     frame: metal("#5a1a6b", "#be4bdb", "#f8e1fd"),
     moves: [MOVES.control, MOVES.takedown],
   },
   "Volume boxers": {
-    label: "Boxer", icon: "⚡", color: "#0c8599", light: "#99e9f2",
+    label: "Boxer", icon: "glove", color: "#0c8599", light: "#99e9f2",
     face: "linear-gradient(160deg, #f0fdff 0%, #c5f6fa 28%, #3bc9db 70%, #0b7285 125%)",
     frame: metal("#08454f", "#15aabf", "#d8fbff"),
     moves: [MOVES.combo, MOVES.power],
   },
   "Low-volume all-rounders": {
-    label: "All-rounder", icon: "🌿", color: "#2f9e44", light: "#b2f2bb",
+    label: "All-rounder", icon: "compass", color: "#2f9e44", light: "#b2f2bb",
     face: "linear-gradient(160deg, #f4fce3 0%, #d8f5a2 28%, #8ce99a 66%, #2b8a3e 125%)",
     frame: metal("#1b4d24", "#40c057", "#e6fcdc"),
     moves: [MOVES.defence, MOVES.takedown],
@@ -81,7 +83,7 @@ const TYPES: Record<string, CardType> = {
 const CHAMPION_FACE = "linear-gradient(160deg, #fff9db 0%, #ffe066 30%, #f5c518 60%, #e8a400 100%)";
 
 const UNKNOWN: CardType = {
-  label: "Fighter", icon: "🥊", color: "#868e96", light: "#dee2e6",
+  label: "Fighter", icon: "octagon", color: "#868e96", light: "#dee2e6",
   face: "linear-gradient(160deg, #f8f9fa 0%, #e9ecef 30%, #adb5bd 74%, #495057 125%)",
   frame: metal("#343a40", "#adb5bd", "#f8f9fa"),
   moves: [MOVES.combo, MOVES.takedown],
@@ -194,8 +196,8 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
             <Group gap={u(4)} wrap="nowrap">
               <Text fz={u(9)} fw={700}>ELO</Text>
               <Text fw={800} fz={u(17)}>{fighter.elo}</Text>
-              <Box style={{ width: u(24), height: u(24), borderRadius: "50%", background: "white", display: "grid", placeItems: "center", fontSize: u(14), border: `${u(2)} solid ${type.color}` }}>
-                {type.icon}
+              <Box style={{ width: u(24), height: u(24), borderRadius: "50%", border: `${u(1.5)} solid rgba(0,0,0,0.55)`, display: "grid", placeItems: "center" }}>
+                <CardSymbol name={type.icon} size={u(14)} stroke={2} />
               </Box>
             </Group>
           </Group>
@@ -208,8 +210,9 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
             style={{
               height: u(PHOTO_HEIGHT),
               flexShrink: 0,
-              border: `${u(4)} solid #d9d9d9`,
-              boxShadow: "inset 0 0 0 1px #888",
+              border: `${u(3)} solid rgba(255,255,255,0.9)`,
+              borderRadius: u(3),
+              boxShadow: `0 ${u(2)} ${u(6)} rgba(0,0,0,0.3)`,
               background: "#2b2b2b",
               overflow: "hidden",
             }}
@@ -231,9 +234,12 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
             {type.moves.map((move) => (
               <Box key={move.name} style={{ borderBottom: "1px solid rgba(0,0,0,0.2)", paddingBottom: u(3) }}>
                 <Group justify="space-between" wrap="nowrap">
-                  <Text fw={800} fz={u(14)} lineClamp={1}>
-                    {type.icon} {move.name}
-                  </Text>
+                  <Group gap={u(6)} wrap="nowrap">
+                    <CardSymbol name={move.icon} size={u(15)} stroke={2.2} style={{ flex: "none", opacity: 0.8 }} />
+                    <Text fw={800} fz={u(14)} lineClamp={1}>
+                      {move.name}
+                    </Text>
+                  </Group>
                   <Text fw={800} fz={u(20)}>
                     {move.format(stat(move.stat))}
                   </Text>
