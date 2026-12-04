@@ -71,6 +71,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                   <span className="seo-tag">{page.stats.rank}</span>
                 </p>
               )}
+              {page.owner && <p className="seo-owner-intro">{page.intro}</p>}
             </div>
           </header>
           {/* The profile and the style at a glance, then every stat by group (like UFC Stats). */}
@@ -83,7 +84,11 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                   {page.facts.map((f, i) => (
                     <li key={f.label} className="seo-fact-in" style={{ "--i": i } as CSSProperties}>
                       <span className="seo-stat-label">{f.label}</span>
-                      {f.label === "Record" ? (
+                      {page.owner && f.label === "Website" ? (
+                        <b>
+                          <a href={page.owner.site}>{f.value}</a>
+                        </b>
+                      ) : f.label === "Record" ? (
                         <RecordValue record={f.value} />
                       ) : /^\d+$/.test(f.value) ? (
                         <b>
@@ -104,7 +109,12 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           {/* In the static page, a card-shaped stand-in with the photo where the card has it, so
               the card arrives in place instead of replacing a different picture. */}
           <div className="seo-card">
-            {card ? (
+            {page.owner && page.image && !card ? (
+              <figure className="seo-owner-photo">
+                <img src={page.image.url} alt={`${page.name} as a kid, doing the splits in a taekwondo uniform`} width={440} height={337} loading="eager" />
+                <figcaption>Taekwondo, as a kid. The closest I got to the cage.</figcaption>
+              </figure>
+            ) : card ? (
               <div className="seo-card-live">{card}</div>
             ) : (
               <div className="seo-card-skeleton" aria-hidden={!page.image}>
@@ -129,6 +139,45 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
             ↓
           </span>
         </a>
+      )}
+      {page.owner && (
+        <section>
+          <h2>Track record</h2>
+          <p className="seo-form" aria-label="The latest five, oldest to latest">
+            {page.owner.record.slice(0, 5).map((r) => (
+              <span key={r.when + r.where} data-result="W">
+                W
+              </span>
+            ))}
+            <span className="seo-form-note">degrees, research and olympiads, no losses on file</span>
+          </p>
+          <table className="seo-history">
+            <thead>
+              <tr>
+                <th>Result</th>
+                <th>Where</th>
+                <th>What</th>
+                <th className="seo-wide">Field</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              {page.owner.record.map((r) => (
+                <tr key={r.when + r.where}>
+                  <td>
+                    <span className="seo-result" data-result="W">
+                      Win
+                    </span>
+                  </td>
+                  <td>{r.where}</td>
+                  <td>{r.what}</td>
+                  <td className="seo-wide">{r.field}</td>
+                  <td className="seo-history-date">{r.when}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
       {page.next && (
         <section>
@@ -224,7 +273,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
         <ul className="seo-explore">
           {page.explore.map((e) => (
             <li key={e.title}>
-              <a href={`${base}${e.href}`}>
+              <a href={/^https?:/.test(e.href) ? e.href : `${base}${e.href}`}>
                 <b>{e.title} →</b>
                 <span>{e.text}</span>
               </a>

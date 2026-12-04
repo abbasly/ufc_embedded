@@ -12,6 +12,7 @@ import { FighterTradingCard } from "../predictor/FighterTradingCard";
 import { SeoArticle } from "./Articles";
 import { buildPages, type FighterPage, fightersIndex } from "./content";
 import { FightersIndex } from "./FightersIndex";
+import { OwnerCard } from "./OwnerCard";
 import { prerendered, prerenderedPath } from "./prerendered";
 import { ShareFighter } from "./ShareFighter";
 
@@ -68,5 +69,5 @@ export default function SeoPage() {
   // Keyed by the page (and each return to it): going from one fighter to another, or back,
   // mounts it fresh, so the radar draws itself and the numbers count up again, instead of
   // keeping the last visit's ended animations.
-  return page ? <SeoArticle key={`${path}#${returns}`} page={page} card={page.kind === "fighter" ? <FighterCard page={page} /> : undefined} /> : <NotFoundPage />;
+  return page ? <SeoArticle key={`${path}#${returns}`} page={page} card={page.kind === "fighter" ? page.owner ? <OwnerCard /> : <FighterCard page={page} /> : undefined} /> : <NotFoundPage />;
 }

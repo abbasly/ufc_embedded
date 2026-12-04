@@ -1563,3 +1563,27 @@ html {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The owner's page (owner.ts): a framed photo where a fighter's card would be. */
+.seo-owner-photo {
+  margin: 0;
+}
+.seo-owner-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.seo-owner-photo figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+  text-align: center;
+}
+.seo-owner-intro {
+  max-width: 60ch;
+  margin: 0 0 8px;
+  color: var(--mantine-color-dimmed, #909296);
+}

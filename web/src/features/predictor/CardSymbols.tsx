@@ -16,7 +16,10 @@ export type SymbolName =
   | "power" // Knockout Power: an impact burst
   | "lock" // Ground Control: pinned
   | "choke" // Submission Hunt: an arm-triangle
-  | "shield"; // Slip & Counter: defence
+  | "shield" // Slip & Counter: defence
+  // the site owner's card (features/seo/OwnerCard.tsx)
+  | "sigma" // Scientist type and Olympiad Proof: a sum
+  | "descent"; // Gradient Descent: a loss curve falling to its minimum
 
 const PATHS: Record<SymbolName, ReactNode> = {
   // Material Symbols' "sports_martial_arts" (Google, Apache License 2.0), a filled figure drawn
@@ -75,6 +78,18 @@ const PATHS: Record<SymbolName, ReactNode> = {
   choke: (
     <>
       <path d="M12 4l8 15H4z" />
+    </>
+  ),
+  sigma: (
+    <>
+      <path d="M18 5H6.5l6 7-6 7H18" />
+    </>
+  ),
+  descent: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="M7.5 6c1.2 6 4 10 12 10.5" />
+      <circle cx="19.5" cy="16.5" r="1.4" fill="currentColor" stroke="none" />
     </>
   ),
   shield: (

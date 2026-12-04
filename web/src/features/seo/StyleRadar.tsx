@@ -14,6 +14,10 @@ export const GROUP_COLORS: Record<string, string> = {
   Striking: "#ff6b6b",
   "Shot selection": "#3bc9db",
   Grappling: "#9775fa",
+  // The owner's page (owner.ts): the same three colours for science's three groups.
+  "Machine learning": "#ff6b6b",
+  Engineering: "#3bc9db",
+  Mathematics: "#9775fa",
 };
 
 // Rings, inside out: the chart (R), a thin arc per group (ARC_R), the group's name along it

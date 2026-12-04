@@ -7,6 +7,7 @@ import { neighboursOf } from "../../data/styleMap";
 import type { MmaMathData, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
 import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
 import { type EloPoint, eloPointsOf } from "./eloHistory";
+import { OWNER_ID, OWNER_NAME, type OwnerRow, ownerPage } from "./owner";
 
 export type { EloPoint } from "./eloHistory";
 import { headToHead, outcomes, winProb } from "../predictor/model";
@@ -76,6 +77,7 @@ export interface FighterPage {
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
   next: { fight: string; opponent: string; card: string; date: string; chance: number | null } | null;
   id: string;
+  owner?: { record: OwnerRow[]; site: string }; // the site's author (owner.ts), not a fighter
 }
 
 /** One fighter on a "fighters like X" page. */
@@ -648,6 +650,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     }
   }
 
+  if (wanted(fighterPath(OWNER_ID))) add(ownerPage(siteUrl));
   if (wanted("fighters")) add(fightersIndex(d.predictor, siteUrl));
   if (wanted("cards")) add({
     kind: "index",
@@ -682,7 +685,9 @@ export function fightersIndex(predictor: PredictorData, siteUrl: string): IndexP
       .map(([heading, fighters]) => ({
         heading,
         links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record), image: f.image?.url ?? null })),
-      })),
+      }))
+      // Last, and findable by the search like a fighter: the person who made the site.
+      .concat([{ heading: "Behind the site", links: [{ path: fighterPath(OWNER_ID), name: OWNER_NAME, note: "Project owner", image: `${siteUrl}anar-taekwondo.jpg` }] }]),
     meta: {
       path: "fighters",
       title: `All UFC fighters: records, ratings and styles | ${SITE}`,

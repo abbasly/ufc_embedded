@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { useMmaMath, usePredictor, useStyleMap } from "../../data/client";
 import { recentResults } from "./model";
-import { TradingCard } from "./TradingCard";
+import { cardOf, TradingCard } from "./TradingCard";
 
 // The card's stats as the fighter's real career numbers (the style map's, the same as UFC
 // Stats), where the map has the fighter. The predictor's inputs are smoothed toward the
@@ -40,15 +40,17 @@ export function FighterTradingCard({ id, fallback = null, foil, still, gold }: {
       key={id} // a different fighter starts face up
       foil={foil}
       still={still}
-      gold={gold}
-      fighter={fighter}
-      cluster={cluster}
-      stat={(k) => {
-        const career = CAREER[k];
-        const real = career ? style?.stats[career.key] : undefined;
-        return career && real !== undefined ? real * career.scale : (fighter.x[inputs.indexOf(k)] ?? 0);
-      }}
-      recent={mma ? recentResults(mma, id) : []}
+      content={cardOf({
+        fighter,
+        cluster,
+        gold,
+        stat: (k) => {
+          const career = CAREER[k];
+          const real = career ? style?.stats[career.key] : undefined;
+          return career && real !== undefined ? real * career.scale : (fighter.x[inputs.indexOf(k)] ?? 0);
+        },
+        recent: mma ? recentResults(mma, id) : [],
+      })}
     />
   );
 }

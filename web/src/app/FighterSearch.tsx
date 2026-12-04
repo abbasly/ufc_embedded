@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 
 import { usePredictor } from "../data/client";
 import { nameMatches } from "../features/seo/content";
+import { OWNER_ID, OWNER_NAME } from "../features/seo/owner";
 
 const SHOWN = 8;
 
@@ -42,10 +43,13 @@ export function FighterSearch() {
 
   const results = useMemo(() => {
     if (!data || !query.trim()) return [];
-    return data.fighters
+    const fighters = data.fighters
       .filter((f) => nameMatches(f.name, query))
       .sort((a, b) => (a.rank === null ? 99 : a.rank) - (b.rank === null ? 99 : b.rank) || b.elo - a.elo)
-      .slice(0, SHOWN);
+      .map((f) => ({ id: f.id, name: f.name, image: f.image?.url, meta: f.champion ? `${f.weight_class} champion` : f.rank ? `#${f.rank} ${f.weight_class}` : f.weight_class }));
+    // The site's author has a page like a fighter's (features/seo/owner.ts), so is found too.
+    const owner = nameMatches(OWNER_NAME, query) ? [{ id: OWNER_ID, name: OWNER_NAME, image: `${import.meta.env.BASE_URL}anar-taekwondo.jpg`, meta: "Project owner" }] : [];
+    return [...fighters, ...owner].slice(0, SHOWN);
   }, [data, query]);
 
   const go = (id: string) => {
@@ -100,13 +104,11 @@ export function FighterSearch() {
           <div className="fs-results" role="listbox">
             {results.map((f, i) => (
               <UnstyledButton key={f.id} className="fs-row" data-active={i === active || undefined} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => go(f.id)}>
-                <Avatar src={f.image?.url} size={32} radius={3}>
+                <Avatar src={f.image} size={32} radius={3}>
                   {f.name[0]}
                 </Avatar>
                 <span className="fs-name">{f.name}</span>
-                <span className="fs-meta">
-                  {f.champion ? `${f.weight_class} champion` : f.rank ? `#${f.rank} ${f.weight_class}` : f.weight_class}
-                </span>
+                <span className="fs-meta">{f.meta}</span>
               </UnstyledButton>
             ))}
           </div>

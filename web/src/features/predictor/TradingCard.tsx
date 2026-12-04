@@ -11,7 +11,7 @@ import type { Cluster, PredictorFighter } from "../../data/types";
 import { CardSymbol, type SymbolName } from "./CardSymbols";
 import type { RecentResult } from "./model";
 
-interface CardType {
+export interface CardType {
   label: string;
   icon: SymbolName; // drawn in CardSymbols
   color: string; // accent: icon ring, the glow on the back
@@ -93,6 +93,33 @@ const UNKNOWN: CardType = {
 export const styleLabel = (clusterName: string | undefined) =>
   clusterName ? TYPES[clusterName]?.label : undefined;
 
+/** Everything a card shows. Fighters' come from their data (cardOf); a hand-made card (the site
+ * owner's, features/seo/owner.ts) passes its own. */
+export interface CardContent {
+  name: string;
+  hpLabel: string; // "ELO" where a card game has HP
+  hp: string;
+  type: Omit<CardType, "moves">;
+  subtitle: string;
+  image: string | null;
+  tagline: string; // under the picture
+  moves: { name: string; icon: SymbolName; value: string; describe: string }[];
+  footer: [string, string][]; // weakness, resistance, record
+  description: string | null;
+  rarity: string;
+  golden: boolean;
+  back: {
+    title: string; // top right, "Fighter file"
+    record: [number | string, string, string][]; // big numbers: value, label, colour
+    facts: [string, string][];
+    recentTitle: string;
+    recent: { result: "W" | "L"; who: string; meta: string }[];
+    empty: string; // when there's nothing recent
+    sheetTitle: string;
+    sheet: { label: string; value: string; fill: number }[]; // fill 0-1
+  };
+}
+
 const DESIGN_WIDTH = 320; // px the card was designed at
 const PHOTO_HEIGHT = 140; // design px
 
@@ -105,10 +132,7 @@ const u = (px: number) => `${((px / DESIGN_WIDTH) * 100).toFixed(3)}cqw`;
 const GOLD_FRAME = "linear-gradient(145deg, #b8860b, #ffd700 30%, #fff3a0 50%, #ffd700 70%, #b8860b)";
 
 interface Props {
-  fighter: PredictorFighter;
-  cluster?: Cluster;
-  stat: (key: string) => number;
-  recent: RecentResult[]; // last UFC fights, for the back of the card
+  content: CardContent;
   foil?: boolean; // a shiny card, earned with an underdog call
   still?: boolean; // a thumbnail: doesn't flip or take the keyboard
   gold?: boolean; // the champions' gold card, for someone who isn't one (a Legendary pull)
@@ -116,18 +140,58 @@ interface Props {
 
 const FOIL_FRAME = "linear-gradient(115deg, #ff4ecd, #ffd23f, #3cf0be, #4696ff, #b44dff, #ff4ecd) 0 0 / 300% 300%";
 
-export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold }: Props) {
+/** A fighter's card: type from their style cluster, Elo as HP, two moves from their stats. */
+export function cardOf({ fighter, cluster, stat, recent, gold }: { fighter: PredictorFighter; cluster?: Cluster; stat: (key: string) => number; recent: RecentResult[]; gold?: boolean }): CardContent {
   const golden = !!fighter.champion || !!gold;
+  const type = (cluster && TYPES[cluster.name]) ?? UNKNOWN;
+  const r = fighter.record;
+  const hours = stat("ufc_minutes") / 60;
+  return {
+    name: fighter.name,
+    hpLabel: "ELO",
+    hp: String(fighter.elo),
+    type,
+    subtitle: fighter.champion ? `${fighter.champion} Champion` : `${fighter.weight_class}${fighter.rank ? ` · Ranked #${fighter.rank}` : ""}`,
+    image: fighter.image?.url ?? null,
+    tagline: `Height ${Math.round(stat("height"))} cm · Reach ${Math.round(stat("reach"))} cm · Age ${Math.round(stat("age"))}`,
+    moves: type.moves.map((m) => ({ name: m.name, icon: m.icon, value: m.format(stat(m.stat)), describe: m.describe(stat(m.stat)) })),
+    footer: [
+      ["weakness", `finished ${pct(stat("finished_rate"))}`],
+      ["resistance", `str. def ${pct(stat("str_def"))}`],
+      ["record", `${r.wins}-${r.losses}-${r.draws}`],
+    ],
+    description: cluster?.description ?? null,
+    rarity: golden ? "★" : fighter.rank !== null ? "◆" : "●",
+    golden,
+    back: {
+      title: "Fighter file",
+      record: [
+        [r.wins, "wins", "#51cf66"],
+        [r.losses, "losses", "#ff6b6b"],
+        [r.draws, "draws", "#adb5bd"],
+      ],
+      facts: [
+        ["UFC fights", String(Math.round(stat("ufc_fights")))],
+        ["Cage time", hours >= 1 ? `${hours.toFixed(1)} h` : `${Math.round(stat("ufc_minutes"))} min`],
+        ["Win streak", String(Math.round(stat("win_streak")))],
+        ["Last fight", fighter.last_fight.slice(0, 7)],
+      ],
+      recentTitle: "Recent form",
+      recent: recent.map((f) => ({ result: f.result, who: f.opponent, meta: `${f.method} · ${f.year}` })),
+      empty: "No decisive UFC fights yet.",
+      sheetTitle: "Stat sheet",
+      sheet: STAT_SHEET.map(([key, label, fmt, full]) => ({ label, value: fmt(stat(key)), fill: Math.min(1, stat(key) / full) })),
+    },
+  };
+}
+
+export function TradingCard({ content: c, foil, still }: Props) {
+  const golden = c.golden;
   // Half-turns so far: the card always keeps rotating the same way (0 -> 180 -> 360 ...).
   const [turns, setTurns] = useState(0);
   const flipped = turns % 2 === 1;
-  const type = (cluster && TYPES[cluster.name]) ?? UNKNOWN;
-  const rarity = golden ? "★" : fighter.rank !== null ? "◆" : "●";
-  const initials = fighter.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
-  const record = `${fighter.record.wins}-${fighter.record.losses}-${fighter.record.draws}`;
-  const subtitle = fighter.champion
-    ? `${fighter.champion} Champion`
-    : `${fighter.weight_class}${fighter.rank ? ` · Ranked #${fighter.rank}` : ""}`;
+  const type = c.type;
+  const initials = c.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
 
   const frame = {
     borderRadius: u(18),
@@ -157,7 +221,7 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
         role={still ? undefined : "button"}
         tabIndex={still ? undefined : 0}
         aria-pressed={still ? undefined : flipped}
-        aria-label={still ? undefined : `${fighter.name}: flip card for more stats`}
+        aria-label={still ? undefined : `${c.name}: flip card for more stats`}
         onClick={still ? undefined : flip}
         onPointerMove={still ? undefined : track}
         onKeyDown={(e) => {
@@ -190,19 +254,19 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
 
           {/* Header: name, then "HP" (Elo) and the type icon */}
           <Group justify="space-between" wrap="nowrap" gap={u(4)}>
-            <Text fw={800} fz={u(nameSize(fighter.name))} lh={1.1} lineClamp={1}>
-              {fighter.name}
+            <Text fw={800} fz={u(nameSize(c.name))} lh={1.1} lineClamp={1}>
+              {c.name}
             </Text>
             <Group gap={u(4)} wrap="nowrap">
-              <Text fz={u(9)} fw={700}>ELO</Text>
-              <Text fw={800} fz={u(17)}>{fighter.elo}</Text>
+              <Text fz={u(9)} fw={700}>{c.hpLabel}</Text>
+              <Text fw={800} fz={u(17)}>{c.hp}</Text>
               <Box style={{ width: u(24), height: u(24), borderRadius: "50%", border: `${u(1.5)} solid rgba(0,0,0,0.55)`, display: "grid", placeItems: "center" }}>
                 <CardSymbol name={type.icon} size={u(14)} stroke={2} />
               </Box>
             </Group>
           </Group>
           <Text fz={u(10)} fw={600} mt={u(-6)} lineClamp={1} style={{ opacity: 0.8 }}>
-            {type.label} type · {subtitle}
+            {type.label} type · {c.subtitle}
           </Text>
 
           {/* Picture window */}
@@ -217,8 +281,8 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
               overflow: "hidden",
             }}
           >
-            {fighter.image ? (
-              <img src={fighter.image.url} alt={fighter.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 22%" }} />
+            {c.image ? (
+              <img src={c.image} alt={c.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 22%" }} />
             ) : (
               <Box h="100%" style={{ display: "grid", placeItems: "center", color: "#ddd", fontSize: u(48), fontWeight: 800 }}>
                 {initials}
@@ -226,12 +290,12 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
             )}
           </Box>
           <Text fz={u(9)} fs="italic" ta="center" lineClamp={1} style={{ background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent)" }}>
-            Height {Math.round(stat("height"))} cm · Reach {Math.round(stat("reach"))} cm · Age {Math.round(stat("age"))}
+            {c.tagline}
           </Text>
 
           {/* Two signature moves, stat as the damage */}
           <Stack gap={u(4)}>
-            {type.moves.map((move) => (
+            {c.moves.map((move) => (
               <Box key={move.name} style={{ borderBottom: "1px solid rgba(0,0,0,0.2)", paddingBottom: u(3) }}>
                 <Group justify="space-between" wrap="nowrap">
                   <Group gap={u(6)} wrap="nowrap">
@@ -241,11 +305,11 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
                     </Text>
                   </Group>
                   <Text fw={800} fz={u(20)}>
-                    {move.format(stat(move.stat))}
+                    {move.value}
                   </Text>
                 </Group>
                 <Text fz={u(10)} lineClamp={1} style={{ opacity: 0.85 }}>
-                  {move.describe(stat(move.stat))}
+                  {move.describe}
                 </Text>
               </Box>
             ))}
@@ -253,24 +317,24 @@ export function TradingCard({ fighter, cluster, stat, recent, foil, still, gold 
 
           {/* Weakness / resistance / record, like the bottom row of a card */}
           <Group justify="space-between" gap={u(4)} wrap="nowrap">
-            <Footer label="weakness" value={`finished ${pct(stat("finished_rate"))}`} />
-            <Footer label="resistance" value={`str. def ${pct(stat("str_def"))}`} />
-            <Footer label="record" value={record} />
+            {c.footer.map(([label, value]) => (
+              <Footer key={label} label={label} value={value} />
+            ))}
           </Group>
-          {cluster && (
+          {c.description && (
             <Text fz={u(9)} fs="italic" lh={1.2} lineClamp={2} style={{ border: "1px solid rgba(0,0,0,0.35)", borderRadius: u(4), padding: `${u(2)} ${u(6)}`, background: "rgba(255,255,255,0.35)" }}>
-              {cluster.description}
+              {c.description}
             </Text>
           )}
           <Group justify="space-between" mt="auto">
             <Text fz={u(9)} fw={700}>UFC Embedded</Text>
             {!still && <Text fz={u(9)} fw={700} className="flip-hint" style={{ opacity: 0.7 }}>↻ tap to flip</Text>}
-            <Text fz={u(11)} fw={800}>{rarity}</Text>
+            <Text fz={u(11)} fw={800}>{c.rarity}</Text>
           </Group>
         </Stack>
       </Box>
       <Box className="flip-face flip-back" style={frame}>
-        <BackFace fighter={fighter} type={type} stat={stat} recent={recent} rarity={rarity} golden={golden} />
+        <BackFace c={c} />
       </Box>
       </Box>
       </Box>
@@ -291,25 +355,9 @@ const STAT_SHEET: [string, string, (v: number) => string, number][] = [
   ["kd15", "Knockdowns / 15 min", (v) => v.toFixed(2), 2],
 ];
 
-interface BackProps {
-  golden: boolean;
-  fighter: PredictorFighter;
-  type: CardType;
-  stat: (key: string) => number;
-  recent: RecentResult[];
-  rarity: string;
-}
-
 /** The back of the card: full record, recent form and a stat sheet. */
-function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
-  const r = fighter.record;
-  const hours = stat("ufc_minutes") / 60;
-  const facts: [string, string][] = [
-    ["UFC fights", String(Math.round(stat("ufc_fights")))],
-    ["Cage time", hours >= 1 ? `${hours.toFixed(1)} h` : `${Math.round(stat("ufc_minutes"))} min`],
-    ["Win streak", String(Math.round(stat("win_streak")))],
-    ["Last fight", fighter.last_fight.slice(0, 7)],
-  ];
+function BackFace({ c }: { c: CardContent }) {
+  const { golden, type, back } = c;
   return (
     <Stack
       gap={u(5)}
@@ -328,20 +376,16 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
       {golden && <Box className="holo holo-dark" pos="absolute" inset={0} style={{ pointerEvents: "none" }} />}
       <Group justify="space-between" wrap="nowrap">
         <Text fw={800} fz={u(15)} lineClamp={1}>
-          {fighter.name}
+          {c.name}
         </Text>
         <Text fz={u(9)} fw={700} tt="uppercase" style={{ opacity: 0.6, letterSpacing: "0.08em" }}>
-          Fighter file
+          {back.title}
         </Text>
       </Group>
 
       {/* Record, big */}
       <Group justify="center" gap={u(14)}>
-        {[
-          [r.wins, "wins", "#51cf66"],
-          [r.losses, "losses", "#ff6b6b"],
-          [r.draws, "draws", "#adb5bd"],
-        ].map(([n, label, color]) => (
+        {back.record.map(([n, label, color]) => (
           <Stack key={label as string} gap={0} align="center">
             <Text fw={800} fz={u(24)} lh={1} c={color as string}>
               {n}
@@ -354,7 +398,7 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
       </Group>
 
       <Group justify="space-between" gap={u(4)} wrap="nowrap">
-        {facts.map(([label, value]) => (
+        {back.facts.map(([label, value]) => (
           <Stack key={label} gap={0} align="center" style={{ flex: 1 }}>
             <Text fw={700} fz={u(11)}>
               {value}
@@ -369,12 +413,12 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
       {/* Recent form */}
       <Box>
         <Text fz={u(9)} fw={700} tt="uppercase" mb={u(3)} style={{ opacity: 0.6, letterSpacing: "0.08em" }}>
-          Recent form
+          {back.recentTitle}
         </Text>
         <Stack gap={u(2)}>
-          {recent.length ? (
-            recent.map((f, i) => (
-              <Group key={`${f.opponent}-${i}`} gap={u(6)} wrap="nowrap">
+          {back.recent.length ? (
+            back.recent.map((f, i) => (
+              <Group key={`${f.who}-${i}`} gap={u(6)} wrap="nowrap">
                 <Box
                   style={{
                     width: u(16),
@@ -390,16 +434,16 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
                   {f.result}
                 </Box>
                 <Text fz={u(10)} lineClamp={1} style={{ flex: 1 }}>
-                  {f.opponent}
+                  {f.who}
                 </Text>
                 <Text fz={u(9)} style={{ opacity: 0.65, whiteSpace: "nowrap" }}>
-                  {f.method} · {f.year}
+                  {f.meta}
                 </Text>
               </Group>
             ))
           ) : (
             <Text fz={u(10)} style={{ opacity: 0.6 }}>
-              No decisive UFC fights yet.
+              {back.empty}
             </Text>
           )}
         </Stack>
@@ -408,18 +452,18 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
       {/* Stat sheet with small bars */}
       <Box>
         <Text fz={u(9)} fw={700} tt="uppercase" mb={u(3)} style={{ opacity: 0.6, letterSpacing: "0.08em" }}>
-          Stat sheet
+          {back.sheetTitle}
         </Text>
         <Stack gap={u(1.5)}>
-          {STAT_SHEET.map(([key, label, fmt, full]) => (
-            <Group key={key} gap={u(6)} wrap="nowrap">
+          {back.sheet.map(({ label, value, fill }) => (
+            <Group key={label} gap={u(6)} wrap="nowrap">
               <Text fz={u(9.5)} style={{ width: "46%", flexShrink: 0 }} lineClamp={1}>
                 {label}
               </Text>
               <Box style={{ flex: 1, height: u(5), borderRadius: u(3), background: "rgba(255,255,255,0.12)" }}>
                 <Box
                   style={{
-                    width: `${Math.min(100, (stat(key) / full) * 100)}%`,
+                    width: `${fill * 100}%`,
                     height: "100%",
                     borderRadius: u(3),
                     background: golden ? "#ffd43b" : type.light,
@@ -427,7 +471,7 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
                 />
               </Box>
               <Text fz={u(9.5)} fw={700} style={{ width: u(38), textAlign: "right" }}>
-                {fmt(stat(key))}
+                {value}
               </Text>
             </Group>
           ))}
@@ -442,7 +486,7 @@ function BackFace({ fighter, type, stat, recent, rarity, golden }: BackProps) {
           ↻ tap to flip back
         </Text>
         <Text fz={u(11)} fw={800}>
-          {rarity}
+          {c.rarity}
         </Text>
       </Group>
     </Stack>
