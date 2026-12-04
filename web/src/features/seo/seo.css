@@ -794,6 +794,7 @@ html {
   font-size: 15px;
 }
 .seo-search {
+  position: relative; /* the matches drop down from it */
   min-height: 56px;
   margin: 18px 0 0;
   text-align: left;
@@ -808,29 +809,55 @@ html {
 .seo-search input:focus {
   border-color: #ff6b6b;
 }
+.seo-quick-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: #18191c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  /* Header, box and margins above it; on phones the tab bar below too. */
+  max-height: calc(100svh - 150px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 48em) {
+  .seo-quick-panel {
+    max-height: calc(100svh - 56px - 62px - 90px);
+  }
+}
 .seo-quick {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 6px;
+}
+.seo-quick li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 .seo-quick a {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
-  column-gap: 10px;
+  column-gap: 12px;
   align-items: center;
-  padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 3px;
+  padding: 8px 12px;
   color: var(--mantine-color-bright, inherit);
 }
-.seo-article .seo-quick a:hover,
-.seo-article .seo-quick a[data-first] {
+/* One highlighted row: the keys' choice, which the mouse moves too (no separate :hover). */
+.seo-article .seo-quick a:hover {
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.05);
+}
+.seo-article .seo-quick a[data-active] {
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 3px 0 0 #e03131;
+}
+.seo-quick-note {
+  padding: 7px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
 }
 .seo-quick .seo-photo {
   grid-row: span 2;

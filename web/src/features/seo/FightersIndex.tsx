@@ -4,7 +4,7 @@
 
 import { Text, TextInput } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { SeoArticle } from "./Articles";
@@ -72,6 +72,7 @@ export function FightersIndex({ page }: { page: IndexPage }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const [focused, setFocused] = useState(false);
+  const reduce = useReducedMotion();
   // The fake typing runs only while the box is empty and not being used.
   const placeholder = useTypedPlaceholder(query === "" && !focused);
   const groups = useMemo(
@@ -88,6 +89,25 @@ export function FightersIndex({ page }: { page: IndexPage }) {
       .slice(0, QUICK);
   }, [groups, query]);
 
+  // The highlighted match (↑/↓ move it, Enter opens it); back to the first as the query changes.
+  const [active, setActive] = useState(0);
+  useEffect(() => setActive(0), [query]);
+  const open = focused && query.trim() !== "";
+  // The box sits low on the first screen: when the matches open, scroll just enough to show them
+  // (above the phone's tab bar and keyboard), never past the box's own top.
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = panel.current;
+    const box = el?.parentElement;
+    if (!open || !el || !box) return;
+    const view = window.visualViewport?.height ?? window.innerHeight;
+    const tabBar = window.matchMedia("(max-width: 48em)").matches ? 62 : 0;
+    const overflow = el.getBoundingClientRect().bottom - (view - tabBar - 12);
+    const room = box.getBoundingClientRect().top - 68; // below the sticky header
+    const by = Math.min(overflow, room);
+    if (by > 4) window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+  }, [open, quick.length, reduce]);
+
   const search = (
     <>
       <TextInput
@@ -97,32 +117,46 @@ export function FightersIndex({ page }: { page: IndexPage }) {
         onBlur={() => setFocused(false)}
         placeholder={placeholder}
         aria-label="Search fighters by name"
+        aria-expanded={open}
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
         onKeyDown={(e) => {
-          const first = quick[0];
-          if (e.key === "Enter" && first) navigate(`/${first.path}/`);
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const step = e.key === "ArrowDown" ? 1 : -1;
+            setActive((a) => (quick.length ? (a + step + quick.length) % quick.length : 0));
+          } else if (e.key === "Enter" && quick[active]) {
+            navigate(`/${quick[active].path}/`);
+          } else if (e.key === "Escape") {
+            e.currentTarget.blur();
+          }
         }}
       />
-      {quick.length > 0 && (
-        <ul className="seo-quick">
-          {quick.map((l, i) => (
-            <li key={l.path}>
-              <a href={`${base}${l.path}/`} data-first={i === 0 || undefined}>
-                {l.image ? <img className="seo-photo" src={l.image} alt="" width={40} height={40} /> : <span className="seo-photo" style={{ width: 40, height: 40 }} />}
-                <b>{l.name}</b>
-                <span>
-                  {l.division} · {l.note}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {query.trim() && (
-        <Text size="sm" c="dimmed" mt={8} ta="center" aria-live="polite">
-          {found ? `${found} ${found === 1 ? "fighter" : "fighters"} · Enter opens the first` : `No fighter matches "${query.trim()}". Only fighters from the last 5 years are listed.`}
-        </Text>
+      {/* The matches drop down over the page, one per row, so the box itself never moves. Mouse
+          down on it keeps the box focused, so a click reaches the link before it closes. */}
+      {open && (
+        <div className="seo-quick-panel" ref={panel} onMouseDown={(e) => e.preventDefault()}>
+          {quick.length > 0 && (
+            <ul className="seo-quick">
+              {quick.map((l, i) => (
+                <li key={l.path}>
+                  <a href={`${base}${l.path}/`} data-active={i === active || undefined} onMouseEnter={() => setActive(i)}>
+                    {l.image ? <img className="seo-photo" src={l.image} alt="" width={40} height={40} /> : <span className="seo-photo" style={{ width: 40, height: 40 }} />}
+                    <b>{l.name}</b>
+                    <span>
+                      {l.division} · {l.note}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Text className="seo-quick-note" size="xs" c="dimmed" aria-live="polite">
+            {found
+              ? `${found} ${found === 1 ? "fighter" : "fighters"} · ↑↓ to choose · Enter to open`
+              : `No fighter matches "${query.trim()}". Only fighters from the last 5 years are listed.`}
+          </Text>
+        </div>
       )}
     </>
   );
