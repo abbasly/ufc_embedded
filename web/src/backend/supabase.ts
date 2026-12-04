@@ -4,7 +4,7 @@
 
 import { type SupabaseClient, type User as SupabaseUser, createClient } from "@supabase/supabase-js";
 
-import { type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type Segment, type User, type VisitStats, type PackReason, type Rarity } from "./types";
+import { type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type ReminderResult, type Segment, type User, type VisitStats, type PackReason, type Rarity } from "./types";
 
 const toRow = (r: Record<string, unknown>): LeaderboardRow => ({
   displayName: r.display_name as string,
@@ -482,6 +482,56 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
         const { data, error } = await db.rpc("admin_overview");
         if (error) throw friendly(error);
         return (data as { metric: string; value: number }[]).map((r) => ({ metric: r.metric, value: Number(r.value) }));
+      },
+      async cardPicks(player, eventId) {
+        const { data, error } = await db.rpc("admin_card_picks", { player, event: eventId });
+        if (error) throw friendly(error);
+        return (data as Record<string, unknown>[]).map((r) => ({
+          boutId: r.bout_id as string,
+          position: Number(r.bout_position),
+          segment: r.segment as Segment,
+          fighterA: r.fighter_a as string,
+          fighterB: r.fighter_b as string,
+          aName: r.a_name as string,
+          bName: r.b_name as string,
+          winner: (r.winner as string | null) ?? null,
+          method: (r.method as Method | null) ?? null,
+          modelWinner: (r.model_winner as string | null) ?? null,
+          modelMethod: (r.model_method as Method | null) ?? null,
+        }));
+      },
+      async pick(player, eventId, pick) {
+        const { data, error } = await db.rpc("admin_pick", {
+          player,
+          event: eventId,
+          bout: pick?.boutId ?? null,
+          pick_winner: pick?.winner ?? null,
+          pick_method: pick?.method ?? null,
+        });
+        if (error) throw friendly(error);
+        return Number(data);
+      },
+      async reminder(mode, eventId) {
+        const body = { ...(eventId && { event: eventId }), ...(mode === "test" && { test: true }), ...(mode === "send" && { send: true }) };
+        const { data, error } = await db.functions.invoke("pick-reminder", { body });
+        if (error) {
+          // The function's own message ("went out already", "the card has locked") is in the response.
+          const detail = await (error as { context?: Response }).context?.json?.().catch(() => null);
+          throw new BackendError((detail as { error?: string } | null)?.error ?? error.message);
+        }
+        const r = data as Record<string, unknown>;
+        return {
+          event: r.event as string,
+          name: r.name as string,
+          locksAt: r.locksAt as string,
+          image: (r.image as string | null) ?? null,
+          already: (r.already as ReminderResult["already"]) ?? null,
+          recipients: r.recipients as number | undefined,
+          nonePicked: r.none_picked as number | undefined,
+          subject: r.subject as string | undefined,
+          delivered: r.delivered as number | undefined,
+          of: r.of as number | undefined,
+        };
       },
       async users() {
         const { data, error } = await db.rpc("admin_users");

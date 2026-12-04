@@ -360,6 +360,27 @@ export function demoBackend(): Backend {
         { at: new Date(Date.now() - 3600e3).toISOString(), kind: "result", eventId: "demo-e4", detail: "Ilia Topuria vs Islam Makhachev: Ilia Topuria by KO/TKO" },
         { at: new Date(Date.now() - 2 * 3600e3).toISOString(), kind: "scored", eventId: "demo-e4", detail: "31 players scored" },
       ],
+      // The tools: the sample card with nothing picked; picks and emails are only pretended.
+      cardPicks: async () =>
+        sampleCard().bouts.map((b) => ({
+          boutId: b.id,
+          position: b.position,
+          segment: b.segment,
+          fighterA: b.fighterA,
+          fighterB: b.fighterB,
+          aName: b.aName,
+          bName: b.bName,
+          winner: null,
+          method: null,
+          modelWinner: b.fighterA,
+          modelMethod: "DEC" as Method,
+        })),
+      pick: async (_player, _event, pick) => (pick ? 1 : sampleCard().bouts.length),
+      reminder: async (mode) => {
+        const { event } = sampleCard();
+        const base = { event: event.id, name: event.name, locksAt: event.locksAt, image: null, already: null };
+        return mode === "check" ? { ...base, recipients: 20, nonePicked: 18, subject: `${event.name.split(":")[0]}: picks lock soon` } : { ...base, delivered: mode === "test" ? 1 : 20, of: mode === "test" ? 1 : 20 };
+      },
     },
     seen: {
       list: async () => {

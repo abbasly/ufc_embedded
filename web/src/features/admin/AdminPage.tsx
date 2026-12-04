@@ -13,6 +13,7 @@ import { NotFoundPage } from "../../pages/NotFoundPage";
 import { useAuth } from "../../auth/AuthProvider";
 import type { AdminUser } from "../../backend";
 import { playerPath } from "../pickem/Leagues";
+import { AdminTools } from "./AdminTools";
 import { VisitsPanel } from "./VisitsPanel";
 import { LogoLoader, PageLoader } from "../../components/LogoLoader";
 
@@ -65,6 +66,7 @@ export default function AdminPage() {
         ))}
       </SimpleGrid>
 
+      <AdminTools users={users.data ?? []} />
       <VisitsPanel />
       <MostActive users={users.data ?? []} />
       <Players users={users.data} loading={users.isPending} />

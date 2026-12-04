@@ -235,6 +235,36 @@ export interface Friend {
   status: "friends" | "incoming" | "outgoing";
 }
 
+/** One bout of a card in the admin's "pick for a player" view: the player's pick and the model's. */
+export interface AdminCardPick {
+  boutId: string;
+  position: number;
+  segment: Segment;
+  fighterA: string;
+  fighterB: string;
+  aName: string;
+  bName: string;
+  winner: string | null;
+  method: Method | null;
+  modelWinner: string | null;
+  modelMethod: Method | null;
+}
+
+/** The pick reminder for a card: a check (who'd get it), a test to yourself, or the send. */
+export interface ReminderResult {
+  event: string;
+  name: string;
+  locksAt: string;
+  image: string | null;
+  /** Sent already (a card's reminder goes out once). */
+  already: { sentAt: string; recipients: number } | null;
+  recipients?: number;
+  nonePicked?: number;
+  subject?: string;
+  delivered?: number;
+  of?: number;
+}
+
 /** One account, as the admin panel lists it. */
 export interface AdminUser {
   userId: string;
@@ -334,6 +364,15 @@ export interface Backend {
     log(rows?: number): Promise<{ at: string; kind: string; eventId: string | null; detail: string | null }[]>;
     /** Traffic for the last ``days`` days (7, 30 or 90); null when visit stats are off. */
     visits(days: number): Promise<VisitStats | null>;
+    /** A player's picks on a card, every bout, with the model's next to them. */
+    cardPicks(player: string, eventId: string): Promise<AdminCardPick[]>;
+    /** Fill a player's missing picks: one bout with the given pick, one bout with the model's
+     * (no winner), or every missing bout with the model's (no bout). Never overwrites their own
+     * picks; refused once the card has locked. Resolves to how many picks were added. */
+    pick(player: string, eventId: string, pick?: { boutId: string; winner?: string; method?: Method | null }): Promise<number>;
+    /** The pick reminder for the next open card (or ``eventId``): "check" who'd get it, send
+     * yourself a "test", or "send" it to everyone (once per card). */
+    reminder(mode: "check" | "test" | "send", eventId?: string): Promise<ReminderResult>;
   };
   /** What the signed-in player has been shown: opened cards, announced badges. */
   seen: {
