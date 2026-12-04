@@ -29,6 +29,24 @@
   margin-top: 20px;
   animation: chapter-nudge 2.4s ease-in-out infinite;
 }
+/* The next chapter's button stays on screen while its chapter is: docked to the bottom of the
+   window (above the phone's tab bar), until its own place in the page scrolls into view. */
+.chapter-next-dock {
+  position: sticky;
+  bottom: 14px;
+  z-index: 6;
+  pointer-events: none; /* only the button itself takes clicks */
+}
+.chapter-next-dock .chapter-next {
+  pointer-events: auto;
+  /* No box: a soft glow in the page's colour keeps the words readable over what's under them. */
+  text-shadow: 0 0 6px #1a1b1e, 0 0 12px #1a1b1e, 0 0 18px #1a1b1e;
+}
+@media (max-width: 48em) {
+  .chapter-next-dock {
+    bottom: calc(62px + 10px + env(safe-area-inset-bottom, 0px));
+  }
+}
 @keyframes chapter-nudge {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(5px); }

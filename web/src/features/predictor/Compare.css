@@ -1,0 +1,84 @@
+/* The predictor's Compare chapter: the radar, the embedding map, the Elo timeline. */
+
+.compare-radar {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.compare-score {
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-map,
+.compare-elo {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 3px;
+}
+.compare-map-link {
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.compare-map-pin circle {
+  fill: var(--pin);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.compare-map-pin text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: #1a1b1e;
+  stroke-width: 3px;
+}
+
+.compare-near {
+  line-height: 1.5;
+}
+.compare-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+
+.compare-elo {
+  touch-action: pan-y; /* a finger can still scroll the page */
+  cursor: crosshair;
+}
+.compare-grid {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+.compare-start {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-dasharray: 2 3;
+}
+.compare-axis {
+  fill: #909296;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.compare-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.compare-meet {
+  fill: #1a1b1e;
+  stroke-width: 2;
+}
+.compare-guide {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 1;
+}
+.compare-readout {
+  min-height: 2.6em;
+}

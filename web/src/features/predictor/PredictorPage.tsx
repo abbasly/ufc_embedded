@@ -26,6 +26,7 @@ import { accountsEnabled } from "../../backend";
 import { MODEL_PLAYER } from "../pickem/scoring";
 import { useMmaMath, usePredictor, useStyleMap } from "../../data/client";
 import type { MmaMathData, PredictorData, PredictorFighter } from "../../data/types";
+import { Compare } from "./Compare";
 import { FighterTradingCard } from "./FighterTradingCard";
 import { FighterPageLink } from "../seo/FighterPageLink";
 import { styleLabel } from "./TradingCard";
@@ -50,6 +51,9 @@ const HeavyBag = lazy(() => import("../heavy-bag/HeavyBag"));
 const bagStrip = (viewportWidth: number) => (viewportWidth >= 1280 ? 160 : 120);
 
 const DEFAULT = ["islam-makhachev", "ilia-topuria"];
+// The running ticker of upcoming fights over the cards: off for now. Set to true to bring it
+// back (the booked-fight logic below works either way).
+const SHOW_TICKER = false;
 // The two corners: the site's red and a neutral light, as the cards use blue, orange and purple
 // for fighting styles.
 const A_COLOR = "red.6";
@@ -150,11 +154,12 @@ export default function PredictorPage() {
     </Button>
   );
 
-  // Two chapters revealed by scrolling (see Chapters.css): the fight, then the analysis.
+  // Three chapters revealed by scrolling (see Chapters.css): the fight, the two compared, then
+  // the analysis.
   return (
     <>
-      <Box component="section" className="chapter" pos="relative" ref={fightRef} pt={cards.length ? 62 : undefined}>
-        {cards.length > 0 && (
+      <Box component="section" className="chapter" pos="relative" ref={fightRef} pt={SHOW_TICKER && cards.length ? 62 : undefined}>
+        {SHOW_TICKER && cards.length > 0 && (
           <Box pos="absolute" top={0} left={0} right={0} style={{ zIndex: 3 }} data-content>
             <UpcomingTicker cards={cards} onPick={pickFight} />
           </Box>
@@ -204,8 +209,9 @@ export default function PredictorPage() {
             </Grid.Col>
           </Grid>
           {matchup ? (
-            <Center>
-              <Box data-content>{next("analysis", "Breakdown")}</Box>
+            // Docked to the bottom of the screen while this chapter is in view (see Chapters.css).
+            <Center className="chapter-next-dock">
+              <Box data-content>{next("compare", "Compare")}</Box>
             </Center>
           ) : (
             <Text c="dimmed">Pick two different fighters.</Text>
@@ -213,6 +219,16 @@ export default function PredictorPage() {
         </Stack>
         </Container>
       </Box>
+
+      {matchup && (
+        // The second chapter, right after the cards: the two side by side, styles and ratings.
+        <Container size="xl" component="section" className="chapter" id="compare">
+          <Stack gap="lg" className="chapter-arrive">
+            <Compare a={a} b={b} mma={mma} />
+            <Center className="chapter-next-dock">{next("analysis", "Breakdown")}</Center>
+          </Stack>
+        </Container>
+      )}
 
       {matchup && (
         // Wider than the fight above, so three panels fit side by side.
@@ -240,6 +256,7 @@ export default function PredictorPage() {
           </Stack>
         </Container>
       )}
+
     </>
   );
 }

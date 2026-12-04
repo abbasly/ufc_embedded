@@ -1479,14 +1479,14 @@ html {
 }
 /* The other fighter on the radar: a white outline, redrawn (grows in) when it changes. */
 .seo-radar-compare polygon {
-  fill: rgba(255, 255, 255, 0.07);
-  stroke: #fff;
+  fill: color-mix(in srgb, var(--compare, #fff) 8%, transparent);
+  stroke: var(--compare, #fff);
   stroke-width: 1.6;
   stroke-linejoin: round;
   animation: seo-grow 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
 }
 .seo-radar-compare circle {
-  fill: #fff;
+  fill: var(--compare, #fff);
   animation: seo-fade 0.4s ease-out 0.3s both;
 }
 .seo-radar-who {
@@ -1505,7 +1505,7 @@ html {
 }
 .seo-radar-who[data-other]::before {
   background: transparent;
-  border: 2px solid #fff;
+  border: 2px solid var(--compare, #fff);
 }
 @media (max-width: 900px) {
   .seo-simgrid {

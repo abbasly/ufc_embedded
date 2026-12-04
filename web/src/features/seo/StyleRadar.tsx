@@ -38,18 +38,20 @@ function arc(a0: number, a1: number, r: number, reverse = false): string {
   return reverse ? `M ${x1} ${y1} A ${r} ${r} 0 ${large} 0 ${x0} ${y0}` : `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
 }
 
-/** ``compare``: another fighter's stats (same spoke order), drawn over this one's as a white
- * outline; the readout then gives both. */
+/** ``compare``: another fighter's stats (same spoke order), drawn over this one's as an outline
+ * (white, or ``compareColor``); the readout then gives both. */
 export function StyleRadar({
   groups,
   color,
   name,
   compare,
+  compareColor,
 }: {
   groups: { name: string; rows: StatRow[] }[];
   color: string;
   name: string;
   compare?: { name: string; stats: StatRow[] } | null;
+  compareColor?: string;
 }) {
   const [on, setOn] = useState<number | null>(null); // the spoke being looked at
   const uid = useId().replace(/:/g, ""); // the group names' paths, unique on the page
@@ -75,7 +77,7 @@ export function StyleRadar({
     onClick: () => setOn(i), // a tap, on a phone
   });
   return (
-    <div className="seo-radar-wrap" style={{ "--style": color } as CSSProperties} onPointerLeave={() => setOn(null)}>
+    <div className="seo-radar-wrap" style={{ "--style": color, ...(compareColor && { "--compare": compareColor }) } as CSSProperties} onPointerLeave={() => setOn(null)}>
       <svg className="seo-radar" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}'s style: ${rows.map((r) => `${r.label} ${r.value}, ${r.pct}th percentile`).join("; ")}`}>
         {/* The rings: 25th, 50th (the average fighter, dashed), 75th, 100th percentile. */}
         {[25, 50, 75, 100].map((p) => (
