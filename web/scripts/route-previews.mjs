@@ -12,7 +12,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
-// path "" is the home page (About).
+// path "" is the home page (About). Preview images (public/og-*.png, 1200x630) are screenshots of
+// the pages themselves; retake them when a page's look changes.
 const ROUTES = [
   {
     path: "",
@@ -27,7 +28,7 @@ const ROUTES = [
     title: "Fighter Lab: fighter math and the UFC style map | UFC Embedded",
     description:
       "Every active UFC fighter mapped by how they fight: striking, leg kicks, clinch, takedowns and control. See each fighter's 5 most similar fighters.",
-    image: "og.png",
+    image: "og-fighter-lab.png",
     text: "Every active UFC fighter placed in 3D by fighting style, from 14 stats per fighter. Pick a fighter to see their 5 most similar fighters with a similarity score out of 100.",
   },
   {
@@ -43,7 +44,7 @@ const ROUTES = [
     title: "UFC Elo rankings: every fighter rated since 1994 | UFC Embedded",
     description:
       "Chess-style Elo ratings for every UFC fighter from every fight since UFC 1, next to the official rankings, with the year's biggest climbers and drops.",
-    image: "og.png",
+    image: "og-elo.png",
     text: "Elo ratings for every UFC fighter, replaying every UFC fight since 1994 in order, compared with the official UFC rankings.",
   },
   {
@@ -65,10 +66,14 @@ const ROUTES = [
     path: "pickem",
     title: "Pick'em: pick the winners of the next UFC card | UFC Embedded",
     description: "Pick the winner and the method of every fight on the next UFC card, then compete with friends in your own league. Free.",
-    image: "og-predictor.png",
+    image: "og-pickem.png",
     text: "UFC Pick'em: pick who wins every fight on the next card, and how, before it locks. Points for every right call, leaderboards and private leagues with friends.",
   },
 ];
+
+// Link previews are cached by their address (WhatsApp, iMessage, X...): bump this when the images
+// are retaken, so the new ones are fetched.
+const PREVIEWS = 2;
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -116,7 +121,7 @@ function pageHtml({ url, title, description, image }) {
     meta("property", "og:title", title),
     meta("property", "og:description", description),
     meta("property", "og:url", url),
-    meta("property", "og:image", `${siteUrl}${image}`),
+    meta("property", "og:image", `${siteUrl}${image}?v=${PREVIEWS}`),
   ]) {
     page = edit(page);
   }
@@ -161,10 +166,15 @@ const dataBase = `${process.env.BASE_PATH || "/"}data/`;
 const prefetch = (files) =>
   `<script>window.__prefetch={};${JSON.stringify(files)}.forEach(function(f){window.__prefetch[f]=fetch(${JSON.stringify(dataBase)}+f,{cache:"no-cache"})})</script>`;
 
+/** The generated pages' preview: fighters (and their lists) the fighters page, "fighters like X"
+ * Fighter Lab's, cards and fights the predictor's. */
+const previewOf = (path) =>
+  path.endsWith("/similar") ? "og-fighter-lab.png" : path.startsWith("fighters") ? "og-fighters.png" : "og-predictor.png";
+
 for (const seo of pages) {
   const { path, title, description, jsonLd: data } = seo.meta;
   const files = path === "fighters" ? ["predictor.json"] : ["predictor.json", "style_map.json", "mma_math.json"];
-  const page = pageHtml({ url: `${siteUrl}${path}/`, title, description, image: "og-predictor.png" })
+  const page = pageHtml({ url: `${siteUrl}${path}/`, title, description, image: previewOf(path) })
     .replace("<head>", `<head>\n    ${prefetch(files)}`)
     .replace('<div id="root"></div>', `<div id="root">${renderToStaticMarkup(createElement(SeoArticle, { page: seo }))}</div>`)
     .replace("</head>", `  ${data.map(jsonLd).join("\n    ")}\n  </head>`);
