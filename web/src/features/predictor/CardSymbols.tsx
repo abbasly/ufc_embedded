@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 export type SymbolName =
   // card types
   | "kick" // Kickboxer: a whole-body high kick
-  | "takedown" // Wrestler (and the Takedown move): an arc driving down onto the mat
+  | "takedown" // Wrestler (and the Takedown move): an arc driving down
   | "clinch" // Clinch: two linked rings
   | "glove" // Boxer: a glove
   | "compass" // All-rounder: a ring in three equal arcs (striking, shot selection, grappling)
@@ -28,9 +28,8 @@ const PATHS: Record<SymbolName, ReactNode> = {
   ),
   takedown: (
     <>
-      <path d="M5 4c7 0 11 4 11 11" />
-      <path d="M12.5 12l3.5 3.5L19.5 12" />
-      <path d="M3 20h18" />
+      <path d="M5 6.5c7 0 11 4 11 11" />
+      <path d="M12.5 14.5l3.5 3.5L19.5 14.5" />
     </>
   ),
   clinch: (
