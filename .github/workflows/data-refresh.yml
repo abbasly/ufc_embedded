@@ -5,10 +5,11 @@ name: Data refresh
 # odds. The model's weights stay as trained (fit on fights before 2024); what moves is every
 # fighter's stats as of the latest card.
 #
-# Mondays, once the weekend's card is in the datasets; Thursdays, for fresh odds before the
-# next one; and Friday evenings (UTC), after the odds dataset's last snapshots before a Saturday
-# card locks, so late changes (a replaced opponent) still get their odds. Nothing goes live
-# unless the new data passes check_data.py and the tests.
+# Sunday mornings (UTC), once Saturday's results are on Wikipedia (records, Elo and everything
+# built on them move then); Mondays, for anything that came in late; Thursdays, for fresh odds
+# before the next card; and Friday evenings, after the odds dataset's last snapshots before a
+# Saturday card locks, so late changes (a replaced opponent) still get their odds. Nothing goes
+# live unless the new data passes check_data.py and the tests.
 #
 # The data isn't committed: it goes to a GitHub Release ("data" for the live site, "data-beta"
 # for beta), which every build downloads (web/scripts/fetch-data.mjs). The site still serves it
@@ -17,7 +18,7 @@ name: Data refresh
 
 on:
   schedule:
-    - cron: "23 8 * * 1,4"
+    - cron: "23 8 * * 0,1,4"
     - cron: "23 20 * * 5"
   workflow_dispatch: # "Run workflow" button, e.g. straight after a card
     inputs:
@@ -52,6 +53,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
       - run: scripts/download-data.sh
+      # Every fight since the UFCStats data's latest, from Wikipedia (results, no per-fight stats).
+      - name: Fights since, from Wikipedia
+        run: uv run python -m ufc_embedded.history
       - name: Get the current data to compare against
         run: |
           current="$RUNNER_TEMP/current-data"

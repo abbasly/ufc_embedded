@@ -98,7 +98,8 @@ flowchart LR
 
 ## 2. Data
 
-- **Fights:** UFCStats via public Kaggle datasets, per fight and per round.
+- **Fights:** UFCStats via public Kaggle datasets, per fight and per round, up to 21 Nov 2026;
+  every card since from Wikipedia (results only: [details](docs/TECHNICAL.md)).
 - **Benchmark:** consensus bookmaker odds, margin removed (2,284 of 2,457 validation fights).
 - **No leakage:** UFCStats' career stats are as of today, so every feature is rebuilt from
   earlier fights only (tested). The winner is always listed first, so corners are swapped at

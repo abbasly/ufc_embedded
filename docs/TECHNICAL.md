@@ -282,10 +282,23 @@ datasets into `data/raw/<dataset-name>/` (no account needed for public datasets)
 
 | Dataset | Used for |
 |---|---|
-| [`scarekrow/ufc-data`](https://www.kaggle.com/datasets/scarekrow/ufc-data) | Every UFC fight (UFCStats), fighter records and career stats |
+| [`scarekrow/ufc-data`](https://www.kaggle.com/datasets/scarekrow/ufc-data) | Every UFC fight (UFCStats), fighter records and career stats. Private since December 2026: see below |
 | [`valihameed/ufc-stats`](https://www.kaggle.com/datasets/valihameed/ufc-stats) | Betting odds up to 2024 (MMA math upsets, market baseline fallback) |
 | [`jerzyszocik/ufc-betting-odds-daily-dataset`](https://www.kaggle.com/datasets/jerzyszocik/ufc-betting-odds-daily-dataset) | Betting odds keyed by UFCStats ids, incl. 2025+ (market baseline) |
 | [`jerzyszocik/ufc-rankings-history`](https://www.kaggle.com/datasets/jerzyszocik/ufc-rankings-history) | Official rankings and current champions |
+
+**Fights since the UFCStats data stopped.** `scarekrow/ufc-data` went private in December 2026
+(UFCStats.com now turns automated visitors away). The pipeline uses our last copy,
+`data/base/ufc_fights.csv.gz` (every fight up to 21 Nov 2026), and `history.py` adds every fight
+since from Wikipedia's event pages, in the same columns: result, method, round, time, division,
+title fight; fighters matched to their UFCStats ids by name (exact, then spelling variants,
+namesakes by division; `data/fighter_aliases.json` for any it gets wrong), debutants by the
+UFCStats id their Wikipedia page cites, or `wiki-<name>`. Records and Elo update after every
+card. Per-fight stats (strikes, takedowns, control) exist only on UFCStats, so those fights have
+none, and every rate is taken over the fights that do. Rebuilt from Wikipedia, the cards of
+October and November 2026 match UFCStats on every result, method, round and time, and on every
+known fighter's id. Should the Kaggle data come back, a refresh uses it again by itself, and
+Wikipedia only fills in after its latest card.
 
 Fighter photos are cached in `data/processed/fighter_photos*.json` (committed, so a refresh
 only looks up new fighters); delete them to refresh them all.

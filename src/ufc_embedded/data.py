@@ -14,8 +14,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
-# Kaggle: scarekrow/ufc-data (every UFC fight with UFCStats fighter records and career stats)
+# Kaggle: scarekrow/ufc-data (every UFC fight with UFCStats fighter records and career stats).
+# Gone private in December 2026; BASE_CSV is our last copy (fights up to 21 Nov 2026), and
+# history.py adds every fight since from Wikipedia (WIKI_CSV). Should the Kaggle data come back,
+# a fresh download is used again, and Wikipedia only covers what it doesn't have yet.
 FIGHTS_CSV = RAW_DIR / "ufc-data" / "UFC_full_data_silver_v2.csv"
+BASE_CSV = PROJECT_ROOT / "data" / "base" / "ufc_fights.csv.gz"
+WIKI_CSV = PROCESSED_DIR / "wikipedia_fights.csv"
 # Kaggle: valihameed/ufc-stats (same fights with betting odds, which the file above lacks)
 ODDS_CSV = RAW_DIR / "ufc-stats" / "ufc-master.csv"
 # Kaggle: jerzyszocik/ufc-betting-odds-daily-dataset (odds keyed by UFCStats ids; many
@@ -61,8 +66,34 @@ def fighter_id(url: str) -> str:
     return url.rstrip("/").rsplit("/", 1)[-1]
 
 
-def load_raw(path: Path = FIGHTS_CSV) -> pd.DataFrame:
-    return pd.read_csv(path, low_memory=False, parse_dates=["event_date"])
+def load_base() -> pd.DataFrame:
+    """The UFCStats fights: a fresh download if there is one, else our last copy."""
+    return pd.read_csv(
+        FIGHTS_CSV if FIGHTS_CSV.exists() else BASE_CSV,
+        low_memory=False,
+        parse_dates=["event_date"],
+    )
+
+
+def load_raw(path: Path | None = None) -> pd.DataFrame:
+    """Every UFC fight, one row each, in UFCStats' columns: the UFCStats data, then the fights
+    after its latest event from Wikipedia (``history.py``; results only, no per-fight stats).
+    ``path``: just that file."""
+    if path is not None:
+        return pd.read_csv(path, low_memory=False, parse_dates=["event_date"])
+    base = load_base()
+    if not WIKI_CSV.exists():
+        return base
+    wiki = pd.read_csv(WIKI_CSV, low_memory=False, parse_dates=["event_date"])
+    wiki = wiki[wiki["event_date"] > base["event_date"].max()]
+    if wiki.empty:
+        return base
+    raw: pd.DataFrame = pd.concat([wiki, base], ignore_index=True)
+    # Records stay whole numbers (the CSV round trip would leave them as floats).
+    for col in (f"f_{k}_fighter_{c}" for k in "12" for c in RECORD):
+        if raw[col].notna().all() and base[col].dtype.kind == "i":
+            raw[col] = raw[col].astype(base[col].dtype)
+    return raw
 
 
 def cage_minutes(finish_round: pd.Series, finish_time: pd.Series) -> pd.Series:

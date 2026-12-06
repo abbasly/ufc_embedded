@@ -81,7 +81,12 @@ def appearances(raw: pd.DataFrame) -> pd.DataFrame:
 
     ``won`` is 1/0, 0.5 for a draw, NaN for a no contest. ``side`` is the raw column
     (1 or 2) the fighter came from, used later to attach betting odds.
+
+    ``stat_minutes`` is the cage time of fights with UFCStats numbers: all of them, except
+    fights known only from Wikipedia's results (history.py), whose stats are left out of every
+    rate instead of counting as a fight in which nothing landed.
     """
+    has_stats = raw["f_1_sig_strikes_att"].notna().to_numpy()
     fights = load_fights(raw).set_index("fight")
     sides = []
     for me, opp in (("1", "2"), ("2", "1")):
@@ -98,6 +103,7 @@ def appearances(raw: pd.DataFrame) -> pd.DataFrame:
                 "stance": raw[f"f_{me}_fighter_stance"],
             }
         )
+        side["has_stats"] = has_stats
         for col, short in PER_FIGHT.items():
             side[short] = pd.to_numeric(raw[f"f_{me}_{col}"], errors="coerce").fillna(0)
             side[f"opp_{short}"] = pd.to_numeric(raw[f"f_{opp}_{col}"], errors="coerce").fillna(0)
@@ -107,6 +113,7 @@ def appearances(raw: pd.DataFrame) -> pd.DataFrame:
     app = app.join(
         fights[["date", "method", "minutes", "winner", "weight_class", "title"]], on="fight"
     )
+    app["stat_minutes"] = app["minutes"].where(app["has_stats"], 0.0)
     app["won"] = (app["winner"] == app["id"]).astype(float).where(app["winner"].notna())
     draw = app["winner"].isna() & app["method"].str.contains("DEC", na=False)
     app.loc[draw, "won"] = 0.5
@@ -117,7 +124,9 @@ def _day_totals(app: pd.DataFrame) -> pd.DataFrame:
     """Per fighter and date: fights, results and stat sums on that date."""
     won = app["won"]
     finish = app["method"].isin(["KO/TKO", "SUB"])
-    parts = app[["id", "date", "minutes", *COUNTS, *(f"opp_{c}" for c in COUNTS)]].assign(
+    parts = app[
+        ["id", "date", "minutes", "stat_minutes", *COUNTS, *(f"opp_{c}" for c in COUNTS)]
+    ].assign(
         fights=1,
         wins=(won == 1).astype(int),
         losses=(won == 0).astype(int),
@@ -159,6 +168,8 @@ def _form(app: pd.DataFrame) -> pd.DataFrame:
             "finished": ((app["won"] == 0) & app["method"].isin(["KO/TKO", "SUB"])).astype(float),
         }
     )
+    # A fight without stats has no margins: left out of those averages (not read as zero).
+    per_fight.loc[~app["has_stats"], ["sig_diff", "td_diff", "ctrl_diff", "kd_diff"]] = np.nan
     day = per_fight.groupby(["id", "date"])[FORM_STATS].mean()
     earlier = day.groupby(level="id").shift(1)  # strictly earlier dates
     by_id = earlier.groupby(level="id")
@@ -172,7 +183,7 @@ def _form(app: pd.DataFrame) -> pd.DataFrame:
 def priors(app: pd.DataFrame, before: pd.Timestamp) -> dict[str, float]:
     """Population averages used for shrinkage, from fights before ``before`` only."""
     past = app[app["date"] < before]
-    minutes = past["minutes"].sum()
+    minutes = past["stat_minutes"].sum()
 
     def per_min(c: str) -> float:
         return float(past[c].sum() / minutes)
@@ -206,7 +217,7 @@ def pre_fight_features(
     before["layoff_days"] = dates.groupby("id")["date"].diff().dt.days.to_numpy()
 
     f = app.join(before.add_prefix("b_"), on=["id", "date"])
-    n, mins = f["b_fights"], f["b_minutes"]
+    n, mins = f["b_fights"], f["b_stat_minutes"]  # rates: over the fights with stats
     m0, k0, p = PRIOR_MINUTES, PRIOR_ATTEMPTS, prior
 
     def rate(count: str, per_min: float, scale: float = 1.0) -> pd.Series:
@@ -217,7 +228,7 @@ def pre_fight_features(
 
     out = pd.DataFrame(index=f.index)
     out["ufc_fights"] = n
-    out["ufc_minutes"] = mins
+    out["ufc_minutes"] = f["b_minutes"]
     out["win_rate"] = (f["b_wins"] + 1) / (n + 2)
     out["win_streak"] = f["b_win_streak"]
     out["loss_streak"] = f["b_loss_streak"]

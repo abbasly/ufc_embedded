@@ -86,6 +86,9 @@ def style_appearances(raw: pd.DataFrame) -> pd.DataFrame:
     splits = pd.concat(sides).drop_duplicates(["fight", "side"])
     app = appearances(raw).merge(splits, on=["fight", "side"], how="left")
     app["ctrl_min"] = app["ctrl_sec"] / 60
+    # Per-minute stats over the minutes that have stats (fights known only from Wikipedia's
+    # results have none: see features.appearances).
+    app["minutes"] = app["stat_minutes"]
     cols = {c for s in STATS for c in (s.num, s.den)}
     return app[["id", "date", "fight", *sorted(cols)]].fillna(0)
 

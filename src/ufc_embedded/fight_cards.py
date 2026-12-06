@@ -22,9 +22,15 @@ class CardBout(TypedDict):
     weight: str
     a_name: str  # the winner, once there's a result
     b_name: str
+    a_page: str | None  # the fighter's Wikipedia page, when the card links one
+    b_page: str | None
     title: bool  # a championship fight
     outcome: Outcome | None  # None until the fight has happened
     method: Method | None  # for wins by KO/TKO, submission or decision (not DQ)
+    method_text: str  # as written, e.g. "Decision (split)", "TKO (punches)"; "" before the fight
+    round: int | None  # the round it ended in
+    time: str | None  # the clock in that round, "3:12"
+    missed_weight: bool  # a fighter missed weight (the page says so where it names them)
 
 
 def templates(wikitext: str) -> list[list[str]]:
@@ -69,6 +75,12 @@ def _fields(inner: str) -> list[str]:
     return fields
 
 
+def _page(cell: str) -> str | None:
+    """The Wikipedia page a fighter cell links to ("[[Page|Label]]" -> "Page"), if any."""
+    link = re.search(r"\[\[([^|\]#]+)", cell)
+    return link.group(1).strip() if link else None
+
+
 def _segment(header: str) -> Segment:
     header = header.lower()
     if "early" in header:
@@ -99,8 +111,15 @@ def result(verb: str, method_cell: str) -> tuple[Outcome | None, Method | None]:
     return None, None
 
 
+def _missed_weight_text(wikitext: str) -> str:
+    """The paragraphs that say who missed weight (a sentence, often with a list under it)."""
+    blocks = re.split(r"\n\s*\n|\n(?==)", wikitext)
+    return "\n".join(b for b in blocks if re.search(r"(?i)missed weight|failed to make weight", b))
+
+
 def parse_fight_card(wikitext: str) -> list[CardBout]:
     """The bouts of an event page's fight card, in running order (main event first)."""
+    missed = _plain(_missed_weight_text(wikitext))
     bouts: list[CardBout] = []
     segment: Segment = "main"
     for name, *fields in templates(wikitext):
@@ -109,7 +128,7 @@ def parse_fight_card(wikitext: str) -> list[CardBout]:
             segment = _segment(fields[0] if fields else "")
         elif kind == "mmaevent bout":
             positional = [f for f in fields if not re.match(r"^\w+\s*=", f)] + [""] * 8
-            weight, a, verb, b, method = positional[:5]
+            weight, a, verb, b, method, rnd, clock = positional[:7]
             notes = positional[7]
             if not _name(a) or not _name(b):
                 continue
@@ -120,9 +139,19 @@ def parse_fight_card(wikitext: str) -> list[CardBout]:
                     "weight": _plain(weight),
                     "a_name": _name(a),
                     "b_name": _name(b),
+                    "a_page": _page(a),
+                    "b_page": _page(b),
                     "title": "championship" in notes.lower(),
                     "outcome": outcome,
                     "method": how,
+                    "method_text": _plain(method),
+                    "round": int(r.group()) if (r := re.search(r"\d+", _plain(rnd))) else None,
+                    "time": t.group()
+                    if (t := re.search(r"\d{1,2}:\d{2}", _plain(clock)))
+                    else None,
+                    "missed_weight": any(
+                        _name(x).split()[-1] in missed for x in (a, b) if _name(x)
+                    ),
                 }
             )
     return bouts
