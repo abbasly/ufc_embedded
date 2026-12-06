@@ -38,7 +38,13 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          test -n "$BACKUP_PASSPHRASE" || { echo "BACKUP_PASSPHRASE is not set"; exit 1; }
+          # Say what's missing, in the log and on the run's summary page.
+          for name in SUPABASE_DB_URL BACKUP_PASSPHRASE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The $name secret is not set (Settings → Secrets and variables → Actions)"
+              exit 1
+            fi
+          done
           bin=/usr/lib/postgresql/17/bin
           day=$(date -u +%F)
           mkdir backup
