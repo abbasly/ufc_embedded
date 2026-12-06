@@ -136,8 +136,8 @@ export function EloChart({
       <p className="seo-elo-readout" aria-live="polite">
         {step ? (
           <>
-            {-on! === 1 ? "After the next fight" : `${-on!} fights from now`}: half the time between <b>{Math.round(step.q25)}</b> and <b>{Math.round(step.q75)}</b>, 8 in 10
-            times between {Math.round(step.q10)} and {Math.round(step.q90)}
+            {-on! === 1 ? "After the next fight" : `${-on!} fights from now`}: 50% chance between <b>{Math.round(step.q25)}</b> and <b>{Math.round(step.q75)}</b>, 80% chance
+            between {Math.round(step.q10)} and {Math.round(step.q90)}
           </>
         ) : shown ? (
           <>
