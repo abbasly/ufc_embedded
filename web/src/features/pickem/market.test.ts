@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { PastPick, PickemBout } from "../../backend";
-import { cardDuel, historyDuel, marketPick, modelPick } from "./market";
+import { cardDuel, historyDuel, marketPick } from "./market";
 
 let n = 0;
 function bout(opts: Partial<PickemBout> & { winner?: string | null }): PickemBout {
@@ -35,21 +35,22 @@ describe("model vs market", () => {
   it("picks the favourite of each", () => {
     expect(marketPick(bout({ marketPA: 0.4 }))).toBe("b");
     expect(marketPick(bout({ marketPA: null }))).toBeNull();
-    expect(modelPick(bout({ modelPA: 0.3, marketPA: 0.7 }))).toBe("b");
-    // Without its own chance the model plays the bookmakers' favourite, as its account does.
-    expect(modelPick(bout({ modelPA: null, marketPA: 0.7 }))).toBe("a");
   });
 
-  it("counts right winners on decided fights both called", () => {
-    const d = cardDuel([
-      bout({ modelPA: 0.6, marketPA: 0.6, winner: "a" }), // both right
-      bout({ modelPA: 0.6, marketPA: 0.4, winner: "a" }), // they disagree, the model is right
-      bout({ modelPA: 0.6, marketPA: 0.4, winner: "b" }), // they disagree, the market is right
+  it("counts right winners on decided fights both called, from the model's actual picks", () => {
+    const bouts = [
+      bout({ marketPA: 0.6, winner: "a" }), // both right
+      bout({ marketPA: 0.4, winner: "a" }), // they disagree, the model is right
+      bout({ marketPA: 0.4, winner: "b" }), // they disagree, the market is right
       bout({ outcome: null, winner: null }), // not fought yet
       bout({ outcome: "draw", winner: null }), // a draw counts for neither
       bout({ marketPA: null }), // no odds: no market pick
-    ]);
-    expect(d).toEqual({ fights: 3, model: 2, market: 2, disagreed: 2 });
+      bout({ modelPA: null, marketPA: 0.7, winner: "b" }), // the model didn't pick it
+    ];
+    const picks = new Map(bouts.slice(0, 6).map((b) => [b.id, "a"]));
+    expect(cardDuel(bouts, picks)).toEqual({ fights: 3, model: 2, market: 2, disagreed: 2 });
+    // The stored model chances don't count: 5 Dec 2026 had none, and the model read as the market.
+    expect(cardDuel([bout({ modelPA: null, marketPA: 0.7, winner: "a" })], new Map([["x", "b"]])).fights).toBe(0);
   });
 
   it("uses the model's actual picks, card by card, newest first", () => {

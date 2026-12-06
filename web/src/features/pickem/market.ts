@@ -28,10 +28,6 @@ const favourite = (b: PickemBout, pA: number) => (pA >= 0.5 ? b.fighterA : b.fig
 /** The bookmakers' favourite, or null without odds. */
 export const marketPick = (b: PickemBout) => (b.marketPA === null ? null : favourite(b, b.marketPA));
 
-/** The model's pick from its own chance; without one (a UFC newcomer) the model's account
- * takes the bookmakers' favourite (src/ufc_embedded/pickem_model.py), so this does too. */
-export const modelPick = (b: PickemBout) => (b.modelPA === null ? marketPick(b) : favourite(b, b.modelPA));
-
 function tally(calls: Call[]): Duel {
   const counted = calls.filter((c) => c.bout.outcome === "win" && c.model && c.market);
   return {
@@ -42,9 +38,11 @@ function tally(calls: Call[]): Duel {
   };
 }
 
-/** One card: the model's chances (as on the card) against the market's. */
-export function cardDuel(bouts: PickemBout[]): Duel {
-  return tally(bouts.map((bout) => ({ bout, model: modelPick(bout), market: marketPick(bout) })));
+/** One card: the model's account's actual picks (bout id -> the fighter it picked) against
+ * the market's, as on the model's page. (Not the bouts' stored model chances: the sync never
+ * fills those in, and reading them as missing made "the model" the market's copy.) */
+export function cardDuel(bouts: PickemBout[], modelPicks: Map<string, string>): Duel {
+  return tally(bouts.map((bout) => ({ bout, model: modelPicks.get(bout.id) ?? null, market: marketPick(bout) })));
 }
 
 /** The model's account's actual picks against the market, overall and card by card (most

@@ -6,7 +6,7 @@
 import "./Pickem.css";
 
 import { Alert, Anchor, Avatar, Badge, Button, Center, Collapse, Grid, Group, Paper, SegmentedControl, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { useIsMutating } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -444,8 +444,28 @@ function Ring() {
 }
 
 /** Our model against the bookmakers' favourites on this card's decided fights (winners). */
+/** The model's account's picks on fought bouts (bout id -> fighter), the same ones its page
+ * counts; null until they're in. */
+function useModelCardPicks(): Map<string, string> | null {
+  const { backend } = useAuth();
+  const model = useQuery({
+    queryKey: ["players", MODEL_PLAYER],
+    queryFn: () => backend!.profiles.byName(MODEL_PLAYER),
+    enabled: !!backend,
+    staleTime: Infinity,
+  });
+  const history = useQuery({
+    queryKey: ["pickem", "history", model.data?.id],
+    queryFn: () => backend!.pickem.pickHistory(model.data!.id),
+    enabled: !!backend && !!model.data,
+  });
+  return useMemo(() => (history.data ? new Map(history.data.map((p) => [p.pick.boutId, p.pick.winner])) : null), [history.data]);
+}
+
 function ModelVsMarket({ bouts, done }: { bouts: PickemBout[]; done: boolean }) {
-  const d = cardDuel(bouts);
+  const modelPicks = useModelCardPicks();
+  if (!modelPicks) return null;
+  const d = cardDuel(bouts, modelPicks);
   if (!d.fights) return null;
   return (
     <Text size="sm" c="dimmed" className="pickem-duel">

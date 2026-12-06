@@ -9,6 +9,7 @@ from ufc_embedded.fight_cards import CardBout, parse_fight_card
 from ufc_embedded.history import (
     Fighters,
     Page,
+    PastEvent,
     division,
     length_cm,
     outcome_columns,
@@ -262,7 +263,7 @@ def test_rows_carry_bio_and_update_records_and_leave_stats_empty() -> None:
             )
         ],
     }
-    events = [
+    events: list[PastEvent] = [
         {"date": "2026-12-12", "name": "Night 2", "page": "Night 2"},
         {"date": "2026-12-05", "name": "Night 1", "page": "Night 1"},
     ]
@@ -273,7 +274,7 @@ def test_rows_carry_bio_and_update_records_and_leave_stats_empty() -> None:
         Fighters.from_raw(BASE),
         list(BASE.columns),
         {},
-        lambda t: pages.get(t, Page()),  # type: ignore[arg-type]
+        lambda t: pages.get(t, Page()),
     )
     assert report.new == [
         "Debut Fighter (wiki-debut-fighter)",
@@ -326,9 +327,12 @@ def test_a_fight_without_stats_counts_for_results_but_not_for_rates(
     garry = f[app["id"] == "garry"].reset_index(drop=True)
     # Going into the third fight: two UFC fights and their cage time, but the strike rate is
     # the first fight's alone, as it was going into the second.
-    assert garry.loc[2, "ufc_fights"] == 2
-    assert garry.loc[2, "ufc_minutes"] == 2 * garry.loc[1, "ufc_minutes"]
-    assert garry.loc[2, "slpm"] == pytest.approx(garry.loc[1, "slpm"])
+    fights, minutes, slpm = (
+        garry[c].to_numpy(dtype=float) for c in ("ufc_fights", "ufc_minutes", "slpm")
+    )
+    assert fights[2] == 2
+    assert minutes[2] == 2 * minutes[1]
+    assert slpm[2] == pytest.approx(slpm[1])
 
 
 def test_load_raw_adds_wikipedia_after_the_base_only(tmp_path: Any, monkeypatch: Any) -> None:
