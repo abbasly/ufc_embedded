@@ -689,48 +689,57 @@ function Side({ id, name, fighter, chance, underdog, bonus, chosen, winner, disa
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("");
   return (
     <>
-      <UnstyledButton
-        className="pickem-side"
-        data-chosen={chosen || undefined}
-        data-won={result === true || undefined}
-        data-lost={result === false || undefined}
-        disabled={disabled}
-        onClick={() => onPick(id)}
-        aria-pressed={chosen}
-        style={{ flex: 1, minWidth: 0 }}
-      >
-        {/* A row; on small phones the photo sits above the name, so names have the full width. */}
-        <div className="pickem-side-body">
-          {chosen && <Ring />}
-          <Avatar src={fighter?.image?.url} size={46} radius="xl" color="gray">
-            {initials}
-          </Avatar>
-          <div style={{ minWidth: 0 }}>
-            <Text className="pickem-name" lineClamp={2}>
-              {name}
-            </Text>
-            <Text size="xs" c="dimmed" truncate>
-              {chance !== null ? `Model ${Math.round(chance * 100)}%` : fighter ? fighter.weight_class : "UFC newcomer"}
-              {underdog !== null && (
-                <>
-                  {" · "}
-                  {/* The model's number and the bookies' can disagree: say whose underdog this is. */}
-                  <Tooltip label={`Bookies give them ${Math.round(underdog * 100)}%${bonus ? `: a win is worth +${POINTS.underdog}` : ""}`} withArrow events={{ hover: true, focus: false, touch: true }}>
-                    <span className="pickem-bonus">underdog</span>
-                  </Tooltip>
-                </>
-              )}
-            </Text>
-          </div>
-          {/* Once decided, each side says what it was: the winner, and your pick (right or not). */}
-          {result !== null && (result || chosen) && (
-            <div className="pickem-tags">
-              {result && <span className="pickem-tag" data-kind="won">Won</span>}
-              {chosen && <span className="pickem-tag" data-kind={result ? "right" : "wrong"}>{result ? "✓ your pick" : "✗ your pick"}</span>}
+      {/* The pick button, and beside it (a link can't sit inside a button) a small way to the
+          fighter's page, in a new tab so the picks stay where they are. */}
+      <div className="pickem-side-wrap">
+        <UnstyledButton
+          className="pickem-side"
+          data-chosen={chosen || undefined}
+          data-won={result === true || undefined}
+          data-lost={result === false || undefined}
+          disabled={disabled}
+          onClick={() => onPick(id)}
+          aria-pressed={chosen}
+          style={{ flex: 1, minWidth: 0 }}
+        >
+          {/* A row; on small phones the photo sits above the name, so names have the full width. */}
+          <div className="pickem-side-body">
+            {chosen && <Ring />}
+            <Avatar src={fighter?.image?.url} size={46} radius="xl" color="gray">
+              {initials}
+            </Avatar>
+            <div style={{ minWidth: 0 }}>
+              <Text className="pickem-name" lineClamp={2}>
+                {name}
+              </Text>
+              <Text size="xs" c="dimmed" truncate>
+                {chance !== null ? `Model ${Math.round(chance * 100)}%` : fighter ? fighter.weight_class : "UFC newcomer"}
+                {underdog !== null && (
+                  <>
+                    {" · "}
+                    {/* The model's number and the bookies' can disagree: say whose underdog this is. */}
+                    <Tooltip label={`Bookies give them ${Math.round(underdog * 100)}%${bonus ? `: a win is worth +${POINTS.underdog}` : ""}`} withArrow events={{ hover: true, focus: false, touch: true }}>
+                      <span className="pickem-bonus">underdog</span>
+                    </Tooltip>
+                  </>
+                )}
+              </Text>
             </div>
-          )}
-        </div>
-      </UnstyledButton>
+            {/* Once decided, each side says what it was: the winner, and your pick (right or not). */}
+            {result !== null && (result || chosen) && (
+              <div className="pickem-tags">
+                {result && <span className="pickem-tag" data-kind="won">Won</span>}
+                {chosen && <span className="pickem-tag" data-kind={result ? "right" : "wrong"}>{result ? "✓ your pick" : "✗ your pick"}</span>}
+              </div>
+            )}
+          </div>
+        </UnstyledButton>
+        {fighter && (
+          <a className="pickem-side-link" href={`${import.meta.env.BASE_URL}fighters/${id}/`} target="_blank" rel="noopener" aria-label={`${name}'s page (opens in a new tab)`} title={`${name}'s page`}>
+            ↗
+          </a>
+        )}
+      </div>
       {vs && (
         <Center>
           <Text size="sm" c="dimmed">

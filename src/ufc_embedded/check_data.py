@@ -10,6 +10,7 @@ fewer fighters, or older results than yesterday, means the input is wrong.
 import argparse
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -33,12 +34,32 @@ def problems(file: str, old: dict[str, Any], new: dict[str, Any]) -> list[str]:
             before, after = _size(old[key]), _size(new.get(key, []))
             if after < keep * before:
                 found.append(f"{file}: {key} fell from {before} to {after}")
+    if file == "predictor.json":
+        found += vanished_cards(old, new)
     # ISO dates compare correctly as text.
     if "fights_until" in old and str(new.get("fights_until", "")) < str(old["fights_until"]):
         found.append(
             f"{file}: data went back in time, {old['fights_until']} to {new.get('fights_until')}"
         )
     return found
+
+
+def vanished_cards(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
+    """Upcoming cards (still more than a day off) that the new data no longer has. A card only
+    leaves the list once it's been fought; one that drops out before then lost its odds, as UFC
+    Fight Night on 5 Dec 2026 did when a replaced opponent made it look like a rumour list."""
+    today = date.fromisoformat(str(new.get("generated_at", ""))[:10] or date.today().isoformat())
+    kept = {date.fromisoformat(c["date"]) for c in new.get("upcoming") or []}
+    gone = []
+    for card in old.get("upcoming") or []:
+        when = date.fromisoformat(card["date"])
+        near = {when + timedelta(days=d) for d in (-1, 0, 1)}  # bookmakers' dates can be a day off
+        if when > today + timedelta(days=1) and not near & kept:
+            gone.append(
+                f"predictor.json: the card on {card['date']} ({card.get('name') or 'unnamed'}) "
+                "dropped out of the upcoming cards before it was fought"
+            )
+    return gone
 
 
 def summary(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) -> str:

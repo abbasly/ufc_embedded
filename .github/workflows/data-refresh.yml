@@ -5,8 +5,10 @@ name: Data refresh
 # odds. The model's weights stay as trained (fit on fights before 2024); what moves is every
 # fighter's stats as of the latest card.
 #
-# Mondays, once the weekend's card is in the datasets, and Thursdays, for fresh odds before the
-# next one. Nothing goes live unless the new data passes check_data.py and the tests.
+# Mondays, once the weekend's card is in the datasets; Thursdays, for fresh odds before the
+# next one; and Friday evenings (UTC), after the odds dataset's last snapshots before a Saturday
+# card locks, so late changes (a replaced opponent) still get their odds. Nothing goes live
+# unless the new data passes check_data.py and the tests.
 #
 # The data isn't committed: it goes to a GitHub Release ("data" for the live site, "data-beta"
 # for beta), which every build downloads (web/scripts/fetch-data.mjs). The site still serves it
@@ -16,6 +18,7 @@ name: Data refresh
 on:
   schedule:
     - cron: "23 8 * * 1,4"
+    - cron: "23 20 * * 5"
   workflow_dispatch: # "Run workflow" button, e.g. straight after a card
     inputs:
       target:

@@ -128,6 +128,40 @@ def test_wikipedia_card_with_the_bookmakers_odds_turned_to_match_the_corners() -
     assert bouts[3]["p_market"] is None  # no odds for this one
 
 
+def test_odds_find_bouts_whose_names_are_spelled_differently() -> None:
+    # UFC Fight Night, 5 Dec 2026: Wikipedia and the bookmakers spelled four bouts differently.
+    def fight(a: str | None, b: str | None, a_name: str, b_name: str, p: float) -> dict[str, Any]:
+        return {"a": a, "b": b, "a_name": a_name, "b_name": b_name, "p_market": p}
+
+    card = {
+        "fights": [
+            fight(None, "abdul-hussein", "Enrique Hecher Sosa", "Abdul Hussein", 0.383),
+            fight(None, None, "Jun Yong Park", "Marco Tulio Silva", 0.389),
+            fight(None, "jafel-filho", "Bruno Silva", "Jafel Filho", 0.452),
+            fight(None, None, "Marco Silva", "Other Silva", 0.5),
+        ]
+    }
+    wiki = [
+        {
+            "a_name": a,
+            "b_name": b,
+            "segment": "main",
+            "title": False,
+            "outcome": None,
+            "method": None,
+        }
+        for a, b in [
+            ("Abdul Hussein", "Hecher Sosa"),
+            ("Marco Tulio", "Park Jun-yong"),
+            ("Bruno Gustavo da Silva", "Jafel Filho"),
+            ("Someone Else", "Another Silva"),  # only "Silva" in common: not the same bout
+        ]
+    ]
+    known = {"Abdul Hussein": "abdul-hussein", "Jafel Filho": "jafel-filho"}
+    bouts = card_bouts(card, wiki, known.get)  # type: ignore[arg-type]
+    assert [b["p_market"] for b in bouts] == [0.617, 0.611, 0.452, None]
+
+
 def test_without_a_wikipedia_card_the_bookmakers_list_is_used() -> None:
     bouts = card_bouts(CARD, [], KNOWN.get)
     assert [b["a"] for b in bouts] == ["josh-hokit", "jo-o-neil"]

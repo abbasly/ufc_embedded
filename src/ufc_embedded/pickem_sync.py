@@ -193,6 +193,22 @@ def bout_id(eid: str, a: str, b: str) -> str:
     return f"{eid}:{first}:{second}"
 
 
+# Name parts too common to tell two fighters apart on a card (a Silva meets a Silva).
+COMMON_NAME_PARTS = {"silva", "santos", "oliveira", "souza", "costa", "lima", "rodrigues",
+                     "pereira", "ferreira", "da", "de", "do", "dos", "das", "jr", "junior", "van",
+                     "bin", "al", "el", "kim", "lee", "park", "li", "wang", "zhang"}  # fmt: skip
+
+
+def _name_parts(name: str) -> set[str]:
+    return {w for w in slugify(name).split("-") if len(w) > 2 and w not in COMMON_NAME_PARTS}
+
+
+def _same_fighter(id_x: str, name_x: str, id_y: str, name_y: str) -> bool:
+    """One fighter, spelled two ways ("Hecher Sosa" and "Enrique Hecher Sosa", "Elves Brener"
+    and "Elves Brenner"): the same id, or a distinctive part of the name in common."""
+    return id_x == id_y or bool(_name_parts(name_x) & _name_parts(name_y))
+
+
 def card_bouts(
     card: dict[str, Any], wiki: list[CardBout], lookup: Callable[[str], str | None]
 ) -> list[Bout]:
@@ -225,6 +241,8 @@ def card_bouts(
         a = lookup(w["a_name"]) or slugify(w["a_name"])
         b = lookup(w["b_name"]) or slugify(w["b_name"])
         listed_a, p = market.get(frozenset((a, b)), (a, None))
+        if p is None:
+            listed_a, p = _fuzzy_odds(card, a, w["a_name"], b, w["b_name"])
         if p is not None and listed_a != a:
             p = round(1 - p, 3)
         bouts.append(
@@ -242,6 +260,24 @@ def card_bouts(
             }
         )
     return bouts
+
+
+def _fuzzy_odds(
+    card: dict[str, Any], a: str, a_name: str, b: str, b_name: str
+) -> tuple[str, float | None]:
+    """The bookmakers' odds for a bout whose names they spell differently from Wikipedia: the
+    one listed bout whose two fighters both match, as (Wikipedia's fighter in their first
+    corner, P(that one wins)). (a, None) if none matches, or if more than one does."""
+    found: list[tuple[str, float | None]] = []
+    for f in card.get("fights", []):
+        fa, fb = fighter_id(f, "a"), fighter_id(f, "b")
+        if _same_fighter(a, a_name, fa, f["a_name"]) and _same_fighter(b, b_name, fb, f["b_name"]):
+            found.append((a, f.get("p_market")))
+        elif _same_fighter(a, a_name, fb, f["b_name"]) and _same_fighter(
+            b, b_name, fa, f["a_name"]
+        ):
+            found.append((b, f.get("p_market")))
+    return found[0] if len(found) == 1 else (a, None)
 
 
 def card_sql(card: dict[str, Any], bouts: list[Bout], from_wikipedia: bool = True) -> list[str]:

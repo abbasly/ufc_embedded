@@ -85,6 +85,27 @@ def test_former_fighters_are_named_but_rumour_lists_are_dropped() -> None:
     assert nunes["a"] == "amanda-nunes"
 
 
+def test_a_replaced_opponent_or_a_respelled_one_keeps_the_card() -> None:
+    # UFC Fight Night, 5 Dec 2026: Magomedov was replaced by Kopylov (the old bout stopped being
+    # listed), and Rodrigues's opponent was spelled two ways. The card used to be dropped.
+    out = cards(
+        [
+            listing("Tatiana Suarez", "Kayla Harrison", "2026-11-15", added="2026-10-30"),
+            listing("Tatiana Suarez", "Natalia Silva", "2026-11-15", added="2026-11-01"),
+            listing("Jose Delano", "Matthieu Duclos", "2026-11-15"),
+            listing("Jose Delano", "Matthieu Duclos", "2026-11-15", added="2026-10-31"),
+            listing("Jose Delano", "Matthieu Letho", "2026-11-15"),
+            listing("Alexa Grasso", "Virna Jandiroba", "2026-11-15"),
+        ]
+    )
+    pairs = {(f["a_name"], f["b_name"]) for f in out[0]["fights"]}
+    assert pairs == {
+        ("Natalia Silva", "Tatiana Suarez"),
+        ("Jose Delano", "Matthieu Duclos"),
+        ("Alexa Grasso", "Virna Jandiroba"),
+    }
+
+
 def test_spelling_variants_match_on_surname_and_first_name_start() -> None:
     known = {"sergei-pavlovich": "sergei-pavlovich", "alex-pereira": "alex-pereira"}
     rows = [listing("Alex Pereira", "Sergey Pavlovich", "2026-12-13")]

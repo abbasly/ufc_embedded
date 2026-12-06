@@ -27,7 +27,8 @@ MONTHS = {m: i for i, m in enumerate(MONTH_NAMES, 1)}
 HORIZON_DAYS = 60
 SNAPSHOT_DAYS = 3  # listings seen within this many days of the latest snapshot
 SAME_CARD_DAYS = 1  # dates this close are one card (time zones split a Saturday night)
-UFC_SHARE = 0.5  # a card is UFC if at least this share of bouts are between two known fighters
+UFC_SHARE = 0.5  # a card is UFC if at least this share of bouts are between two known fighters,
+UFC_BOUTS = 3  # or at least this many (a card full of debutants, like 5 Dec 2026's)
 
 
 class Event(TypedDict):
@@ -163,6 +164,7 @@ def upcoming_cards(
             "a_name": latest["fighter_1"].where(~swap, latest["fighter_2"]),
             "b_name": latest["fighter_2"].where(~swap, latest["fighter_1"]),
             "p": p1.where(~swap, 1 - p1),
+            "added": latest["added"],
         }
     )
     lookup = _matcher(known)
@@ -173,7 +175,14 @@ def upcoming_cards(
         return []
     bouts = (
         bouts.groupby(["a_name", "b_name"], sort=False)
-        .agg(date=("date", "min"), a=("a", "first"), b=("b", "first"), p=("p", "median"))
+        .agg(
+            date=("date", "min"),
+            a=("a", "first"),
+            b=("b", "first"),
+            p=("p", "median"),
+            seen=("added", "max"),
+            listings=("added", "size"),
+        )
         .reset_index()
         .sort_values("date", kind="stable")
     )
@@ -182,17 +191,19 @@ def upcoming_cards(
     card_start = bouts["date"].diff().dt.days.fillna(SAME_CARD_DAYS + 1) > SAME_CARD_DAYS
     bouts["card"] = card_start.cumsum()
     cards = []
-    for _, card in bouts.groupby("card", sort=True):
-        both_current = card["a"].isin(current) & card["b"].isin(current)
-        if both_current.mean() < UFC_SHARE:
+    for _, listed in bouts.groupby("card", sort=True):
+        both_current = listed["a"].isin(current) & listed["b"].isin(current)
+        if both_current.mean() < UFC_SHARE and both_current.sum() < UFC_BOUTS:
             continue  # another promotion's card
-        if pd.concat([card["a_name"], card["b_name"]]).duplicated().any():
+        one_each = _one_bout_each(listed)
+        if one_each is None:
             continue  # a rumour list: someone is "booked" against two opponents
+        card = one_each
         date = card["date"].min()
         if last_fought is not None and (date - last_fought).days <= SAME_CARD_DAYS:
             continue  # already fought: the bookmakers' date is just a time zone off
         event = _event_for(date, events or [])
-        fights = [_bout(r) for r in card.to_dict("records")]
+        fights = [_bout(r) for r in card.drop(columns=["seen", "listings"]).to_dict("records")]
         for f in fights:
             f["main"] = bool(event) and _is_main_event(f, event["name"] if event else "")
         fights.sort(key=lambda f: not f["main"])
@@ -205,6 +216,48 @@ def upcoming_cards(
             }
         )
     return cards
+
+
+def _who(fighter_id: Any, name: str) -> str:
+    """A fighter's identity on a card: their public id, or their name's slug if unknown."""
+    return str(fighter_id) if isinstance(fighter_id, str) else slugify(name)
+
+
+def _same_person(x: str, y: str) -> bool:
+    """Two spellings of one fighter's name ("Matthieu Duclos", "Matthieu Letho"): they share
+    a first or a last name."""
+    a, b = slugify(x).split("-"), slugify(y).split("-")
+    return a[0] == b[0] or a[-1] == b[-1]
+
+
+def _one_bout_each(card: pd.DataFrame) -> pd.DataFrame | None:
+    """The card with one bout per fighter, or None for a rumour list.
+
+    A fighter can show up in two bouts for two harmless reasons, and the card is kept: a
+    replaced opponent (the old bout stops being listed: the one seen last wins), or the
+    bookmakers spelling the opponent two ways (the one with more listings wins). Two bouts
+    still listed side by side against different people is a rumour list, and the card goes.
+    """
+    rows = card.sort_values(["seen", "listings"], ascending=False, kind="stable")
+    kept: list[dict[Hashable, Any]] = []
+    for row in rows.to_dict("records"):
+        me = {
+            _who(row["a"], row["a_name"]): row["b_name"],
+            _who(row["b"], row["b_name"]): row["a_name"],
+        }
+        clash = next((k for k in kept if me.keys() & k["who"].keys()), None)
+        if clash is None:
+            kept.append({**row, "who": me})
+            continue
+        shared = next(iter(me.keys() & clash["who"].keys()))
+        if _same_person(me[shared], clash["who"][shared]):
+            continue  # the same bout, spelled another way
+        if row["seen"] < clash["seen"]:
+            continue  # an opponent since replaced
+        return None
+    return pd.DataFrame([{k: v for k, v in r.items() if k != "who"} for r in kept]).sort_values(
+        "date", kind="stable"
+    )
 
 
 def _event_for(date: pd.Timestamp, events: list[Event]) -> Event | None:

@@ -11,6 +11,7 @@ import type { PastPick } from "../../backend";
 import { type CardDuel, historyDuel } from "../pickem/market";
 
 const MAX_CARDS = 10;
+const THIN = 5; // fewer fights with odds than this: the card's bars are flagged as thin
 const LOGO = `${import.meta.env.BASE_URL}favicon.svg`;
 const pct = (right: number, of: number) => Math.round((100 * right) / of);
 const shortName = (name: string) => name.split(":")[0]!.replace("UFC Fight Night", "Fight Night");
@@ -92,6 +93,12 @@ function CardBars({ card, index, seen }: { card: CardDuel; index: number; seen: 
         <Text className="market-card-name" size="xs" c="dimmed" mt={0}>
           {day(card.startsOn)}
         </Text>
+        {/* A card with odds on only a fight or two says little: say so under it. */}
+        {card.fights < THIN && (
+          <Text className="market-card-name" size="xs" c="yellow.5" mt={0}>
+            only {card.fights} with odds
+          </Text>
+        )}
       </div>
     </Tooltip>
   );

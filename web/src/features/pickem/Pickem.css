@@ -653,3 +653,29 @@ a.pickem-row:hover {
     animation: none;
   }
 }
+
+/* A fighter's side: the pick button, with a small link to their page in its top corner. */
+.pickem-side-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.pickem-side-link {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+  opacity: 0.55;
+  transition: opacity 0.15s, color 0.15s;
+}
+.pickem-side-link:hover,
+.pickem-side-link:focus-visible {
+  opacity: 1;
+  color: var(--mantine-color-bright);
+}
