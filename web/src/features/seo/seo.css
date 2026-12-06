@@ -1354,8 +1354,9 @@ html {
   }
 }
 
-/* The forecast: the next three fights, after the real line has drawn. Average line dashed, the
-   50% band stronger than the 80% one, in the page's white; it fades in last. */
+/* The forecast: the next three fights, after the real line has drawn: the 50% band stronger
+   than the 80% one, in the page's white; it fades in last. The step looked at gets a line
+   through its band. */
 .seo-elo-forecast {
   animation: seo-fade 0.7s ease-out 1.9s both;
 }
@@ -1365,17 +1366,10 @@ html {
 .seo-elo-band50 {
   fill: rgba(255, 255, 255, 0.12);
 }
-.seo-elo-mean {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.75);
-  stroke-width: 2;
-  stroke-dasharray: 5 5;
-}
-.seo-elo-ahead {
-  fill: #18191c;
+.seo-elo-ahead-span {
   stroke: rgba(255, 255, 255, 0.85);
   stroke-width: 2;
-  transition: r 120ms ease;
+  stroke-linecap: round;
 }
 .seo-elo-forecast-label {
   font-size: 11px;

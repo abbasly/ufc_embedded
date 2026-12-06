@@ -1,7 +1,9 @@
 // A fighter's Elo over their UFC career: one point per fight (wins green, losses red), from 1500
 // at their debut, the peak marked. The line draws itself in, the fights pop in along it; hover a
 // fight for who, when and how many points. For active fighters it goes on into a forecast of the
-// next three fights: the expected line dashed, 50% and 80% bands around it (elo_forecast.py).
+// next three fights: its 50% and 80% bands (elo_forecast.py). The expected rating isn't drawn: a
+// fight is a win or a loss, so the average of the two sits between them, where the rating rarely
+// lands, and read as a prediction it looks gloomy.
 // Plain SVG, so the static page has it too.
 
 // Its styles (and the keyframes it shares with the fighter pages) live there; the Elo page's
@@ -66,7 +68,6 @@ export function EloChart({
   // The bands: from today's point out to each forecast step (polygons: upper edge, then lower back).
   const band = (lowKey: "q10" | "q25", highKey: "q75" | "q90") =>
     [`${x(n)},${y(now)}`, ...ahead.map((a, k) => `${x(n + k + 1)},${y(a[highKey])}`), ...[...ahead].reverse().map((a, k) => `${x(n + ahead.length - k)},${y(a[lowKey])}`)].join(" ");
-  const meanLine = [`M ${x(n)} ${y(now)}`, ...ahead.map((a, k) => `L ${x(n + k + 1)} ${y(a.mean)}`)].join(" ");
   const grid = [];
   for (let v = lo; v <= hi; v += 100) grid.push(v);
   return (
@@ -90,14 +91,15 @@ export function EloChart({
           <g className="seo-elo-forecast">
             <polygon className="seo-elo-band80" points={band("q10", "q90")} />
             <polygon className="seo-elo-band50" points={band("q25", "q75")} />
-            <path className="seo-elo-mean" d={meanLine} />
             <text className="seo-elo-forecast-label" x={x(steps)} y={y(ahead.at(-1)!.q90) - 8} textAnchor="end">
               Forecast
             </text>
+            {/* Each step answers the pointer anywhere across its band; the one looked at is marked
+                by a line through the band. */}
             {ahead.map((a, k) => (
               <g key={k} onPointerEnter={() => setOn(-k - 1)} onClick={() => setOn(-k - 1)}>
-                <circle className="seo-elo-hit" cx={x(n + k + 1)} cy={y(a.mean)} r={14} />
-                <circle className="seo-elo-ahead" data-on={on === -k - 1 || undefined} cx={x(n + k + 1)} cy={y(a.mean)} r={on === -k - 1 ? 5 : 3.5} />
+                <rect className="seo-elo-hit" x={x(n + k + 1) - 14} width={28} y={y(a.q90) - 6} height={y(a.q10) - y(a.q90) + 12} />
+                {on === -k - 1 && <line className="seo-elo-ahead-span" x1={x(n + k + 1)} x2={x(n + k + 1)} y1={y(a.q90)} y2={y(a.q10)} />}
               </g>
             ))}
           </g>
@@ -134,8 +136,8 @@ export function EloChart({
       <p className="seo-elo-readout" aria-live="polite">
         {step ? (
           <>
-            {-on! === 1 ? "After the next fight" : `${-on!} fights from now`}: <b>{Math.round(step.mean)}</b> on average · half the time between {Math.round(step.q25)} and{" "}
-            {Math.round(step.q75)}, 8 in 10 times between {Math.round(step.q10)} and {Math.round(step.q90)}
+            {-on! === 1 ? "After the next fight" : `${-on!} fights from now`}: half the time between <b>{Math.round(step.q25)}</b> and <b>{Math.round(step.q75)}</b>, 8 in 10
+            times between {Math.round(step.q10)} and {Math.round(step.q90)}
           </>
         ) : shown ? (
           <>
