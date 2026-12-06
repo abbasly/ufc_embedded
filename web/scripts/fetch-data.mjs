@@ -27,17 +27,29 @@ if (!wanted.length) process.exit(0);
 const branch = process.env.WORKERS_CI_BRANCH || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || "";
 const tags = process.env.DATA_TAG ? [process.env.DATA_TAG] : branch === "beta" ? ["data-beta", "data"] : ["data"];
 
+// A data refresh replaces each file in the release (delete, then upload): for a few seconds it
+// isn't there. So a miss is tried again, a few times over about a minute, before giving up
+// (on 6 Dec 2026 a Pick'em sync landed in that gap and failed).
+const ATTEMPTS = 4;
+const WAIT_MS = 15_000;
+
 mkdirSync(DIR, { recursive: true });
 for (const file of wanted) {
   let done = false;
-  for (const tag of tags) {
-    const url = `https://github.com/${REPO}/releases/download/${tag}/${file}`;
-    const res = await fetch(url);
-    if (!res.ok) continue; // e.g. no beta data: fall back to the live site's
-    writeFileSync(join(DIR, file), Buffer.from(await res.arrayBuffer()));
-    console.log(`data: ${file} from the "${tag}" release`);
-    done = true;
-    break;
+  for (let attempt = 1; attempt <= ATTEMPTS && !done; attempt++) {
+    if (attempt > 1) {
+      console.log(`data: ${file} not there yet, trying again (${attempt}/${ATTEMPTS})`);
+      await new Promise((r) => setTimeout(r, WAIT_MS));
+    }
+    for (const tag of tags) {
+      const url = `https://github.com/${REPO}/releases/download/${tag}/${file}`;
+      const res = await fetch(url).catch(() => null); // a network error: try again too
+      if (!res?.ok) continue; // e.g. no beta data: fall back to the live site's
+      writeFileSync(join(DIR, file), Buffer.from(await res.arrayBuffer()));
+      console.log(`data: ${file} from the "${tag}" release`);
+      done = true;
+      break;
+    }
   }
   if (!done) {
     console.error(`data: couldn't download ${file} (releases tried: ${tags.join(", ")})`);
