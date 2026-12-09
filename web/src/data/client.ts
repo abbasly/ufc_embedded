@@ -16,9 +16,8 @@ import {
 } from "./types";
 import { hydrateStyleMap } from "./styleMap";
 
-// The data files: the site's own, beside its pages. A build can point elsewhere with VITE_DATA_URL:
-// the iPhone app (a separate repo) carries a copy of the site, and reads the live data from the
-// website instead of the snapshot it was built with.
+// The data files: the site's own, beside its pages. A build can point elsewhere with VITE_DATA_URL,
+// for a copy of the site served from somewhere else that should still read the live data.
 const REMOTE_DATA = import.meta.env.VITE_DATA_URL as string | undefined;
 const DATA_URL = REMOTE_DATA ?? `${import.meta.env.BASE_URL}data`;
 

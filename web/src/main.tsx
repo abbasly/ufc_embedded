@@ -14,7 +14,6 @@ import { App } from "./app/App";
 import { AuthProvider } from "./auth/AuthProvider";
 import { reloadForNewCode } from "./app/lazyPage";
 import { RootError } from "./app/RootError";
-import { inNativeApp } from "./app/native";
 import { prefetchFor } from "./data/client";
 // Listen for "this site can be installed" from the first moment (see app/install.tsx).
 import "./app/install";
@@ -36,14 +35,6 @@ const theme = createTheme({
   fontFamily: FONT,
   headings: { fontFamily: FONT, fontWeight: "800" },
 });
-// Inside the iPhone app the page fills the whole screen, under the status bar and the home
-// indicator, so the safe-area insets reach the CSS (the header and tab bar make room with them).
-if (inNativeApp()) {
-  const viewport = document.querySelector('meta[name="viewport"]');
-  viewport?.setAttribute("content", `${viewport.getAttribute("content")}, viewport-fit=cover`);
-  document.documentElement.dataset.app = "ios";
-}
-
 const queryClient = new QueryClient();
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 prefetchFor(queryClient, window.location.pathname.slice(base.length) || "/", window.location.search);

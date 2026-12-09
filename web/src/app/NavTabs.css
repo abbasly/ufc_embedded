@@ -92,7 +92,7 @@
 }
 .nav-menu {
   position: fixed;
-  inset: var(--app-shell-header-height, 56px) 0 0;
+  inset: 56px 0 0;
   z-index: 190; /* over the page (it starts under the header), under popups (Mantine: 300) */
   pointer-events: none;
 }
@@ -181,67 +181,4 @@
   .nav-menu[data-open] .nav-menu-item {
     animation: none;
   }
-}
-
-/* The iPhone app's tab bar: icons over short labels, the selected one bright, the home
-   indicator's room below. */
-.tab-bar {
-  display: flex;
-  height: 100%;
-  padding: 4px 6px env(safe-area-inset-bottom, 0px);
-}
-.tab-bar-tab {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mantine-color-gray-6);
-  font: inherit;
-  font-size: 10.5px;
-  font-weight: 600;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s;
-}
-.tab-bar-tab[data-active] {
-  color: var(--mantine-color-red-5);
-}
-.nav-icon {
-  position: relative;
-  display: flex;
-}
-/* Pick'em's "closes soon" dot, on its icon's corner. */
-.nav-icon .nav-new-dot {
-  top: -3px;
-  right: -5px;
-}
-.tab-bar-label {
-  overflow: hidden;
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* "More" rises from the tab bar instead of dropping from the header. */
-.nav-menu[data-from="bottom"] {
-  inset: 0 0 var(--app-shell-footer-height, 0px);
-}
-.nav-menu[data-from="bottom"] .nav-menu-sheet {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 12px 10px 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
-  transform: translateY(12px);
-}
-.nav-menu[data-from="bottom"][data-open] .nav-menu-sheet {
-  transform: none;
 }
