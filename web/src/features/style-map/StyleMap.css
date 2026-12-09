@@ -157,6 +157,6 @@
    for itself). */
 @media (max-width: 62em) {
   .map-wrap {
-    padding-right: 30px;
+    padding-right: 6px; /* with the page's own margin: a little more than on the left */
   }
 }
