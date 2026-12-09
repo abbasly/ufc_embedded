@@ -10,6 +10,7 @@
 // hover uses the chart too, without the rest of a fighter page.
 import "./seo.css";
 
+import { useMediaQuery } from "@mantine/hooks";
 import { type CSSProperties, useState } from "react";
 
 import type { EloPoint } from "./eloHistory";
@@ -35,6 +36,7 @@ export function EloChart({
   height?: number;
 }) {
   const [on, setOn] = useState<number | null>(null); // a fight, or a forecast step (-1, -2, -3)
+  const touch = useMediaQuery("(hover: none)") ?? false; // phones: "tap", not "hover"
   const start = { rating: 1500 };
   const now = points.at(-1)?.rating ?? start.rating;
   // The forecast in ratings: expected, then the 10/25/75/90% quantiles, per next fight.
@@ -147,7 +149,7 @@ export function EloChart({
             {shown.change})</span>
           </>
         ) : (
-          <span className="seo-elo-hint">Started at 1500 · hover a fight{ahead.length > 0 && " or the forecast"}</span>
+          <span className="seo-elo-hint">Started at 1500 · {touch ? "tap" : "hover"} a fight{ahead.length > 0 && " or the forecast"}</span>
         )}
       </p>
     </div>

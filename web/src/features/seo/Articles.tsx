@@ -6,6 +6,8 @@
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { CountUp } from "./CountUp";
+import { useMediaQuery } from "@mantine/hooks";
+
 import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
@@ -195,7 +197,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
       {page.elo.length > 1 && (
         <section>
           <h2>Elo over the years</h2>
-          <EloChart points={page.elo} name={page.name} forecast={page.forecast} />
+          <PhoneSizedEloChart page={page} />
         </section>
       )}
       {page.history.length > 0 && (
@@ -541,5 +543,16 @@ export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: 
         <a href={href("fighters")}>All UFC fighters</a> · <a href={href("cards")}>Upcoming UFC cards</a> · Unofficial fan project, not affiliated with the UFC.
       </footer>
     </article>
+  );
+}
+
+/** The Elo chart, drawn narrower on phones (its own units), so it fills the screen at a larger
+ * scale: bigger text and dots, and taller, instead of the desktop's wide strip shrunk down. */
+function PhoneSizedEloChart({ page }: { page: FighterPage }) {
+  const phone = useMediaQuery("(max-width: 720px)") ?? false;
+  return phone ? (
+    <EloChart points={page.elo} name={page.name} forecast={page.forecast} width={520} height={260} />
+  ) : (
+    <EloChart points={page.elo} name={page.name} forecast={page.forecast} />
   );
 }
