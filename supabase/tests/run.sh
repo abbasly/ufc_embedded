@@ -29,3 +29,18 @@ done
 for test in "$here"/*_test.sql; do
   psql_ -f "$test"
 done
+
+# The name filter's real words aren't in the repo (see migrations/*_name_filter.sql). Where the
+# private list is at hand, check it blocks no fighter's name in the site's data.
+words="${NAME_FILTER_WORDS:-$HOME/.config/ufc-embedded/name_filter_words.sql}"
+data="$here/../../web/public/data/predictor.json"
+if [ -f "$words" ] && [ -f "$data" ]; then
+  psql_ -c "truncate public.name_filter_words" -f "$words"
+  blocked="$(python3 -c '
+import json, sys
+names = sorted({f["name"] for f in json.load(open(sys.argv[1]))["fighters"]})
+print("select string_agg(n, chr(44)) from unnest(array[%s]) n where public.is_offensive_name(n)" % ",".join("$q$%s$q$" % n for n in names))
+' "$data" | psql_ -tA)"
+  if [ -n "$blocked" ]; then echo "Name filter blocks fighters: $blocked"; exit 1; fi
+  echo "The private name filter list blocks no fighter."
+fi

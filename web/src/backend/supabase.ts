@@ -65,6 +65,9 @@ function friendly(error: { code?: string; message: string }): Error {
   if (error.code === "over_email_send_rate_limit") return new BackendError("Too many emails just now. Try again in a few minutes.");
   if (error.code === "email_address_invalid") return new BackendError("That email address doesn't look right.");
   if (error.code === "23505") return new BackendError("That name is taken.");
+  // The name filter (supabase/migrations/20261210000001_name_filter.sql). Before the league rules
+  // below: its message mentions leagues too.
+  if (error.code === "23514" && error.message.includes("not_offensive")) return new BackendError("That name isn't allowed. Pick another one.");
   if (error.code === "23514" && error.message.includes("not_reserved")) return new BackendError("That name is reserved: pick another.");
   // League errors first: they share the check-violation code with display names.
   if (error.code === "23514" && error.message.includes("leagues_name_check")) return new BackendError("League names are 3-40 characters.");
