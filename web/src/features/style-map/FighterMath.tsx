@@ -174,25 +174,25 @@ export function MathDetails({ data, terms, result, matches, sameDivision, onSame
         <>
           <UnstyledButton className="math-answer" onClick={() => onOpenFighter(best.fighter.id)} title={`Open ${best.fighter.name} on the map`}>
             <Group wrap="nowrap" gap="sm">
-              <Text fz={22} fw={800} lh={1}>
+              <Text fz={30} fw={800} lh={1}>
                 =
               </Text>
-              <Avatar src={best.fighter.image?.url} size={40} radius="xl">
+              <Avatar src={best.fighter.image?.url} size={54} radius="xl">
                 {best.fighter.name[0]}
               </Avatar>
               <div style={{ minWidth: 0 }}>
-                <Text fw={800} fz="md" lh={1.2} truncate>
+                <Text fw={800} fz="lg" lh={1.2} truncate>
                   {best.fighter.name}
                 </Text>
-                <Text size="xs" c="dimmed" truncate>
+                <Text size="xs" c="dimmed">
                   {best.fighter.weight_class} · {data.clusters.find((c) => c.id === best.fighter.cluster)?.name}
                 </Text>
               </div>
               <div style={{ marginLeft: "auto", textAlign: "right" }}>
-                <Text fw={800} fz="lg" lh={1} style={{ fontVariantNumeric: "tabular-nums" }}>
+                <Text fw={800} fz="xl" lh={1} style={{ fontVariantNumeric: "tabular-nums" }}>
                   {best.similarity}
                 </Text>
-                <Text size="10px" c="dimmed" style={{ whiteSpace: "nowrap" }}>
+                <Text size="10px" c="dimmed">
                   match /100
                 </Text>
               </div>
