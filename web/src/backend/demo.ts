@@ -377,11 +377,21 @@ export function demoBackend(): Backend {
         })),
       pick: async (_player, _event, pick) => (pick ? 1 : sampleCard().bouts.length),
       pickRandom: async () => sampleCard().bouts.length,
+      reports: async () => [],
+      resolveReport: async () => undefined,
+      renamePlayer: async (player) => `player_${player.slice(0, 8)}`,
       reminder: async (mode) => {
         const { event } = sampleCard();
         const base = { event: event.id, name: event.name, locksAt: event.locksAt, image: null, already: null };
         return mode === "check" ? { ...base, recipients: 20, nonePicked: 18, subject: `${event.name.split(":")[0]}: picks lock soon` } : { ...base, delivered: mode === "test" ? 1 : 20, of: mode === "test" ? 1 : 20 };
       },
+    },
+    // The demo has no other real players: reports and blocks go nowhere.
+    safety: {
+      report: async () => signedIn(),
+      block: async () => signedIn(),
+      unblock: async () => signedIn(),
+      blocked: async () => [],
     },
     seen: {
       list: async () => {

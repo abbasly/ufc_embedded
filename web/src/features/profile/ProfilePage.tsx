@@ -4,7 +4,7 @@
 import "../pickem/Pickem.css";
 
 import { Anchor, Avatar, Button, Center, Group, Modal, Paper, Select, Stack, Text, TextInput, Title } from "@mantine/core";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -57,6 +57,7 @@ function Own({ displayName }: { displayName: string }) {
       <PlayerRecord userId={profile!.id} displayName={displayName} avatar={profile!.avatar} isMe after={
           <>
             <EmailSettings />
+            <BlockedPlayers />
             <Account />
           </>
         }>
@@ -189,6 +190,35 @@ function Identity() {
   );
 }
 
+
+/** The players you've blocked, each with Unblock. Only shown when there are any. */
+function BlockedPlayers() {
+  const { backend } = useAuth();
+  const client = useQueryClient();
+  const blocked = useQuery({ queryKey: ["safety", "blocked"], queryFn: () => backend!.safety.blocked(), enabled: !!backend });
+  const unblock = useMutation({
+    mutationFn: (userId: string) => backend!.safety.unblock(userId),
+    onSuccess: () => client.invalidateQueries(),
+  });
+  if (!blocked.data?.length) return null;
+  return (
+    <Paper p="md" radius="md" className="pickem-board">
+      <Title order={4} mb="sm">
+        Blocked players
+      </Title>
+      <Stack gap={8}>
+        {blocked.data.map((b) => (
+          <Group key={b.userId} justify="space-between" wrap="nowrap">
+            <Text truncate>{b.displayName}</Text>
+            <Button size="compact-sm" variant="default" loading={unblock.isPending && unblock.variables === b.userId} onClick={() => unblock.mutate(b.userId)}>
+              Unblock
+            </Button>
+          </Group>
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
 
 /** Your leagues, each with where you stand, a way in and its invite link. */
 function MyLeagues() {

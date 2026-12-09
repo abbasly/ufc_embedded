@@ -279,6 +279,22 @@ export interface AdminUser {
   friends: number;
 }
 
+/** Why a player was reported. */
+export type ReportReason = "offensive_name" | "cheating" | "spam" | "other";
+
+/** An open report, for the admin. */
+export interface AdminReport {
+  id: number;
+  createdAt: string;
+  reason: ReportReason;
+  note: string | null;
+  playerId: string;
+  playerName: string; // their name now
+  reportedName: string; // their name when reported
+  reporterName: string;
+  openReports: number; // open reports against this player, this one included
+}
+
 /** Everything the app asks of a backend. One implementation today (Supabase, supabase.ts). */
 export interface Backend {
   auth: {
@@ -376,6 +392,21 @@ export interface Backend {
     /** The pick reminder for the next open card (or ``eventId``): "check" who'd get it, send
      * yourself a "test", or "send" it to everyone (once per card). */
     reminder(mode: "check" | "test" | "send", eventId?: string): Promise<ReminderResult>;
+    /** Open reports, newest first. */
+    reports(): Promise<AdminReport[]>;
+    /** Dismiss a report. */
+    resolveReport(id: number): Promise<void>;
+    /** Give a player a neutral name (closes their open reports); resolves to the new name. */
+    renamePlayer(userId: string): Promise<string>;
+  };
+  /** Reporting and blocking players. A blocked player can't be friends with you either way,
+   * and shows to you as "Blocked player" wherever names are listed; they aren't told. */
+  safety: {
+    report(userId: string, reason: ReportReason, note?: string): Promise<void>;
+    block(userId: string): Promise<void>;
+    unblock(userId: string): Promise<void>;
+    /** The players you've blocked. */
+    blocked(): Promise<{ userId: string; displayName: string }[]>;
   };
   /** What the signed-in player has been shown: opened cards, announced badges. */
   seen: {

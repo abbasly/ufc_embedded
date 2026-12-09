@@ -16,6 +16,7 @@ import { ModelTag } from "../pickem/Leagues";
 import { MODEL_PLAYER } from "../pickem/scoring";
 import { HeadToHeadPanel } from "./Insights";
 import { PlayerRecord } from "./PlayerRecord";
+import { PlayerSafety } from "./PlayerSafety";
 import { headToHead } from "./record";
 import { PageLoader } from "../../components/LogoLoader";
 
@@ -89,8 +90,9 @@ export default function PlayerPage() {
                 </Button>
               </Group>
             ) : p.displayName === MODEL_PLAYER ? null : (
-              <Group mt={4}>
+              <Group mt={4} gap="xs">
                 <FriendButton userId={p.id} displayName={p.displayName} />
+                <PlayerSafety userId={p.id} displayName={p.displayName} />
               </Group>
             )}
           </Stack>

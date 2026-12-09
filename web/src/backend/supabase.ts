@@ -4,7 +4,7 @@
 
 import { type SupabaseClient, type User as SupabaseUser, createClient } from "@supabase/supabase-js";
 
-import { type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type ReminderResult, type Segment, type User, type VisitStats, type PackReason, type Rarity } from "./types";
+import { type AdminReport, type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type ReminderResult, type Segment, type User, type VisitStats, type PackReason, type Rarity } from "./types";
 
 const toRow = (r: Record<string, unknown>): LeaderboardRow => ({
   displayName: r.display_name as string,
@@ -105,7 +105,43 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
       .sort((a, b) => b.startsOn.localeCompare(a.startsOn));
   };
 
-  return {
+  // Blocked players show as "Blocked player" in every list of names this backend returns (see
+  // masked below). Their names, fetched once and again after a block or unblock.
+  let blockedNames: Promise<Map<string, string>> | null = null;
+  const blockedLabels = () =>
+    (blockedNames ??= (async () => {
+      const { data } = await db.auth.getSession();
+      if (!data.session) return new Map<string, string>();
+      const { data: rows } = await db.rpc("my_blocks");
+      const names = ((rows ?? []) as { display_name: string }[]).map((r) => r.display_name);
+      // Numbered, so two blocked players in one list stay apart.
+      return new Map(names.map((name, i) => [name, names.length > 1 ? `Blocked player ${i + 1}` : "Blocked player"]));
+    })());
+  db.auth.onAuthStateChange(() => {
+    blockedNames = null;
+  });
+  const mask = (value: unknown, labels: Map<string, string>, key?: string): unknown => {
+    if (Array.isArray(value)) return value.map((v) => mask(v, labels, key));
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mask(v, labels, k)]));
+    }
+    return typeof value === "string" && (key === "displayName" || key === "members") && labels.has(value) ? labels.get(value) : value;
+  };
+  /** The same methods, with blocked players' names swapped in what they return. */
+  function masked<T extends object>(methods: T): T {
+    return Object.fromEntries(
+      Object.entries(methods).map(([name, fn]) => [
+        name,
+        async (...args: unknown[]) => {
+          const result = await (fn as (...a: unknown[]) => Promise<unknown>).apply(methods, args);
+          const labels = await blockedLabels();
+          return labels.size ? mask(result, labels, name === "members" ? "members" : undefined) : result;
+        },
+      ]),
+    ) as T;
+  }
+
+  const backend: Backend = {
     auth: {
       async currentUser() {
         const { data } = await db.auth.getSession();
@@ -567,6 +603,30 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
         if (!res.ok || !body?.series) throw new BackendError(body?.error ?? "the visits service isn't answering");
         return body;
       },
+      async reports() {
+        const { data, error } = await db.rpc("admin_reports");
+        if (error) throw friendly(error);
+        return (data as Record<string, unknown>[]).map((r) => ({
+          id: Number(r.id),
+          createdAt: r.created_at as string,
+          reason: r.reason as AdminReport["reason"],
+          note: (r.note as string | null) ?? null,
+          playerId: r.player as string,
+          playerName: r.player_name as string,
+          reportedName: r.reported_name as string,
+          reporterName: r.reporter_name as string,
+          openReports: Number(r.open_reports),
+        }));
+      },
+      async resolveReport(id) {
+        const { error } = await db.rpc("admin_resolve_report", { report: id });
+        if (error) throw friendly(error);
+      },
+      async renamePlayer(player) {
+        const { data, error } = await db.rpc("admin_rename_player", { player });
+        if (error) throw friendly(error);
+        return data as string;
+      },
       async log(rows = 100) {
         const { data, error } = await db.rpc("admin_log", { max_rows: rows });
         if (error) throw friendly(error);
@@ -576,6 +636,28 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
           eventId: r.event_id,
           detail: r.detail,
         }));
+      },
+    },
+
+    safety: {
+      async report(player, reason, note) {
+        const { error } = await db.rpc("report_player", { player, reason, note: note ?? null });
+        if (error) throw friendly(error);
+      },
+      async block(player) {
+        const { error } = await db.rpc("block_player", { player });
+        blockedNames = null;
+        if (error) throw friendly(error);
+      },
+      async unblock(player) {
+        const { error } = await db.rpc("unblock_player", { player });
+        blockedNames = null;
+        if (error) throw friendly(error);
+      },
+      async blocked() {
+        const { data, error } = await db.rpc("my_blocks");
+        if (error) throw friendly(error);
+        return (data as { user_id: string; display_name: string }[]).map((r) => ({ userId: r.user_id, displayName: r.display_name }));
       },
     },
 
@@ -700,4 +782,7 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
       },
     },
   };
+  // Names in Pick'em, leagues and friends get the block treatment; your own profile and the
+  // admin's panel don't.
+  return { ...backend, pickem: masked(backend.pickem), leagues: masked(backend.leagues), friends: masked(backend.friends) };
 }
