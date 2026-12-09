@@ -6,6 +6,7 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { Link } from "react-router-dom";
 
 import { accountsEnabled } from "../backend";
+import { isMouse } from "../components/pointer";
 
 const REPO = "https://github.com/abbasly/ufc_embedded";
 const HOME = "https://anarli.com"; // my personal site
@@ -228,8 +229,8 @@ function HowItFits({ first }: { first: number }) {
               const props = {
                 "data-node": item.id,
                 "data-on": (lit?.nodes.has(item.id) && on !== null) || undefined,
-                onPointerEnter: () => setOn(item.id),
-                onPointerLeave: () => setOn(null),
+                onPointerEnter: (e: React.PointerEvent) => isMouse(e) && setOn(item.id),
+                onPointerLeave: (e: React.PointerEvent) => isMouse(e) && setOn(null),
                 onFocus: () => setOn(item.id),
                 onBlur: () => setOn(null),
                 style: step(base + 1 + j),

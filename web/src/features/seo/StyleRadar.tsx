@@ -6,6 +6,7 @@
 import { type CSSProperties, useId, useState } from "react";
 
 import type { StatRow } from "./content";
+import { isMouse } from "../../components/pointer";
 
 /** Each stat group's colour: red striking, violet grappling, cyan for where the strikes go.
  * Kept apart for colour-blind readers too (OKLab distance 15+ under protan, deutan and tritan)
@@ -77,11 +78,11 @@ export function StyleRadar({
   });
   const shown = on === null ? null : rows[on]!;
   const look = (i: number) => ({
-    onPointerEnter: () => setOn(i),
+    onPointerEnter: (e: React.PointerEvent) => isMouse(e) && setOn(i),
     onClick: () => setOn(i), // a tap, on a phone
   });
   return (
-    <div className="seo-radar-wrap" style={{ "--style": color, ...(compareColor && { "--compare": compareColor }) } as CSSProperties} onPointerLeave={() => setOn(null)}>
+    <div className="seo-radar-wrap" style={{ "--style": color, ...(compareColor && { "--compare": compareColor }) } as CSSProperties} onPointerLeave={(e) => isMouse(e) && setOn(null)}>
       <svg className="seo-radar" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}'s style: ${rows.map((r) => `${r.label} ${r.value}, ${r.pct}th percentile`).join("; ")}`}>
         {/* The rings: 25th, 50th (the average fighter, dashed), 75th, 100th percentile. */}
         {[25, 50, 75, 100].map((p) => (

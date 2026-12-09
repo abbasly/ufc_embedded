@@ -9,6 +9,7 @@ import { styleStatGroups } from "../seo/content";
 import { StyleRadar } from "../seo/StyleRadar";
 import { styleBlurb } from "./copy";
 import { type Scope, colorOfGroup } from "./model";
+import { isMouse } from "../../components/pointer";
 
 interface Props {
   data: StyleMapData;
@@ -73,10 +74,10 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
   const [pin, setPin] = useState<{ of: string; id: string } | null>(null);
   const pinned = pin?.of === fighter.id && neighbours.some((n) => n.id === pin.id) ? pin.id : null;
   const choose = (id: string) => setPin({ of: fighter.id, id });
-  // Hover lights a fighter on the radar and the map, with a mouse only: a finger has no hover,
-  // and its "enter" would stick (no leave comes), so on a phone a tap compares instead.
+  // Hover lights a fighter on the radar and the map, with a mouse only (components/pointer.ts):
+  // on a phone a tap compares instead.
   const hover = (e: React.PointerEvent, id: string) => {
-    if (e.pointerType === "mouse") onFocus(id);
+    if (isMouse(e)) onFocus(id);
   };
   const compared = byId.get(focusId ?? pinned ?? neighbours[0]?.id ?? "");
   const color = colorOfGroup(styleOf(fighter), "style");
@@ -129,7 +130,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
         <div className="lab-big-grid">
           <StyleRadar groups={groups} color={color} name={fighter.name} compare={compared ? { name: compared.name, stats: statsOf(compared) } : null} />
           <div>
-            <ol className="seo-simlist" onPointerLeave={() => onFocus(null)}>
+            <ol className="seo-simlist" onPointerLeave={(e) => isMouse(e) && onFocus(null)}>
               {neighbours.map((n, i) => {
                 const f = byId.get(n.id);
                 if (!f) return null;
@@ -164,7 +165,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
           No one else in {fighter.weight_class} is on the map.
         </Text>
       )}
-      <Stack gap={2} className="similar-list" data-focus={focusId ? "" : undefined} onPointerLeave={() => onFocus(null)}>
+      <Stack gap={2} className="similar-list" data-focus={focusId ? "" : undefined} onPointerLeave={(e) => isMouse(e) && onFocus(null)}>
         {neighbours.map((n, i) => {
           const f = byId.get(n.id);
           if (!f) return null;

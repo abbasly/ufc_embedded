@@ -15,6 +15,7 @@ import { axisEnds } from "./copy";
 import { type Box, nearestEdge, placeLabels } from "./labelLayout";
 import { MathArrows, type MathView } from "./MathArrows";
 import { type Dims, GOLD, positionOf } from "./model";
+import { isMouse } from "../../components/pointer";
 
 type Vec3 = [number, number, number];
 
@@ -568,11 +569,6 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
     </button>
   );
 }
-
-/** Hover (a fighter's preview, lighting a neighbour) is for a mouse: a finger has no hover, and
- * on a phone the "enter" of a tap would show the preview, or even swallow the tap, instead of
- * selecting. */
-const isMouse = (e: { pointerType: string }) => e.pointerType === "mouse";
 
 interface LabelProps {
   fighter: Fighter;

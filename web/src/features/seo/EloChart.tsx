@@ -13,6 +13,7 @@ import "./seo.css";
 import { type CSSProperties, useState } from "react";
 
 import type { EloPoint } from "./eloHistory";
+import { isMouse } from "../../components/pointer";
 
 const PAD = { left: 44, right: 16, top: 26, bottom: 26 };
 
@@ -71,7 +72,7 @@ export function EloChart({
   const grid = [];
   for (let v = lo; v <= hi; v += 100) grid.push(v);
   return (
-    <div className="seo-elo" onPointerLeave={() => setOn(null)}>
+    <div className="seo-elo" onPointerLeave={(e) => isMouse(e) && setOn(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}'s Elo after each UFC fight, from 1500 at the debut to ${points.at(-1)?.rating}`}>
         {grid.map((v) => (
           <g key={v} className="seo-elo-grid">
@@ -97,7 +98,7 @@ export function EloChart({
             {/* Each step answers the pointer anywhere across its band; the one looked at is marked
                 by a line through the band. */}
             {ahead.map((a, k) => (
-              <g key={k} onPointerEnter={() => setOn(-k - 1)} onClick={() => setOn(-k - 1)}>
+              <g key={k} onPointerEnter={(e) => isMouse(e) && setOn(-k - 1)} onClick={() => setOn(-k - 1)}>
                 <rect className="seo-elo-hit" x={x(n + k + 1) - 14} width={28} y={y(a.q90) - 6} height={y(a.q10) - y(a.q90) + 12} />
                 {on === -k - 1 && <line className="seo-elo-ahead-span" x1={x(n + k + 1)} x2={x(n + k + 1)} y1={y(a.q90)} y2={y(a.q10)} />}
               </g>
@@ -118,7 +119,7 @@ export function EloChart({
           </g>
         )}
         {points.map((p, i) => (
-          <g key={`${p.date}-${i}`} className="seo-elo-fight" data-on={on === i || undefined} onPointerEnter={() => setOn(i)} onClick={() => setOn(i)}>
+          <g key={`${p.date}-${i}`} className="seo-elo-fight" data-on={on === i || undefined} onPointerEnter={(e) => isMouse(e) && setOn(i)} onClick={() => setOn(i)}>
             <circle className="seo-elo-hit" cx={x(i + 1)} cy={y(p.rating)} r={12} />
             <circle
               className="seo-elo-dot"

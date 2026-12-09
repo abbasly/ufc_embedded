@@ -9,6 +9,7 @@ import { CountUp } from "./CountUp";
 import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
+import { isMouse } from "../../components/pointer";
 
 const base = import.meta.env.BASE_URL;
 const href = (path: string) => `${base}${path}/`;
@@ -313,7 +314,7 @@ function Similar({ page }: { page: SimilarPage }) {
               key={row.name}
               data-on={i === chosen || undefined}
               style={{ "--style": row.style?.color ?? "#868e96" } as CSSProperties}
-              onPointerEnter={() => setChosen(i)}
+              onPointerEnter={(e) => isMouse(e) && setChosen(i)}
               onClick={() => setChosen(i)}
             >
               <span className="seo-sim-place">{i + 1}</span>
