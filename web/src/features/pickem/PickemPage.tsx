@@ -260,8 +260,7 @@ export default function PickemPage() {
           {/* Phones: the fights or the leagues, a tap apart, kept in reach while scrolling. */}
           <SegmentedControl
             hiddenFrom="md"
-            fullWidth
-            size="md"
+            size="sm"
             className="pickem-view-switch"
             value={view}
             onChange={(v) => setView(v as "fights" | "board")}

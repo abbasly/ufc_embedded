@@ -1,18 +1,23 @@
 // A chain of wins drawn around a circle: fighters on the rim, fights as arrows along it,
 // and a dashed arc from the last fighter back to the first to close the "full circle". The
-// circle sits in an octagon drawn like the UFC cage, big enough to hold the names too.
+// circle sits in an octagon drawn like the UFC cage, big enough to hold the names too. Where
+// even the smallest circle is too wide (phones), a tighter one is drawn and scaled down to fit,
+// the way the trading cards scale.
 
 import "./CircleChain.css";
 
 import { Badge, Box, Stack, Text, Tooltip } from "@mantine/core";
 import { useElementSize, useViewportSize } from "@mantine/hooks";
 
-import { Chain, FighterChip, type Lookup } from "./Chain";
+import { FighterChip, type Lookup } from "./Chain";
 import { type Fight, isUpset } from "./graph";
 
 const PX_PER_FIGHTER = 135; // arc length per fighter, so long chains get a bigger circle
 const MIN_RADIUS = 200; // short chains still need room for labels plus the verdict inside
 const CHIP_MARGIN = 60; // room outside the circle for names
+// The tighter circle for phones, before it's scaled down.
+const TIGHT_PX_PER_FIGHTER = 100;
+const TIGHT_MIN_RADIUS = 150;
 const AVATAR_GAP = 30; // keep arrows clear of the avatars (px)
 const LABEL_INSET = 62; // fight labels sit this far inside the rim
 const CENTER_PAD = 40; // gap between the fight labels and the verdict in the middle
@@ -38,9 +43,12 @@ export function CircleChain({ fights, lookup, center }: Props) {
   // Fit the width, and the window's height too, so the whole proof is on screen at once.
   const byHeight = viewport > 0 ? viewport / 2 - ROOM_ABOVE_BELOW / 2 - CHIP_MARGIN - CAGE : Infinity;
   const fits = width === 0 || width / 2 - CHIP_MARGIN - CAGE >= wanted * 0.8;
-  const r = Math.max(MIN_RADIUS * 0.9, Math.min(wanted, width / 2 - CHIP_MARGIN - CAGE, byHeight));
+  const r = fits
+    ? Math.max(MIN_RADIUS * 0.9, Math.min(wanted, width / 2 - CHIP_MARGIN - CAGE, byHeight))
+    : Math.max(TIGHT_MIN_RADIUS, (n * TIGHT_PX_PER_FIGHTER) / (2 * Math.PI));
 
   const size = 2 * (r + CHIP_MARGIN + CAGE);
+  const scale = fits ? 1 : Math.min(1, width / size);
   const c = size / 2;
   const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n; // start at the top, clockwise
   const at = (a: number, radius = r) => [c + radius * Math.cos(a), c + radius * Math.sin(a)] as const;
@@ -65,12 +73,18 @@ export function CircleChain({ fights, lookup, center }: Props) {
 
   return (
     <Box ref={ref} w="100%">
-      {!fits ? (
-        <Chain fights={fights} lookup={lookup} /> // too narrow for a readable circle (phones)
-      ) : (
-        width > 0 && (
-          // Keyed by the chain, so the drawing replays whenever the matchup changes.
-          <Box key={nodes.join("-")} pos="relative" w={size} h={size} mx="auto">
+      {width > 0 && (
+        // The scaled circle takes only its scaled room.
+        <Box h={size * scale} style={{ overflow: "visible" }}>
+          {/* Keyed by the chain, so the drawing replays whenever the matchup changes. */}
+          <Box
+            key={nodes.join("-")}
+            pos="relative"
+            w={size}
+            h={size}
+            mx={fits ? "auto" : undefined}
+            style={scale < 1 ? { transform: `scale(${scale})`, transformOrigin: "top left" } : undefined}
+          >
             <svg width={size} height={size} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
               <Cage c={c} apothem={r + CHIP_MARGIN + CAGE_GAP} />
               {fights.map((f, i) => (
@@ -120,7 +134,7 @@ export function CircleChain({ fights, lookup, center }: Props) {
               </Stack>
             )}
           </Box>
-        )
+        </Box>
       )}
     </Box>
   );

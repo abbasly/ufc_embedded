@@ -281,7 +281,12 @@ function FighterCard({ fighter, options, value: id, onChange }: CardProps) {
   return (
     <Stack gap={narrow ? 6 : "sm"} maw={320} mx="auto" w="100%" data-content>
       <Select searchable limit={200} data={options} value={id} onChange={onChange} placeholder="Pick a fighter" size={narrow ? "xs" : "sm"} />
-      {fighter && <FighterTradingCard id={fighter.id} />}
+      {/* Phones: a touch smaller than its half, for a gap between the two cards. */}
+      {fighter && (
+        <Box w={narrow ? "90%" : "100%"} mx="auto">
+          <FighterTradingCard id={fighter.id} />
+        </Box>
+      )}
       {fighter && (
         <FighterPageLink id={fighter.id} size={narrow ? "xs" : "sm"} ta="center">
           {fighter.name.split(" ").at(-1)}'s fighter page →
