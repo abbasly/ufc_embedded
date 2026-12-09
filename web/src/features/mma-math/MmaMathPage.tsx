@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@mantine/hooks";
 import {
   Alert,
   Button,
@@ -33,6 +34,7 @@ const DEFAULT_PAIR = ["Alexandre Pantoja", "Ciryl Gane"];
 export default function MmaMathPage() {
   const { data, error, isPending } = useMmaMath();
   const styleMap = useStyleMap().data; // optional enrichment for hover cards
+  const phone = useMediaQuery("(max-width: 48em)") ?? false; // a smaller claim box
 
   const fights = useMemo(() => data?.fights.map(toFight) ?? [], [data]);
   const wins = useMemo(() => winsByFighter(fights), [fights]);
@@ -97,11 +99,12 @@ export default function MmaMathPage() {
   };
 
   return (
-    <Container size="lg" pt={4} pb="md">
+    <Container size="lg" pt={4} pb="md" px={phone ? 4 : undefined}>
       <Stack gap="xl">
         {/* Pick on the left, the proof draws itself on the right (stacked on phones). */}
         {/* No frame: the octagon and the controls sit straight on the arena backdrop. */}
-        <Paper px="lg" pt={0} pb="lg" bg="transparent">
+        {/* Phones: no side padding, so the cage can take the whole width. */}
+        <Paper px={phone ? 0 : "lg"} pt={0} pb="lg" bg="transparent">
           <Grid gap="xl" align="center">
             <Grid.Col span={{ base: 12, md: 4 }}>
               <Stack gap="md">
@@ -115,10 +118,10 @@ export default function MmaMathPage() {
                   </Text>
                 </div>
                 {/* The claim, as a sentence: winner, "beats", loser. Swapping flips it. */}
-                <Paper withBorder p="md" className="mm-claim">
-                  <Select aria-label="Winner" searchable limit={PICKER_LIMIT} placeholder={placeholder} data={options} value={a} onChange={(v) => setPair([v, b])} />
-                  <Group justify="space-between" my={8} wrap="nowrap">
-                    <Text fw={800} c="red.5">
+                <Paper withBorder p={phone ? "sm" : "md"} className="mm-claim" maw={phone ? 270 : undefined} w="100%" mx="auto">
+                  <Select aria-label="Winner" size={phone ? "xs" : "sm"} searchable limit={PICKER_LIMIT} placeholder={placeholder} data={options} value={a} onChange={(v) => setPair([v, b])} />
+                  <Group justify="space-between" my={phone ? 4 : 8} wrap="nowrap">
+                    <Text fw={800} c="red.5" size={phone ? "sm" : "md"}>
                       beats
                     </Text>
                     <Tooltip label="Prove it the other way round" withArrow>
@@ -127,8 +130,8 @@ export default function MmaMathPage() {
                       </Button>
                     </Tooltip>
                   </Group>
-                  <Select aria-label="Loser" searchable limit={PICKER_LIMIT} placeholder={placeholder} data={options} value={b} onChange={(v) => setPair([a, v])} />
-                  <Stack gap="xs" mt="md">
+                  <Select aria-label="Loser" size={phone ? "xs" : "sm"} searchable limit={PICKER_LIMIT} placeholder={placeholder} data={options} value={b} onChange={(v) => setPair([a, v])} />
+                  <Stack gap="xs" mt={phone ? "sm" : "md"}>
                     {proof && (
                       <div>
                         <ShareButton
@@ -141,7 +144,7 @@ export default function MmaMathPage() {
                         />
                       </div>
                     )}
-                    <Button variant="default" size="sm" onClick={randomPair}>
+                    <Button variant="default" size={phone ? "xs" : "sm"} onClick={randomPair}>
                       Random matchup
                     </Button>
                   </Stack>

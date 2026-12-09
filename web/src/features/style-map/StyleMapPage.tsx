@@ -38,6 +38,7 @@ export default function StyleMapPage() {
   const [focusId, setFocusId] = useState<string | null>(null); // a similar fighter being hovered
   const [similarView, setSimilarView] = useState(true); // map shows only the selection's top 5
   const narrow = useMediaQuery("(max-width: 480px)");
+  const phone = useMediaQuery("(max-width: 61.99em)") ?? false; // one column: the filters go on top
   // Fighter math lives in the address too (?math=alex-pereira,-s:0,+s:2), so a sum can be shared.
   // It's what the page opens with ("default": the first preset, once the data is in), unless
   // the address asks for a fighter.
@@ -169,6 +170,56 @@ export default function StyleMapPage() {
     setHiddenGroups(hiddenGroups.includes(g) ? hiddenGroups.filter((x) => x !== g) : [...hiddenGroups, g]);
   const shownCount = data.fighters.filter(isShown).length;
 
+  // The filters: in the left column on wide screens; on phones in two compact rows above the
+  // map, without labels (the placeholders say what they are).
+  const findFighter = (
+    <Select
+      label={phone ? undefined : "Find a fighter"}
+      placeholder={phone ? "Find a fighter" : "Type a name"}
+      aria-label="Find a fighter"
+      size={phone ? "xs" : "sm"}
+      searchable
+      clearable
+      data={data.fighters.map((f) => ({ value: f.id, label: f.name })).sort((a, b) => a.label.localeCompare(b.label))}
+      value={selectedId}
+      onChange={select}
+      style={phone ? { flex: "1 1 150px", maxWidth: 200 } : undefined}
+    />
+  );
+  const showControl = (
+    <SegmentedControl
+      size="xs"
+      fullWidth={!phone}
+      value={show}
+      onChange={(v) => setShow(v as Show)}
+      data={Object.entries(SHOW_OPTIONS).map(([value, o]) => ({ value, label: o.label }))}
+    />
+  );
+  const colourControl = (
+    <SegmentedControl
+      size="xs"
+      value={colorBy}
+      onChange={(v) => {
+        setColorBy(v as ColorBy);
+        setHiddenGroups([]); // legend groups differ per colouring
+      }}
+      data={[{ value: "style", label: phone ? "By style" : "Colour: style" }, { value: "weight_class", label: phone ? "By weight" : "Colour: weight" }]}
+    />
+  );
+  const weightControl = (
+    <MultiSelect
+      label={phone ? undefined : "Weight classes"}
+      placeholder={weightClasses.length ? undefined : phone ? "All weights" : "All"}
+      aria-label="Weight classes"
+      size={phone ? "xs" : "sm"}
+      clearable
+      data={WEIGHT_CLASSES.filter((wc) => present.has(wc))}
+      value={weightClasses}
+      onChange={setWeightClasses}
+      style={phone ? { flex: "1 1 120px", maxWidth: 170 } : undefined}
+    />
+  );
+
   return (
     <Grid gap="md">
       <Grid.Col span={{ base: 12, md: 3 }} order={{ base: mathOpen ? 3 : 2, md: 1 }}>
@@ -180,42 +231,37 @@ export default function StyleMapPage() {
             onChange={(e) => setHighlightChampions(e.currentTarget.checked)}
             size="sm"
           />
-          <Select
-            label="Find a fighter"
-            placeholder="Type a name"
-            searchable
-            clearable
-            data={data.fighters.map((f) => ({ value: f.id, label: f.name })).sort((a, b) => a.label.localeCompare(b.label))}
-            value={selectedId}
-            onChange={select}
-          />
-          <Text size="xs" c="dimmed" className="shortcut-keys" mt={-8}>
-            <kbd>/</kbd> fighter pages · <kbd>M</kbd> fighter math · <kbd>2</kbd>
-            <kbd>3</kbd> view · <kbd>Esc</kbd> close
-          </Text>
-          <div>
-            <Text size="sm" fw={500} mb={4}>Show</Text>
-            <SegmentedControl
-              size={narrow ? "xs" : "sm"}
-              fullWidth
-              value={show}
-              onChange={(v) => setShow(v as Show)}
-              data={Object.entries(SHOW_OPTIONS).map(([value, o]) => ({ value, label: o.label }))}
-            />
-          </div>
-          <MultiSelect
-            label="Weight classes"
-            placeholder="All"
-            clearable
-            data={WEIGHT_CLASSES.filter((wc) => present.has(wc))}
-            value={weightClasses}
-            onChange={setWeightClasses}
-          />
+          {!phone && (
+            <>
+              {findFighter}
+              <Text size="xs" c="dimmed" className="shortcut-keys" mt={-8}>
+                <kbd>/</kbd> fighter pages · <kbd>M</kbd> fighter math · <kbd>2</kbd>
+                <kbd>3</kbd> view · <kbd>Esc</kbd> close
+              </Text>
+              <div>
+                <Text size="sm" fw={500} mb={4}>Show</Text>
+                {showControl}
+              </div>
+              {weightControl}
+            </>
+          )}
           <LayoutInfo data={data} layout={layout} dims={dims} />
         </Stack>
       </Grid.Col>
 
       <Grid.Col span={{ base: 12, md: 6 }} order={{ base: 1, md: 2 }}>
+        {phone && (
+          <Stack gap={6} mb={8}>
+            <Group gap={6} wrap="nowrap">
+              {findFighter}
+              {weightControl}
+            </Group>
+            <Group gap={6} wrap="nowrap">
+              {showControl}
+              {colourControl}
+            </Group>
+          </Stack>
+        )}
         <Group justify="space-between" align="center" gap="xs" mb={6} wrap="wrap">
           <Group gap="xs" wrap="wrap">
             {mathReady && (
@@ -235,19 +281,11 @@ export default function StyleMapPage() {
             />
             <SegmentedControl
               size="xs"
-              value={colorBy}
-              onChange={(v) => {
-                setColorBy(v as ColorBy);
-                setHiddenGroups([]); // legend groups differ per colouring
-              }}
-              data={[{ value: "style", label: "Colour: style" }, { value: "weight_class", label: "Colour: weight" }]}
-            />
-            <SegmentedControl
-              size="xs"
               value={String(dims)}
               onChange={(v) => setDims(Number(v) as Dims)}
               data={[{ value: "3", label: "3D" }, { value: "2", label: "2D" }]}
             />
+            {!phone && colourControl}
           </Group>
           <Text size="xs" c="dimmed">
             {mathOpen ? "Fighter math: each arrow adds or takes away one term, on Style axes" : METHOD_NOTE[layout]}

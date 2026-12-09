@@ -99,17 +99,6 @@ export function closest(data: StyleMapData & { math: StyleMath }, v: number[], e
     .map((m) => ({ ...m, similarity: similarityScore(data.math, m.distance) }));
 }
 
-/** What the sum changed against where it started, the biggest (weighted) changes first. */
-export function changes(data: StyleMapData & { math: StyleMath }, from: number[], to: number[], max = 3): { label: string; up: boolean }[] {
-  // The vectors follow math.keys, which isn't the order of data.features.
-  return data.math.keys
-    .map((key, i) => ({ label: data.features.find((f) => f.key === key)?.label ?? key, delta: (to[i]! - from[i]!) * data.math.weights[i]! }))
-    .filter((c) => Math.abs(c.delta) >= 0.2)
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-    .slice(0, max)
-    .map((c) => ({ label: c.label, up: c.delta > 0 }));
-}
-
 /** Terms in the address: "alex-pereira,-s:0,+s:2" (the first term is always added). */
 export function formatTerms(terms: Term[]): string {
   return terms.map((t, i) => (i === 0 ? t.ref : `${t.sign > 0 ? "+" : "-"}${t.ref}`)).join(",");

@@ -362,9 +362,9 @@ const Dot = memo(function Dot({ fighter, position, geometry, color, opacity, sca
           }}
           onPointerOver={(e) => {
             e.stopPropagation();
-            onHover(fighter);
+            if (isMouse(e)) onHover(fighter);
           }}
-          onPointerOut={() => onHover(null)}
+          onPointerOut={(e) => isMouse(e) && onHover(null)}
         >
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
@@ -534,8 +534,8 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
   return (
     <button
       onClick={onClick}
-      onPointerEnter={() => onFocus(fighter.id)}
-      onPointerLeave={() => onFocus(null)}
+      onPointerEnter={(e) => isMouse(e) && onFocus(fighter.id)}
+      onPointerLeave={(e) => isMouse(e) && onFocus(null)}
       title={`#${rank} most similar: ${fighter.name}, style similarity ${similarity} / 100`}
       style={{
         display: "flex",
@@ -569,6 +569,11 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
   );
 }
 
+/** Hover (a fighter's preview, lighting a neighbour) is for a mouse: a finger has no hover, and
+ * on a phone the "enter" of a tap would show the preview, or even swallow the tap, instead of
+ * selecting. */
+const isMouse = (e: { pointerType: string }) => e.pointerType === "mouse";
+
 interface LabelProps {
   fighter: Fighter;
   onClick: () => void;
@@ -584,8 +589,8 @@ function ChampionLabel({ fighter, onClick, selected, compact, placed, onHover }:
   return (
     <button
       onClick={onClick}
-      onPointerEnter={onHover && (() => onHover(fighter))}
-      onPointerLeave={onHover && (() => onHover(null))}
+      onPointerEnter={onHover && ((e) => isMouse(e) && onHover(fighter))}
+      onPointerLeave={onHover && ((e) => isMouse(e) && onHover(null))}
       title={fighter.name}
       style={{
         display: "flex",

@@ -73,6 +73,11 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
   const [pin, setPin] = useState<{ of: string; id: string } | null>(null);
   const pinned = pin?.of === fighter.id && neighbours.some((n) => n.id === pin.id) ? pin.id : null;
   const choose = (id: string) => setPin({ of: fighter.id, id });
+  // Hover lights a fighter on the radar and the map, with a mouse only: a finger has no hover,
+  // and its "enter" would stick (no leave comes), so on a phone a tap compares instead.
+  const hover = (e: React.PointerEvent, id: string) => {
+    if (e.pointerType === "mouse") onFocus(id);
+  };
   const compared = byId.get(focusId ?? pinned ?? neighbours[0]?.id ?? "");
   const color = colorOfGroup(styleOf(fighter), "style");
   const page = useFighterPage(fighter.id);
@@ -129,7 +134,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                 const f = byId.get(n.id);
                 if (!f) return null;
                 return (
-                  <li key={n.id} data-on={(compared?.id === n.id) || undefined} onPointerEnter={() => onFocus(n.id)} onClick={() => choose(n.id)}>
+                  <li key={n.id} data-on={(compared?.id === n.id) || undefined} onPointerEnter={(e) => hover(e, n.id)} onClick={() => choose(n.id)}>
                     <span className="seo-sim-place">{i + 1}</span>
                     <FighterAvatar fighter={f} size={34} square />
                     <span className="seo-simlist-who">
@@ -174,7 +179,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
               wrap="nowrap"
               px={6}
               py={5}
-              onPointerEnter={() => onFocus(n.id)}
+              onPointerEnter={(e) => hover(e, n.id)}
               onClick={() => choose(n.id)}
               style={{ "--style-color": color, cursor: "pointer" } as React.CSSProperties}
             >

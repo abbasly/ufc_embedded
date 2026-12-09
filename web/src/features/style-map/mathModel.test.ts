@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { hydrateStyleMap } from "../../data/styleMap";
 import type { StyleMapData, StyleMapWire } from "../../data/types";
-import { changes, chain, closest, combine, embeddingDistance, formatTerms, hasMath, parseTerms, place, PRESETS, presetTerms, styleRef, type Term, termVector } from "./mathModel";
+import { chain, closest, combine, embeddingDistance, formatTerms, hasMath, parseTerms, place, PRESETS, presetTerms, styleRef, type Term, termVector } from "./mathModel";
 
 // A tiny made-up map: two stats, an identity-like projection, three fighters in two styles.
 function tiny(): StyleMapData {
@@ -64,13 +64,6 @@ describe("fighter math", () => {
     expect(best!.fighter.id).toBe("r");
     expect(best!.similarity).toBe(Math.round(100 * (1 - Math.hypot(0.1, 0.1) / 2)));
     expect(closest(data, [0.1, 1.9], new Set(["r"]))[0]!.fighter.id).not.toBe("r");
-  });
-
-  it("names the changes by the vectors' own stat order", () => {
-    const data = tiny();
-    if (!hasMath(data)) throw new Error("no math");
-    // The first number is "b" (Takedowns) here, though Strikes comes first in features.
-    expect(changes(data, [0, 0], [1, 0])).toEqual([{ label: "Takedowns", up: true }]);
   });
 
   it("measures distance through the learned metric when there is one", () => {

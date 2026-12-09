@@ -2,12 +2,11 @@
 // bar across the top, and see the closest real fighter to it, with the details beside the map.
 // The map draws the same sum as arrows (MathArrows).
 
-import { Avatar, Badge, Button, CloseButton, Group, Paper, Select, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
+import { Avatar, Button, CloseButton, Group, Paper, Select, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
 
 import type { StyleMapData, StyleMath } from "../../data/types";
-import { changes, isStyleRef, MAX_TERMS, type Match, PRESETS, presetTerms, styleRef, type Term } from "./mathModel";
-import { MINUS, PLUS } from "./MathArrows";
+import { isStyleRef, MAX_TERMS, type Match, PRESETS, presetTerms, styleRef, type Term } from "./mathModel";
 
 type MathData = StyleMapData & { math: StyleMath };
 
@@ -152,12 +151,11 @@ interface DetailProps {
   onOpenFighter: (id: string) => void;
 }
 
-/** Beside the map: the answer up close, what changed, and how it works. */
+/** Beside the map: the answer up close, the division switch, replay and share. */
 export function MathDetails({ data, terms, result, matches, sameDivision, onSameDivision, onReplay, onOpenFighter }: DetailProps) {
   const [copied, setCopied] = useState(false);
   const first = terms[0];
   const firstFighter = first && !isStyleRef(first.ref) ? data.fighters.find((f) => f.id === first.ref) : undefined;
-  const changed = result && firstFighter?.vec ? changes(data, firstFighter.vec, result) : [];
   const best = matches[0];
 
   const copy = async () => {
@@ -205,30 +203,6 @@ export function MathDetails({ data, terms, result, matches, sameDivision, onSame
               Nobody fights quite like that: the sum lands far from every real fighter, so this is only the least unlike.
             </Text>
           )}
-          {matches.length > 1 && (
-            <Group gap={6}>
-              <Text size="xs" c="dimmed">
-                Also close:
-              </Text>
-              {matches.slice(1).map((m) => (
-                <UnstyledButton key={m.fighter.id} className="math-chip" onClick={() => onOpenFighter(m.fighter.id)}>
-                  {m.fighter.name} <b>{m.similarity}</b>
-                </UnstyledButton>
-              ))}
-            </Group>
-          )}
-          {changed.length > 0 && firstFighter && (
-            <Group gap={6}>
-              <Text size="xs" c="dimmed">
-                Next to {firstFighter.name.split(" ").at(-1)}:
-              </Text>
-              {changed.map((c) => (
-                <Badge key={c.label} variant="light" color={c.up ? "green" : "red"} radius="sm">
-                  {c.up ? "↑" : "↓"} {c.label}
-                </Badge>
-              ))}
-            </Group>
-          )}
           {firstFighter && (
             <Switch size="sm" label={`Only ${firstFighter.weight_class}`} checked={sameDivision} onChange={(e) => onSameDivision(e.currentTarget.checked)} />
           )}
@@ -247,14 +221,6 @@ export function MathDetails({ data, terms, result, matches, sameDivision, onSame
         </Text>
       )}
 
-      <Text size="xs" c="dimmed">
-        <span style={{ color: PLUS, fontWeight: 700 }}>+</span> adds a fighter's or style's way of fighting,{" "}
-        <span style={{ color: MINUS, fontWeight: 700 }}>−</span> takes it away. Each fighter is their {data.features.length}{" "}
-        style stats, standardised, and a style is the average of its fighters. The sum is worked out in all{" "}
-        {data.features.length} stats and the answer is the real fighter closest to it (the terms themselves don't
-        count). On the Style axes the arrows add up exactly, but they show only 3 combinations of the stats, so the
-        answer can sit a little off the arrow's tip.
-      </Text>
     </Stack>
   );
 }
