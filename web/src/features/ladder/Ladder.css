@@ -122,6 +122,7 @@
 
 /* The all-time table's sortable headers (Peak, Final). */
 .elo-sort {
+  white-space: nowrap;
   font: inherit;
   font-weight: 700;
   color: var(--mantine-color-dimmed);

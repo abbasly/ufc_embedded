@@ -20,6 +20,7 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
+import { useMediaQuery } from "@mantine/hooks";
 import { Link, useNavigate } from "react-router-dom";
 
 import { RecordText } from "../../components/RecordText";
@@ -143,19 +144,22 @@ export default function LadderPage() {
                     { value: "all", label: "Last 5 years" },
                   ]}
                 />
-                <Select
-                  size="xs"
-                  placeholder="All divisions"
-                  clearable
-                  data={divisions}
-                  value={division}
-                  onChange={(v) => {
-                    setDivision(v);
-                    setShown(PAGE);
-                  }}
-                  w={200}
-                />
-                <TextInput size="xs" placeholder="Find a fighter" value={query} onChange={(e) => setQuery(e.currentTarget.value)} w={180} />
+                {/* The two boxes side by side, on phones too. */}
+                <Group gap="sm" wrap="nowrap" style={{ flex: "1 1 340px", maxWidth: 400 }}>
+                  <TextInput size="xs" placeholder="Find a fighter" value={query} onChange={(e) => setQuery(e.currentTarget.value)} style={{ flex: 1, minWidth: 0 }} />
+                  <Select
+                    size="xs"
+                    placeholder="All divisions"
+                    clearable
+                    data={divisions}
+                    value={division}
+                    onChange={(v) => {
+                      setDivision(v);
+                      setShown(PAGE);
+                    }}
+                    style={{ flex: 1, minWidth: 0 }}
+                  />
+                </Group>
               </Group>
 
               {scope === "allTime" ? (
@@ -240,6 +244,8 @@ const year = (d: string) => d.slice(0, 4);
 function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { rows: { r: AllTimeRow; place: number }[] | null; query: string; shown: number; onMore: () => void; history: History; pages: Set<string> }) {
   const navigate = useNavigate();
   const [sort, setSort] = useState<"peak" | "final">("final");
+  // Phones have room for one rating column: its header switches it between final and peak.
+  const one = useMediaQuery("(max-width: 35.99em)") ?? false;
   // By where they ended (the default) or by their best ever; the places follow the sort.
   const rows = useMemo(
     () =>
@@ -252,8 +258,8 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
   );
   if (!rows) return <PageLoader />;
   const list = (query ? rows.filter(({ r }) => r.name.toLowerCase().includes(query)) : rows).slice(0, shown);
-  const SortHead = ({ by, children, from }: { by: "peak" | "final"; children: string; from?: "xs" }) => (
-    <Table.Th ta="right" visibleFrom={from}>
+  const SortHead = ({ by, children }: { by: "peak" | "final"; children: string }) => (
+    <Table.Th ta="right">
       <UnstyledButton className="elo-sort" data-on={sort === by || undefined} onClick={() => setSort(by)} aria-pressed={sort === by} title={`Sort by ${children.toLowerCase()} Elo`}>
         {children}
         <span aria-hidden>{sort === by ? " ↓" : ""}</span>
@@ -268,8 +274,24 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
             <Table.Tr>
               <Table.Th w={44}>#</Table.Th>
               <Table.Th>Fighter</Table.Th>
-              <SortHead by="final">Final</SortHead>
-              <SortHead by="peak" from="xs">Peak</SortHead>
+              {one ? (
+                <Table.Th ta="right">
+                  <UnstyledButton
+                    className="elo-sort"
+                    data-on
+                    onClick={() => setSort(sort === "final" ? "peak" : "final")}
+                    title={`Sort by ${sort === "final" ? "peak" : "final"} Elo instead`}
+                  >
+                    {sort === "final" ? "Final" : "Peak"}
+                    <span aria-hidden> ⇅</span>
+                  </UnstyledButton>
+                </Table.Th>
+              ) : (
+                <>
+                  <SortHead by="final">Final</SortHead>
+                  <SortHead by="peak">Peak</SortHead>
+                </>
+              )}
               <Table.Th ta="right" visibleFrom="xs">Peaked</Table.Th>
               <Table.Th visibleFrom="sm">Record</Table.Th>
             </Table.Tr>
@@ -285,12 +307,20 @@ function AllTimeTable({ rows: byPeak, query, shown, onMore, history, pages }: { 
                   <Table.Td>
                     <FighterCell f={{ ...r, note: `${r.weight_class} · ${year(r.first)}–${year(r.last)}` }} history={history} />
                   </Table.Td>
-                  <Table.Td ta="right" fw={sort === "final" ? 800 : 400} c={sort === "final" ? undefined : "dimmed"}>
-                    {r.final}
-                  </Table.Td>
-                  <Table.Td ta="right" visibleFrom="xs" fw={sort === "peak" ? 800 : 400} c={sort === "peak" ? undefined : "dimmed"}>
-                    {r.peak}
-                  </Table.Td>
+                  {one ? (
+                    <Table.Td ta="right" fw={800}>
+                      {sort === "final" ? r.final : r.peak}
+                    </Table.Td>
+                  ) : (
+                    <>
+                      <Table.Td ta="right" fw={sort === "final" ? 800 : 400} c={sort === "final" ? undefined : "dimmed"}>
+                        {r.final}
+                      </Table.Td>
+                      <Table.Td ta="right" fw={sort === "peak" ? 800 : 400} c={sort === "peak" ? undefined : "dimmed"}>
+                        {r.peak}
+                      </Table.Td>
+                    </>
+                  )}
                   <Table.Td ta="right" visibleFrom="xs" c="dimmed">
                     {year(r.peakDate)}
                   </Table.Td>
