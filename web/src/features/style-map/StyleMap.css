@@ -45,7 +45,8 @@
 .math-answer {
   display: block;
   width: 100%;
-  padding: 10px 12px;
+  max-width: 360px; /* a compact strip, not a banner across the column */
+  padding: 6px 10px;
   border-radius: 5px;
   border: 1px solid var(--line-strong);
   border-left: 3px solid #e03131;
