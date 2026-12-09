@@ -13,7 +13,8 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { usePickemTag } from "../features/pickem/usePickem";
 import { countPage } from "./goatcounter";
 import { lazyPage } from "./lazyPage";
-import { ICONS, type NavItem, NavMenu, NavTabs } from "./NavTabs";
+import { inNativeApp } from "./native";
+import { ICONS, type NavItem, NavMenu, NavTabs, TabBar } from "./NavTabs";
 import "./NewBadge.css";
 // With the app's first styles: the fighter and card pages are readable before any code has run.
 import "../features/seo/seo.css";
@@ -36,14 +37,20 @@ const SeoPage = lazyPage(() => import("../features/seo/SeoPage"));
 // The tabs: across the header on wider screens, behind the header's menu button on phones. `fresh` tabs get a tag ("NEW", or `tag`). Fighter Lab first: it's the landing page.
 // Pick'em only where accounts are on.
 const NAV: NavItem[] = [
-  { to: "/fighter-lab", label: "Fighter Lab", icon: ICONS.map },
-  ...(accountsEnabled ? [{ to: "/pickem", label: "Pick'em", icon: ICONS.picks }] : []),
-  { to: "/predictor", label: "Predictor", icon: ICONS.predictor },
+  { to: "/fighter-lab", label: "Fighter Lab", short: "Lab", icon: ICONS.map },
+  ...(accountsEnabled ? [{ to: "/pickem", label: "Pick'em", short: "Picks", icon: ICONS.picks }] : []),
+  { to: "/predictor", label: "Predictor", short: "Predict", icon: ICONS.predictor },
   { to: "/mma-math", label: "MMA Math", icon: ICONS.math, fresh: !accountsEnabled },
   { to: "/ladder", label: "Elo", icon: ICONS.ladder },
   { to: "/fighters", label: "Fighters", icon: ICONS.fighters },
   { to: "/about", label: "About", icon: ICONS.about },
 ];
+
+// Inside the iPhone app: the page runs under the status bar (its height, the safe-area inset, is
+// added to the header) and the pages are in a tab bar at the bottom, as in apps, instead of the
+// menu button. The app's main tabs; the rest are under "More".
+const APP = inNativeApp();
+const APP_TABS = ["/fighter-lab", ...(accountsEnabled ? ["/pickem"] : []), "/predictor", "/ladder"];
 
 // The header: the desk's own dark, a shade deeper than behind the pages.
 const BAR = { background: "#121315" };
@@ -105,11 +112,15 @@ export function App() {
   }, [pathname]);
 
   return (
-    <AppShell header={{ height: 56 }} padding={{ base: "xs", sm: "md" }}>
+    <AppShell
+      header={{ height: APP ? "calc(56px + env(safe-area-inset-top, 0px))" : 56 }}
+      footer={APP ? { height: "calc(54px + env(safe-area-inset-bottom, 0px))" } : undefined}
+      padding={{ base: "xs", sm: "md" }}
+    >
       {/* The plain arena behind every page. */}
       <ArenaBackdrop />
       {/* Dark glass rather than flat grey, so the arena's colours show through the menu. */}
-      <AppShell.Header style={{ ...BAR, borderBottom: "1px solid rgba(255, 255, 255, 0.08)" }}>
+      <AppShell.Header style={{ ...BAR, borderBottom: "1px solid rgba(255, 255, 255, 0.08)", paddingTop: APP ? "env(safe-area-inset-top, 0px)" : undefined }}>
         <Group h="100%" px={{ base: "sm", sm: "md" }} justify="space-between" wrap="nowrap">
           <Anchor component={Link} to="/" c="inherit" underline="never">
             <Group gap={8} wrap="nowrap">
@@ -132,12 +143,20 @@ export function App() {
                 </Suspense>
               </Group>
             )}
-            <Group hiddenFrom="sm" gap={0}>
-              <NavMenu items={nav} active={active} />
-            </Group>
+            {!APP && (
+              <Group hiddenFrom="sm" gap={0}>
+                <NavMenu items={nav} active={active} />
+              </Group>
+            )}
           </Group>
         </Group>
       </AppShell.Header>
+
+      {APP && (
+        <AppShell.Footer style={{ ...BAR, borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
+          <TabBar items={nav} active={active} main={APP_TABS} />
+        </AppShell.Footer>
+      )}
 
       <AppShell.Main>
         <Suspense fallback={<PageLoader />}>

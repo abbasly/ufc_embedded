@@ -12,6 +12,7 @@ import { Link } from "react-router-dom";
 export interface NavItem {
   to: string;
   label: string;
+  short?: string; // the app's tab bar label, if shorter
   icon: ReactNode;
   fresh?: boolean; // gets a tag ("NEW", or `tag`)
   tag?: string;
@@ -85,17 +86,9 @@ export function NavTabs({ items, active }: Props) {
 
 /** Phones: the menu button (three lines, turning into a cross) and the pages it opens, a sheet
  * dropping down from under the header, one row per page with its icon. A dot on the button while
- * a page has a tag (Pick'em's countdown), so it isn't missed with the menu shut. Closes on a
- * page picked, a tap outside, Escape, or the page changing. */
+ * a page has a tag (Pick'em's countdown), so it isn't missed with the menu shut. */
 export function NavMenu({ items, active }: Props) {
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [active]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
   const tagged = items.some((item) => item.fresh);
   return (
     <>
@@ -103,34 +96,79 @@ export function NavMenu({ items, active }: Props) {
         <Burger opened={open} onClick={() => setOpen((o) => !o)} size="sm" color="var(--mantine-color-gray-2)" aria-label={open ? "Close the menu" : "Open the menu"} aria-expanded={open} aria-controls="nav-menu" />
         {tagged && !open && <span className="nav-new-dot" aria-hidden />}
       </span>
-      {createPortal(
-        <div className="nav-menu" data-open={open || undefined}>
-          <div className="nav-menu-scrim" onClick={() => setOpen(false)} aria-hidden />
-          <nav id="nav-menu" className="nav-menu-sheet" aria-label="Pages" hidden={!open}>
-            {items.map((item, k) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className="nav-menu-item"
-                style={{ "--k": k } as CSSProperties}
-                data-active={item.to === active || undefined}
-                aria-current={item.to === active ? "page" : undefined}
-                onClick={() => setOpen(false)}
-              >
-                <span className="nav-menu-icon">{item.icon}</span>
-                <span className="nav-menu-label">{item.label}</span>
-                {item.fresh && (
-                  <span className="nav-new" data-live={item.live || undefined}>
-                    {item.tag ?? "NEW"}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </nav>
-        </div>,
-        document.body,
-      )}
+      <NavSheet items={items} active={active} open={open} onClose={() => setOpen(false)} from="top" />
     </>
+  );
+}
+
+/** The iPhone app: a tab bar along the bottom, as apps have, with the main pages and "More" for
+ * the rest (the same sheet as the website's menu, rising from the bar). The thumb reaches it,
+ * and it keeps clear of the home indicator. */
+export function TabBar({ items, active, main }: Props & { main: string[] }) {
+  const [more, setMore] = useState(false);
+  const tabs = main.map((to) => items.find((item) => item.to === to)).filter((item): item is NavItem => !!item);
+  const rest = items.filter((item) => !main.includes(item.to));
+  const inRest = rest.some((item) => item.to === active);
+  return (
+    <>
+      <nav className="tab-bar" aria-label="Pages">
+        {tabs.map((item) => (
+          <Link key={item.to} to={item.to} className="tab-bar-tab" data-active={(item.to === active && !more) || undefined} aria-current={item.to === active ? "page" : undefined} onClick={() => setMore(false)}>
+            <span className="nav-icon">
+              {item.icon}
+              {item.fresh && <span className="nav-new-dot" />}
+            </span>
+            <span className="tab-bar-label">{item.short ?? item.label}</span>
+          </Link>
+        ))}
+        <button type="button" className="tab-bar-tab" data-active={more || inRest || undefined} onClick={() => setMore((m) => !m)} aria-expanded={more} aria-controls="nav-menu">
+          <span className="nav-icon">{ICONS.more}</span>
+          <span className="tab-bar-label">More</span>
+        </button>
+      </nav>
+      <NavSheet items={rest} active={active} open={more} onClose={() => setMore(false)} from="bottom" />
+    </>
+  );
+}
+
+/** The pages as a sheet over a dimmed page, one row per page with its icon; rows come in one
+ * after another. Closes on a page picked, a tap outside, Escape, or the page changing. */
+function NavSheet({ items, active, open, onClose, from }: Props & { open: boolean; onClose: () => void; from: "top" | "bottom" }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => close.current(), [active]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return createPortal(
+    <div className="nav-menu" data-open={open || undefined} data-from={from}>
+      <div className="nav-menu-scrim" onClick={onClose} aria-hidden />
+      <nav id="nav-menu" className="nav-menu-sheet" aria-label="More pages" hidden={!open}>
+        {items.map((item, k) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="nav-menu-item"
+            style={{ "--k": k } as CSSProperties}
+            data-active={item.to === active || undefined}
+            aria-current={item.to === active ? "page" : undefined}
+            onClick={onClose}
+          >
+            <span className="nav-menu-icon">{item.icon}</span>
+            <span className="nav-menu-label">{item.label}</span>
+            {item.fresh && (
+              <span className="nav-new" data-live={item.live || undefined}>
+                {item.tag ?? "NEW"}
+              </span>
+            )}
+          </Link>
+        ))}
+      </nav>
+    </div>,
+    document.body,
   );
 }
 
@@ -191,6 +229,14 @@ export const ICONS = {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5" />
       <circle cx="12" cy="8" r="0.6" fill="currentColor" />
+    </>,
+  ),
+  // three dots: more pages
+  more: svg(
+    <>
+      <circle cx="5" cy="12" r="1.3" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+      <circle cx="19" cy="12" r="1.3" fill="currentColor" />
     </>,
   ),
   // head and shoulders: the fighters

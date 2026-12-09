@@ -2,10 +2,13 @@
 // manifest in public/. Chrome and Edge (Android, desktop) offer an install prompt the page can
 // open; iPhones and iPads can't be prompted, nor can other Android browsers, so they get the two
 // steps to do it by hand. Hidden
-// once installed (the app runs "standalone") and where installing isn't possible.
+// once installed (the app runs "standalone"), inside the iPhone app, and where installing isn't
+// possible.
 
 import { Button, CloseButton, Group, Modal, Paper, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
+
+import { inNativeApp } from "./native";
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -28,9 +31,11 @@ if (typeof window !== "undefined") {
   });
 }
 
+// Inside the iPhone app it's installed already, as an app.
 const installed = () =>
-  typeof window !== "undefined" &&
-  (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  inNativeApp() ||
+  (typeof window !== "undefined" &&
+  (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true));
 const isIos = () => typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
 
