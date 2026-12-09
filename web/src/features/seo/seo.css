@@ -1603,10 +1603,20 @@ html {
     grid-column: 1;
     grid-row: 2;
     min-width: 0;
+    /* Into the page's left margin, which its outer labels can share: a bigger radar, its
+       centre a little left, the gap to the card unchanged. */
+    margin-left: -18px;
+    width: calc(100% + 18px);
+    max-width: none;
+  }
+  .seo-profile .seo-radar-wrap .seo-radar {
+    width: 100%;
   }
   .seo-profile .seo-card-col {
     grid-column: 2;
     grid-row: 2;
+    /* Likewise into the right margin: a slightly bigger card, further right. */
+    margin-right: -14px;
   }
   .seo-profile .seo-card {
     width: 100%;
@@ -1616,8 +1626,10 @@ html {
   /* The share button under the small card: small too. */
   .seo-profile .seo-card .mantine-Button-root {
     /* Mantine sets these on the button itself (inline): hence !important. */
-    --button-height: 30px !important;
-    --button-padding-x: 8px !important;
+    --button-height: 26px !important;
+    --button-padding-x: 12px !important;
+    width: auto;
+    align-self: center;
   }
   .seo-profile .seo-card .mantine-Button-label {
     font-size: 11.5px;
