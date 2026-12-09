@@ -1,30 +1,30 @@
-// The site's tabs: across the header on wider screens, as a bottom tab bar on phones. In both,
-// a pill slides to the selected tab (measured from the tabs themselves, so it fits any label).
+// The site's tabs: across the header on wider screens, a red underline sliding to the selected
+// tab (measured from the tabs themselves, so it fits any label). On phones the pages are behind a
+// menu button in the header instead (NavMenu), so the screen is left to the page.
 
 import "./NavTabs.css";
 
-import { UnstyledButton } from "@mantine/core";
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { Burger, UnstyledButton } from "@mantine/core";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 
 export interface NavItem {
   to: string;
   label: string;
-  short?: string; // the bottom bar's label, if shorter
   icon: ReactNode;
   fresh?: boolean; // gets a tag ("NEW", or `tag`)
   tag?: string;
   live?: boolean; // the tag says something is happening right now (styled red, with a dot)
-  topOnly?: boolean; // not in the phones' bottom bar, which has no room left
+  topOnly?: boolean; // left out of the header on tablets, which have no room left
 }
 
 interface Props {
   items: NavItem[];
   active: string; // the current path
-  placement: "top" | "bottom";
 }
 
-export function NavTabs({ items, active, placement }: Props) {
+export function NavTabs({ items, active }: Props) {
   const bar = useRef<HTMLDivElement>(null);
   const tabs = useRef(new Map<string, HTMLElement>());
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -50,14 +50,14 @@ export function NavTabs({ items, active, placement }: Props) {
   }, [measure]);
 
   return (
-    <nav ref={bar} className="nav-tabs" data-placement={placement} aria-label="Pages">
+    <nav ref={bar} className="nav-tabs" aria-label="Pages">
       <span
         className="nav-pill"
         data-ready={ready || undefined}
         aria-hidden
         style={pill ? { transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h, opacity: 1 } : { opacity: 0 }}
       />
-      {items.filter((item) => placement === "top" || !item.topOnly).map((item) => (
+      {items.map((item) => (
         <UnstyledButton
           key={item.to}
           component={Link}
@@ -71,14 +71,8 @@ export function NavTabs({ items, active, placement }: Props) {
             else tabs.current.delete(item.to);
           }}
         >
-          {placement === "bottom" && (
-            <span className="nav-icon">
-              {item.icon}
-              {item.fresh && <span className="nav-new-dot" />}
-            </span>
-          )}
-          <span className="nav-label">{placement === "bottom" ? (item.short ?? item.label) : item.label}</span>
-          {placement === "top" && item.fresh && (
+          <span className="nav-label">{item.label}</span>
+          {item.fresh && (
             <span className="nav-new" data-live={item.live || undefined}>
               {item.tag ?? "NEW"}
             </span>
@@ -89,7 +83,58 @@ export function NavTabs({ items, active, placement }: Props) {
   );
 }
 
-// Small line icons for the bottom bar (24px grid, drawn with the text colour).
+/** Phones: the menu button (three lines, turning into a cross) and the pages it opens, a sheet
+ * dropping down from under the header, one row per page with its icon. A dot on the button while
+ * a page has a tag (Pick'em's countdown), so it isn't missed with the menu shut. Closes on a
+ * page picked, a tap outside, Escape, or the page changing. */
+export function NavMenu({ items, active }: Props) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [active]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  const tagged = items.some((item) => item.fresh);
+  return (
+    <>
+      <span className="nav-burger">
+        <Burger opened={open} onClick={() => setOpen((o) => !o)} size="sm" color="var(--mantine-color-gray-2)" aria-label={open ? "Close the menu" : "Open the menu"} aria-expanded={open} aria-controls="nav-menu" />
+        {tagged && !open && <span className="nav-new-dot" aria-hidden />}
+      </span>
+      {createPortal(
+        <div className="nav-menu" data-open={open || undefined}>
+          <div className="nav-menu-scrim" onClick={() => setOpen(false)} aria-hidden />
+          <nav id="nav-menu" className="nav-menu-sheet" aria-label="Pages" hidden={!open}>
+            {items.map((item, k) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="nav-menu-item"
+                style={{ "--k": k } as CSSProperties}
+                data-active={item.to === active || undefined}
+                aria-current={item.to === active ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                <span className="nav-menu-icon">{item.icon}</span>
+                <span className="nav-menu-label">{item.label}</span>
+                {item.fresh && (
+                  <span className="nav-new" data-live={item.live || undefined}>
+                    {item.tag ?? "NEW"}
+                  </span>
+                )}
+              </Link>
+            ))}
+          </nav>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+// Small line icons for the phone menu (24px grid, drawn with the text colour).
 const svg = (children: ReactNode) => (
   <svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {children}

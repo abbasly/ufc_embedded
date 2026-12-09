@@ -13,7 +13,7 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { usePickemTag } from "../features/pickem/usePickem";
 import { countPage } from "./goatcounter";
 import { lazyPage } from "./lazyPage";
-import { ICONS, type NavItem, NavTabs } from "./NavTabs";
+import { ICONS, type NavItem, NavMenu, NavTabs } from "./NavTabs";
 import "./NewBadge.css";
 // With the app's first styles: the fighter and card pages are readable before any code has run.
 import "../features/seo/seo.css";
@@ -33,20 +33,19 @@ const PlayerPage = lazyPage(() => import("../features/profile/PlayerPage"));
 const AdminPage = lazyPage(() => import("../features/admin/AdminPage"));
 const SeoPage = lazyPage(() => import("../features/seo/SeoPage"));
 
-// The tabs: across the header on wider screens, a bottom tab bar on phones (with the `short`
-// labels). `fresh` tabs get a tag ("NEW", or `tag`). Fighter Lab first: it's the landing page.
+// The tabs: across the header on wider screens, behind the header's menu button on phones. `fresh` tabs get a tag ("NEW", or `tag`). Fighter Lab first: it's the landing page.
 // Pick'em only where accounts are on.
 const NAV: NavItem[] = [
-  { to: "/fighter-lab", label: "Fighter Lab", short: "Lab", icon: ICONS.map },
-  ...(accountsEnabled ? [{ to: "/pickem", label: "Pick'em", short: "Picks", icon: ICONS.picks }] : []),
-  { to: "/predictor", label: "Predictor", short: "Predict", icon: ICONS.predictor },
-  { to: "/mma-math", label: "MMA Math", short: "Math", icon: ICONS.math, fresh: !accountsEnabled },
+  { to: "/fighter-lab", label: "Fighter Lab", icon: ICONS.map },
+  ...(accountsEnabled ? [{ to: "/pickem", label: "Pick'em", icon: ICONS.picks }] : []),
+  { to: "/predictor", label: "Predictor", icon: ICONS.predictor },
+  { to: "/mma-math", label: "MMA Math", icon: ICONS.math, fresh: !accountsEnabled },
   { to: "/ladder", label: "Elo", icon: ICONS.ladder },
   { to: "/fighters", label: "Fighters", icon: ICONS.fighters },
   { to: "/about", label: "About", icon: ICONS.about },
 ];
 
-// The header and the phone tab bar: the desk's own dark, a shade deeper than behind the pages.
+// The header: the desk's own dark, a shade deeper than behind the pages.
 const BAR = { background: "#121315" };
 
 // Browser tab titles (also what search results show); keep in sync with scripts/route-previews.mjs.
@@ -83,6 +82,7 @@ export function App() {
   const pathname = useLocation().pathname.replace(/(.)\/$/, "$1");
   // Pick'em's tab says when the next card closes (or that one is live), to bring people in.
   const pickem = usePickemTag();
+  const active = pathname.startsWith("/fighters/") ? "/fighters" : pathname;
   const nav = NAV.map((item) => (item.to === "/pickem" && pickem ? { ...item, fresh: true, tag: pickem.text, live: pickem.live } : item));
   useEffect(() => {
     // Pages not listed (player pages, admin, not found) set their own title.
@@ -105,8 +105,7 @@ export function App() {
   }, [pathname]);
 
   return (
-    // The bottom tab bar only on phones (below "sm"): its height is 0 from there up.
-    <AppShell header={{ height: 56 }} footer={{ height: { base: "calc(62px + env(safe-area-inset-bottom, 0px))", sm: 0 } }} padding={{ base: "xs", sm: "md" }}>
+    <AppShell header={{ height: 56 }} padding={{ base: "xs", sm: "md" }}>
       {/* The plain arena behind every page. */}
       <ArenaBackdrop />
       {/* Dark glass rather than flat grey, so the arena's colours show through the menu. */}
@@ -122,7 +121,7 @@ export function App() {
           </Anchor>
           <Group gap="xs" wrap="nowrap">
             <Group visibleFrom="sm" gap={0}>
-              <NavTabs items={nav} active={pathname.startsWith("/fighters/") ? "/fighters" : pathname} placement="top" />
+              <NavTabs items={nav} active={active} />
             </Group>
             <FighterSearch />
             {/* Sign in / account menu: only when accounts are on (src/backend). */}
@@ -133,13 +132,12 @@ export function App() {
                 </Suspense>
               </Group>
             )}
+            <Group hiddenFrom="sm" gap={0}>
+              <NavMenu items={nav} active={active} />
+            </Group>
           </Group>
         </Group>
       </AppShell.Header>
-
-      <AppShell.Footer hiddenFrom="sm" style={{ ...BAR, borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
-        <NavTabs items={nav} active={pathname.startsWith("/fighters/") ? "/fighters" : pathname} placement="bottom" />
-      </AppShell.Footer>
 
       <AppShell.Main>
         <Suspense fallback={<PageLoader />}>

@@ -30,7 +30,7 @@
   animation: chapter-nudge 2.4s ease-in-out infinite;
 }
 /* The next chapter's button stays on screen while its chapter is: docked to the bottom of the
-   window (above the phone's tab bar), until its own place in the page scrolls into view. */
+   window, until its own place in the page scrolls into view. */
 .chapter-next-dock {
   position: sticky;
   bottom: 14px;
@@ -44,7 +44,7 @@
 }
 @media (max-width: 48em) {
   .chapter-next-dock {
-    bottom: calc(62px + 10px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }
 @keyframes chapter-nudge {

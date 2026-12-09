@@ -1,17 +1,10 @@
-/* The tabs and their sliding pill. "top": a row in the header; "bottom": the phone tab bar,
-   six equal tabs with an icon over a label. */
+/* The header's tabs and their sliding underline (wider screens), and the phones' menu. */
 
 .nav-tabs {
   position: relative;
   display: flex;
   align-items: center;
-}
-.nav-tabs[data-placement="top"] {
   gap: 2px;
-}
-.nav-tabs[data-placement="bottom"] {
-  height: 100%;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 }
 
 /* The selected tab's pill, behind the labels. It moves with transform, so the slide is smooth. */
@@ -32,15 +25,10 @@
     opacity 0.2s;
 }
 /* At the top the selected tab is underlined in red, like a heading on the sheets below. */
-.nav-tabs[data-placement="top"] .nav-pill {
+.nav-tabs .nav-pill {
   border-radius: 0;
   background: transparent;
   box-shadow: inset 0 -2.5px 0 var(--mantine-color-red-6);
-}
-.nav-tabs[data-placement="bottom"] .nav-pill {
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
 }
 
 .nav-tab {
@@ -58,44 +46,20 @@
   color: var(--mantine-color-white);
 }
 
-.nav-tabs[data-placement="top"] .nav-tab {
+.nav-tabs .nav-tab {
   padding: 4px 12px;
   border-radius: 8px;
   font-size: var(--mantine-font-size-sm);
   line-height: 1.55;
 }
-.nav-tabs[data-placement="top"] .nav-tab:not([data-active]):hover {
+.nav-tabs .nav-tab:not([data-active]):hover {
   color: var(--mantine-color-white);
 }
 /* Room for the tag, which sticks out past the tab's right edge. */
-.nav-tabs[data-placement="top"] .nav-tab:has(.nav-new) {
+.nav-tabs .nav-tab:has(.nav-new) {
   margin-right: 10px;
 }
 
-.nav-tabs[data-placement="bottom"] .nav-tab {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  border-radius: 12px;
-  font-size: 11px;
-  color: var(--mantine-color-gray-5);
-}
-.nav-tabs[data-placement="bottom"] .nav-tab[data-active] {
-  color: var(--mantine-color-white);
-}
-.nav-icon {
-  position: relative;
-  display: flex;
-}
-.nav-icon .nav-new-dot {
-  top: -3px;
-  right: -5px;
-}
 .nav-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,5 +77,108 @@
 @media (max-width: 960px) {
   .nav-tab[data-top-only] {
     display: none;
+  }
+}
+
+/* Phones: the menu button, and the sheet it drops from under the header (56px), over a dimmed
+   page. Rows come in one after another. */
+.nav-burger {
+  position: relative;
+  display: flex;
+}
+.nav-burger .nav-new-dot {
+  top: 0;
+  right: -4px;
+}
+.nav-menu {
+  position: fixed;
+  inset: 56px 0 0;
+  z-index: 190; /* over the page (it starts under the header), under popups (Mantine: 300) */
+  pointer-events: none;
+}
+.nav-menu-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.nav-menu-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 0 14px 14px;
+  background: #121315;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  transform: translateY(-12px);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.2s;
+}
+.nav-menu-sheet[hidden] {
+  display: flex; /* kept laid out, so it can slide away; hidden from readers and taps */
+  visibility: hidden;
+  transition: transform 0.2s, opacity 0.2s, visibility 0s 0.2s;
+}
+.nav-menu[data-open] {
+  pointer-events: auto;
+}
+.nav-menu[data-open] .nav-menu-scrim {
+  opacity: 1;
+}
+.nav-menu[data-open] .nav-menu-sheet {
+  transform: none;
+  opacity: 1;
+}
+.nav-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 10px;
+  border-radius: 10px;
+  color: var(--mantine-color-gray-3);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav-menu[data-open] .nav-menu-item {
+  animation: nav-menu-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--k, 0) * 25ms);
+}
+.nav-menu-item:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.nav-menu-item[data-active] {
+  color: var(--mantine-color-white);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 3px 0 0 var(--mantine-color-red-6);
+}
+.nav-menu-icon {
+  display: flex;
+  color: var(--mantine-color-gray-5);
+}
+.nav-menu-item[data-active] .nav-menu-icon {
+  color: var(--mantine-color-red-5);
+}
+/* The tag in a row: after the label, not pinned to a corner. */
+.nav-menu-item .nav-new {
+  position: static;
+  margin-left: auto;
+}
+@keyframes nav-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu-scrim,
+  .nav-menu-sheet {
+    transition: none;
+  }
+  .nav-menu[data-open] .nav-menu-item {
+    animation: none;
   }
 }

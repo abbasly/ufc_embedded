@@ -94,7 +94,7 @@ export function FightersIndex({ page }: { page: IndexPage }) {
   useEffect(() => setActive(0), [query]);
   const open = focused && query.trim() !== "";
   // The box sits low on the first screen: when the matches open, scroll just enough to show them
-  // (above the phone's tab bar and keyboard), never past the box's own top.
+  // (above a phone's keyboard), never past the box's own top.
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panel.current;

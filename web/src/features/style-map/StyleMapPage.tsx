@@ -254,11 +254,13 @@ export default function StyleMapPage() {
             {(mathOpen || selected) && " · click a fighter again for their page"}
           </Text>
         </Group>
-        {/* The plot: a dark screen. */}
+        {/* The plot: a dark screen. On phones a lane is left free to its right: the map takes
+            every drag on it (to rotate), so the page scrolls by a thumb in the lane. */}
+        <div className="map-wrap">
         <Paper
           withBorder
           pos="relative"
-          h={{ base: "65vh", md: "calc(100vh - 150px)" }}
+          h={{ base: "62vh", md: "calc(100vh - 150px)" }}
           style={{ overflow: "hidden", background: "#121315" }}
         >
           <ErrorBoundary
@@ -318,6 +320,12 @@ export default function StyleMapPage() {
             {shownCount} of {data.fighters.length} fighters · {dims === 3 ? "drag to rotate, " : "drag to pan, "}{narrow ? "pinch" : "scroll"} to zoom
           </Text>
         </Paper>
+        <div className="map-scroll-lane" aria-hidden>
+          <svg width="12" height="40" viewBox="0 0 12 40" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 7 6 3l4 4M2 33l4 4 4-4M6 3v34" />
+          </svg>
+        </div>
+        </div>
       </Grid.Col>
 
       <Grid.Col span={{ base: 12, md: 3 }} order={{ base: mathOpen ? 2 : 3, md: 3 }}>

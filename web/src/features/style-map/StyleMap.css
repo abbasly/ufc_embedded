@@ -151,3 +151,30 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* The map and, on phones, the lane beside it for scrolling the page (the map keeps every drag
+   for itself). The lane is plain page, marked by a faint track with an up-down arrow. */
+.map-wrap {
+  position: relative;
+}
+.map-scroll-lane {
+  display: none;
+}
+@media (max-width: 62em) {
+  .map-wrap {
+    padding-right: 30px;
+  }
+  .map-scroll-lane {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--mantine-color-gray-6);
+  }
+}

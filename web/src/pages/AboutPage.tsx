@@ -151,8 +151,8 @@ function CountUp({ to, start, year }: { to: number; start: number; year?: boolea
  * curved lines for what feeds what, and a beat running through them like a forward pass: a soft
  * wave sweeps from the data into the pipeline, flows on into the pages, then rests. Hovering (or focusing) a node lights its whole path, from the
  * data it comes from to the pages it feeds. The lines are measured from the laid-out nodes
- * (offsets, so the entrance animation doesn't throw them off) and redrawn on resize. Phones stack
- * the columns and leave the lines out. */
+ * (offsets, so the entrance animation doesn't throw them off) and redrawn on resize. Phones get
+ * the same graph, smaller, with the lines kept close to the text in the narrower gutters. */
 function HowItFits({ first }: { first: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [on, setOn] = useState<string | null>(null);
@@ -177,10 +177,12 @@ function HowItFits({ first }: { first: number }) {
       edges.flatMap(([a, b]) => {
         const p = at(a);
         const q = at(b);
-        if (!p || !q || q.left - p.left < 60) return []; // stacked (phones): no lines
-        // Nodes are as wide as their text: a line leaves where its row's text ends.
-        const x1 = p.right + 8;
-        const x2 = q.left - 8;
+        if (!p || !q || q.left - p.left < 60) return []; // stacked: no lines
+        // Nodes are as wide as their text: a line leaves where its row's text ends, a little
+        // after it (less in a phone's narrow gutters, so the line still shows).
+        const gap = Math.min(8, Math.max(2, (q.left - p.right) / 6));
+        const x1 = p.right + gap;
+        const x2 = q.left - gap;
         const dx = (x2 - x1) * 0.55;
         const d = `M ${x1} ${p.y} C ${x1 + dx} ${p.y}, ${x2 - dx} ${q.y}, ${x2} ${q.y}`;
         return [{ key: `${a}>${b}`, d, x1, y1: p.y, x2, y2: q.y, layer: column.get(a) ?? 0 }];

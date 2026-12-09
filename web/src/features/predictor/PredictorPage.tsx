@@ -174,11 +174,13 @@ export default function PredictorPage() {
         )}
         <Container size={fightWidth ?? "lg"} w="100%" pos="relative" style={{ zIndex: 1 }}>
         <Stack gap="md" className={matchup ? "chapter-leave" : undefined}>
-          <Grid align="stretch">
-            <Grid.Col span={{ base: 12, md: 3.75 }}>
+          {/* Corner, verdict, corner; on phones the two cards side by side (they scale as a whole,
+              like the desktop's), the verdict under them. */}
+          <Grid align="stretch" gap={{ base: "xs", md: "md" }}>
+            <Grid.Col span={{ base: 6, md: 3.75 }}>
               <FighterCard fighter={a} options={options} value={aId} onChange={(v) => set("a", v)} />
             </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 4.5 }}>
+            <Grid.Col span={{ base: 12, md: 4.5 }} order={{ base: 3, md: 2 }}>
               <Stack h="100%" justify="center" gap="md" py="md" data-content>
                 {matchup && <Verdict key={`${a.id}-${b.id}`} data={data} a={a} b={b} />}
                 <Center>
@@ -204,7 +206,7 @@ export default function PredictorPage() {
                 )}
               </Stack>
             </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 3.75 }}>
+            <Grid.Col span={{ base: 6, md: 3.75 }} order={{ base: 2, md: 3 }}>
               <FighterCard fighter={b} options={bOptions} value={bId} onChange={(v) => set("b", v)} />
             </Grid.Col>
           </Grid>
@@ -275,12 +277,13 @@ interface CardProps {
 }
 
 function FighterCard({ fighter, options, value: id, onChange }: CardProps) {
+  const narrow = useMediaQuery("(max-width: 48em)") ?? false;
   return (
-    <Stack gap="sm" maw={320} mx="auto" w="100%" data-content>
-      <Select searchable limit={200} data={options} value={id} onChange={onChange} placeholder="Pick a fighter" />
+    <Stack gap={narrow ? 6 : "sm"} maw={320} mx="auto" w="100%" data-content>
+      <Select searchable limit={200} data={options} value={id} onChange={onChange} placeholder="Pick a fighter" size={narrow ? "xs" : "sm"} />
       {fighter && <FighterTradingCard id={fighter.id} />}
       {fighter && (
-        <FighterPageLink id={fighter.id} size="sm" ta="center">
+        <FighterPageLink id={fighter.id} size={narrow ? "xs" : "sm"} ta="center">
           {fighter.name.split(" ").at(-1)}'s fighter page →
         </FighterPageLink>
       )}

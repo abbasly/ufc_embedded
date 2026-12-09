@@ -1,5 +1,5 @@
-/* A tag pinned to a nav tab's corner ("NEW", "2d left"): a small red tag. Phones get a dot
-   instead (the tabs are tight there). */
+/* A tag pinned to a nav tab's corner ("NEW", "2d left"): a small red tag. On phones the menu
+   button gets a dot, and the tag sits in the menu's row. */
 
 .nav-new {
   position: absolute;

@@ -737,7 +737,7 @@ html {
   padding-inline: clamp(16px, 3vw, 32px);
 }
 /* The first screen: the search in its middle, a hint at the bottom that the list is below.
-   The height leaves out the header (56px) and, on phones, the tab bar (62px). */
+   The height leaves out the header (56px). */
 .seo-finder {
   display: flex;
   flex-direction: column;
@@ -778,7 +778,7 @@ html {
 }
 @media (max-width: 48em) {
   .seo-finder {
-    min-height: calc(100svh - 56px - 62px - 2 * var(--mantine-spacing-xs, 10px) - 40px);
+    min-height: calc(100svh - 56px - 2 * var(--mantine-spacing-xs, 10px) - 40px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -819,14 +819,14 @@ html {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 3px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-  /* Header, box and margins above it; on phones the tab bar below too. */
+  /* Header, box and margins above it. */
   max-height: calc(100svh - 150px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 @media (max-width: 48em) {
   .seo-quick-panel {
-    max-height: calc(100svh - 56px - 62px - 90px);
+    max-height: calc(100svh - 56px - 90px);
   }
 }
 .seo-quick {
