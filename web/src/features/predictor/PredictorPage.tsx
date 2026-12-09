@@ -279,8 +279,9 @@ interface CardProps {
 function FighterCard({ fighter, options, value: id, onChange }: CardProps) {
   const narrow = useMediaQuery("(max-width: 48em)") ?? false;
   return (
-    <Stack gap={narrow ? 6 : "sm"} maw={320} mx="auto" w="100%" data-content>
-      <Select searchable limit={200} data={options} value={id} onChange={onChange} placeholder="Pick a fighter" size={narrow ? "xs" : "sm"} />
+    <Stack gap={narrow ? 12 : "sm"} maw={320} mx="auto" w="100%" data-content>
+      {/* Phones: the picker as wide as the card under it, with a little room between them. */}
+      <Select searchable limit={200} data={options} value={id} onChange={onChange} placeholder="Pick a fighter" size={narrow ? "xs" : "sm"} w={narrow ? "88%" : undefined} mx={narrow ? "auto" : undefined} rightSectionWidth={narrow ? 24 : undefined} styles={narrow ? { input: { paddingLeft: 8, paddingRight: 24 } } : undefined} />
       {/* Phones: a touch smaller than its half, for a gap between the two cards. */}
       {fighter && (
         <Box w={narrow ? "90%" : "100%"} mx="auto">
