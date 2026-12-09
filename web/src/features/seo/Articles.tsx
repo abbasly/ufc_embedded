@@ -62,7 +62,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
     <>
       <Crumbs trail={[{ name: "Fighters", path: "fighters" }, { name: page.name, path: null }]} />
       <div className="seo-profile">
-        <div>
+        <div className="seo-profile-main">
           <header className="seo-head">
             <div>
               <h1>{page.name}</h1>
