@@ -1605,12 +1605,16 @@ html {
     min-width: 0;
     /* Into the page's left margin, which its outer labels can share: a bigger radar, its
        centre a little left, the gap to the card unchanged. */
-    margin-left: -18px;
-    width: calc(100% + 18px);
+    margin-left: -26px;
+    width: calc(100% + 34px); /* the whole left margin, and most of the gap before the card */
     max-width: none;
   }
   .seo-profile .seo-radar-wrap .seo-radar {
     width: 100%;
+  }
+  /* The readout under it stays within the column the radar grew out of. */
+  .seo-profile .seo-radar-wrap .seo-radar-readout {
+    padding: 0 8px 0 26px;
   }
   .seo-profile .seo-card-col {
     grid-column: 2;
