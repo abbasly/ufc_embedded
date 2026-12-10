@@ -25,6 +25,12 @@ export interface Meta {
   title: string;
   description: string;
   jsonLd: Record<string, unknown>[];
+  /** When the page's content last changed (YYYY-MM-DD), for the sitemap; without it, the data's
+   * date (route-previews.mjs). */
+  lastmod?: string;
+  /** Kept out of search results (but reachable, and its links followed): pages too thin to be
+   * worth a search result, which would only lower how the rest of the site is judged. */
+  noindex?: boolean;
 }
 
 export interface Link {
@@ -127,6 +133,9 @@ export interface FightPage {
   tape: { label: string; a: string; b: string }[];
   history: { winner: string; method: string; date: string }[];
   predictorHref: string | null;
+  /** "How the fight looks": a few sentences written from the data (form, styles, ratings, MMA
+   * math, model against bookmakers), so each fight's page says something of its own. */
+  breakdown: string[];
 }
 
 export interface IndexPage {
@@ -272,6 +281,105 @@ export function styleStatGroups(styles: StyleMapData, f: { stats: Record<string,
 
 /** Every page, keyed by path. With ``only`` (a path), just that page: what the app shows, without
  * working out all 1,900 (half a second on a laptop, seconds on a phone). */
+/** A fight's breakdown (FightPage.breakdown): sentences from the data, each only when there's
+ * something to say. */
+function breakdown(
+  d: SeoData,
+  wins: ReturnType<typeof winsByFighter>,
+  a: PredictorFighter,
+  b: PredictorFighter,
+  pA: number | null,
+  pMarket: number | null,
+): string[] {
+  const mmaIndex = new Map(d.mma.fighters.map((f, i) => [f.id, i]));
+  const [la, lb] = [lastName(a.name), lastName(b.name)];
+  const out: string[] = [];
+
+  // Form: the last five UFC fights, and a streak of three or more.
+  const form = (f: PredictorFighter) => {
+    const me = mmaIndex.get(f.id);
+    if (me === undefined) return null;
+    const results = d.mma.fights.filter(([w, l]) => w === me || l === me).map(([w]) => (w === me ? "W" : "L")).reverse();
+    const last5 = results.slice(0, 5);
+    let streak = 0;
+    while (streak < results.length && results[streak] === results[0]) streak++;
+    return { won: last5.filter((r) => r === "W").length, of: last5.length, streak: streak >= 3 ? { n: streak, won: results[0] === "W" } : null };
+  };
+  const [fa, fb] = [form(a), form(b)];
+  if (fa && fb && fa.of && fb.of) {
+    const line = (name: string, f: NonNullable<typeof fa>, again: boolean) =>
+      `${name} ${f.won}-${f.of - f.won}${again ? "" : f.of === 1 ? " in a single UFC fight" : ` in the last ${f.of} UFC fights`}` +
+      (f.streak ? `, on a ${f.streak.n}-fight ${f.streak.won ? "winning" : "losing"} streak` : "");
+    out.push(`Form: ${line(la, fa, false)}; ${line(lb, fb, fa.of === fb.of)}.`);
+  }
+
+  // Styles: each one's style group and what they stand out in.
+  const styleById = new Map(d.styles.fighters.map((f) => [f.id, f]));
+  const style = (f: PredictorFighter) => {
+    const s = styleById.get(f.id);
+    if (!s) return null;
+    const cluster = d.styles.clusters.find((c) => c.id === s.cluster);
+    const best = d.styles.features
+      // In a sentence, without the rate's units: "knockdowns", not "knockdowns / 15 min".
+      .map((feature) => ({ label: feature.label.toLowerCase().replace(/\s*\/\s*(15 )?min$/, ""), p: s.percentiles[feature.key] ?? 0 }))
+      .filter((t) => t.p >= 0.85)
+      .sort((x, y) => y.p - x.p)
+      .slice(0, 2)
+      .map((t) => t.label);
+    return cluster ? { group: cluster.name.toLowerCase(), best } : null;
+  };
+  const [sa, sb] = [style(a), style(b)];
+  if (sa && sb) {
+    const strengths = (name: string, s: NonNullable<typeof sa>) =>
+      s.best.length ? `${name} is near the top of the UFC in ${s.best.join(" and ")}` : "";
+    const both = [strengths(la, sa), strengths(lb, sb)].filter(Boolean).join("; ");
+    out.push(
+      sa.group === sb.group
+        ? `Both are ${sa.group}${both ? `: ${both}` : ""}.`
+        : `A clash of styles: ${la} is one of the ${sa.group}, ${lb} one of the ${sb.group}${both ? `. ${both.replace(/^./, (c) => c.toUpperCase())}` : ""}.`,
+    );
+  }
+
+  // Ratings: the Elo gap, and how each has moved over the year.
+  const gap = a.elo - b.elo;
+  const trend = (f: PredictorFighter) => (f.elo_year_ago === null ? 0 : f.elo - f.elo_year_ago);
+  const [ta, tb] = [trend(a), trend(b)];
+  const moving = [
+    Math.abs(ta) >= 40 ? `${la} ${ta > 0 ? "up" : "down"} ${Math.abs(ta)} over the past year` : "",
+    Math.abs(tb) >= 40 ? `${lb} ${tb > 0 ? "up" : "down"} ${Math.abs(tb)} over the past year` : "",
+  ].filter(Boolean);
+  out.push(
+    `${Math.abs(gap) < 15 ? `By Elo it's close to even: ${a.elo} against ${b.elo}` : `By Elo, ${gap > 0 ? la : lb} is ahead, ${Math.max(a.elo, b.elo)} to ${Math.min(a.elo, b.elo)}`}${moving.length ? ` (${moving.join(", ")})` : ""}.`,
+  );
+
+  // MMA math: a chain of wins from one to the other, if a short one exists.
+  const [ia, ib] = [mmaIndex.get(a.id), mmaIndex.get(b.id)];
+  if (ia !== undefined && ib !== undefined) {
+    const chains = [shortestChain(wins, ia, ib), shortestChain(wins, ib, ia)].filter((c): c is NonNullable<typeof c> => !!c && c.length >= 2 && c.length <= 3);
+    const name = (i: number) => lastName(d.mma.fighters[i]!.name);
+    const say = (chain: NonNullable<(typeof chains)[number]>) =>
+      `${name(chain[0]!.winner)} beat ${chain.map((f, k) => (k === 0 ? name(f.loser) : `who beat ${name(f.loser)}`)).join(", ")}`;
+    if (chains.length === 2) out.push(`MMA math works both ways here: ${say(chains[0]!)}; but ${say(chains[1]!)}.`);
+    else if (chains.length === 1) out.push(`By MMA math, ${say(chains[0]!)}.`);
+  }
+
+  // The model against the bookmakers.
+  if (pA !== null && pMarket !== null) {
+    const modelFav = pA >= 0.5 ? la : lb;
+    const marketFav = pMarket >= 0.5 ? la : lb;
+    const diff = Math.round(Math.abs(pA - pMarket) * 100);
+    out.push(
+      modelFav === marketFav
+        ? `Our model and the bookmakers agree on ${modelFav}${diff >= 8 ? `, though the model is ${pA > pMarket === (modelFav === la) ? "more" : "less"} sure (${diff} points apart)` : ""}.`
+        : `Our model goes against the bookmakers here: it picks ${modelFav}, the underdog in the betting.`,
+    );
+  }
+  return out;
+}
+
+/** Years from one date (YYYY-MM-DD) to another. */
+const yearsBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / (365.25 * 86400e3);
+
 export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<string, SeoPageModel> {
   const wanted = (...paths: string[]) => !only || paths.includes(only);
   const pages = new Map<string, SeoPageModel>();
@@ -390,6 +498,9 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     ]
       .filter(Boolean)
       .join(" ");
+    // Retired (3+ years since their last fight), unranked and not booked: who still searches for
+    // them? With fewer than 4 UFC fights their page is mostly empty too.
+    const retired = yearsBetween(f.last_fight, d.predictor.fights_until) > 3 && !rank && !upcoming;
     // Namesakes (there are a few in UFC history) get their division, so titles stay unique.
     const label = namesakes.get(f.name)! > 1 ? `${f.name} (${f.weight_class})` : f.name;
     const title = `${label} UFC record, rating and next fight | ${SITE}`;
@@ -433,6 +544,8 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         path,
         title,
         description,
+        lastmod: f.last_fight,
+        noindex: retired && history.length < 4,
         jsonLd: [
           {
             "@context": "https://schema.org",
@@ -504,6 +617,9 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         division: { name: f.weight_class, rows: inDivision },
         meta: {
           path: sPath,
+          lastmod: f.last_fight,
+          // "Fighters like X" is searched for current fighters, not retired ones.
+          noindex: retired,
           title: `Fighters like ${label}: the most similar UFC fighters by style | ${SITE}`,
           description: `Who fights like ${f.name}? The ${matches.length} most similar UFC fighters by fighting style${top ? `, led by ${top.name}` : ""}, and the closest in the ${f.weight_class} division.`,
           jsonLd: [
@@ -617,6 +733,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         tape,
         history: history.map((h) => ({ winner: h.winnerId === a?.id ? f.a_name : f.b_name, method: h.method, date: h.date })),
         predictorHref: a && b ? `predictor?a=${a.id}&b=${b.id}` : null,
+        breakdown: a && b ? breakdown(d, wins, a, b, pA, f.p_market) : [],
         meta: {
           path: fPath,
           title: `${titleText} prediction: who wins at ${short}? | ${SITE}`,

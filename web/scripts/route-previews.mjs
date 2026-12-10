@@ -172,12 +172,14 @@ const previewOf = (path) =>
   path.endsWith("/similar") ? "og-fighter-lab.png" : path.startsWith("fighters") ? "og-fighters.png" : "og-predictor.png";
 
 for (const seo of pages) {
-  const { path, title, description, jsonLd: data } = seo.meta;
+  const { path, title, description, jsonLd: data, noindex } = seo.meta;
   const files = path === "fighters" ? ["predictor.json"] : ["predictor.json", "style_map.json", "mma_math.json"];
   const page = pageHtml({ url: `${siteUrl}${path}/`, title, description, image: previewOf(path) })
     .replace("<head>", `<head>\n    ${prefetch(files)}`)
     .replace('<div id="root"></div>', `<div id="root">${renderToStaticMarkup(createElement(SeoArticle, { page: seo }))}</div>`)
-    .replace("</head>", `  ${data.map(jsonLd).join("\n    ")}\n  </head>`);
+    .replace("</head>", `  ${data.map(jsonLd).join("\n    ")}\n  </head>`)
+    // Thin pages stay out of search results; their links are still followed.
+    .replace("<head>", noindex ? '<head>\n    <meta name="robots" content="noindex, follow">' : "<head>");
   mkdirSync(`dist/${path}`, { recursive: true });
   writeFileSync(`dist/${path}/index.html`, page);
 }
@@ -201,11 +203,19 @@ for (const [from, to] of Object.entries(MOVED)) {
 }
 
 // 404.html (the fallback for every other address) stays a plain copy of the home page.
-const today = new Date().toISOString().slice(0, 10);
+// Each page's date is when its content last changed: a fighter's page their last fight; the
+// pages drawn from the whole data set (cards, fights, lists) the data's own date. A date that
+// changes every day for every page would teach search engines to ignore the dates. Pages kept
+// out of search results aren't listed.
+const dataDate = json("predictor.json").generated_at.slice(0, 10);
+const entries = [
+  ...listed.map((r) => ({ url: pageUrl(r), lastmod: dataDate })),
+  ...pages.filter((p) => !p.meta.noindex).map((p) => ({ url: `${siteUrl}${p.meta.path}/`, lastmod: p.meta.lastmod ?? dataDate })),
+];
 writeFileSync(
   "dist/sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    [...listed.map(pageUrl), ...pages.map((p) => `${siteUrl}${p.meta.path}/`)].map((url) => `  <url><loc>${url}</loc><lastmod>${today}</lastmod></url>`).join("\n") +
+    entries.map((e) => `  <url><loc>${e.url}</loc><lastmod>${e.lastmod}</lastmod></url>`).join("\n") +
     `\n</urlset>\n`,
 );
 writeFileSync("dist/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`);

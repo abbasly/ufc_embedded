@@ -418,6 +418,14 @@ function Fight({ page }: { page: FightPage }) {
         {page.model && <Odds label="Our model" a={page.a.name} b={page.b.name} aPct={page.model.aPct} bPct={page.model.bPct} />}
         {page.market && <Odds label="Bookmakers" a={page.a.name} b={page.b.name} aPct={page.market.aPct} bPct={page.market.bPct} />}
       </section>
+      {page.breakdown.length > 0 && (
+        <section>
+          <h2>How the fight looks</h2>
+          {page.breakdown.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      )}
       {page.model && (
         <section>
           <h2>Likeliest endings</h2>
