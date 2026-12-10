@@ -377,6 +377,29 @@ function breakdown(
   return out;
 }
 
+/** A fighter's age, height and reach from the predictor's inputs (their values at their last
+ * fight), as people search for them: age now (as of the data), height and reach in feet and
+ * inches as well as centimetres. Null where the data has no sensible value. */
+function bodyFacts(d: SeoData, f: PredictorFighter) {
+  const inputs = d.predictor.win_model.inputs;
+  const value = (key: string) => {
+    const v = f.x[inputs.indexOf(key)];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+  const age = value("age");
+  const height = value("height");
+  const reach = value("reach");
+  const feetInches = (cm: number) => {
+    const inches = Math.round(cm / 2.54);
+    return `${Math.floor(inches / 12)}'${inches % 12}"`;
+  };
+  return {
+    age: age !== null && age > 16 && age < 60 ? Math.floor(age + yearsBetween(f.last_fight, d.predictor.fights_until)) : null,
+    height: height !== null && height > 140 && height < 220 ? `${feetInches(height)} (${Math.round(height)} cm)` : null,
+    reach: reach !== null && reach > 140 && reach < 230 ? `${Math.round(reach / 2.54)}" (${Math.round(reach)} cm)` : null,
+  };
+}
+
 /** Years from one date (YYYY-MM-DD) to another. */
 const yearsBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / (365.25 * 86400e3);
 
@@ -490,8 +513,13 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       text: rivalF ? `${last} vs ${lastName(rivalF.name)}: who wins, and how` : `${last} against anyone: who wins, and how`,
     });
     explore.push({ href: "ladder", title: "Elo", text: `#${eloPlace.get(f.id)} of ${byElo.length} by Elo (${f.elo}), all divisions` });
+    const body = bodyFacts(d, f);
+    const bodyText = [body.age !== null ? `${body.age} years old` : "", body.height ? `${body.height} tall` : "", body.reach ? `with a ${body.reach} reach` : ""]
+      .filter(Boolean)
+      .join(", ");
     const intro = [
       `${f.name} is a ${f.weight_class} UFC fighter with a professional record of ${record}${rank ? `, currently ${f.champion ? "the" : "ranked"} ${rank}` : ""}.`,
+      bodyText ? `${lastName(f.name)} is ${bodyText}.` : "",
       `Elo rating ${f.elo}, replayed from every UFC fight since 1994.`,
       cluster ? `By fighting style, ${lastName(f.name)} is one of the ${cluster.name.toLowerCase()}.` : "",
       next ? `Next up: ${next.opponent} at ${shortCard(next.card)} on ${longDate(next.date)}.` : "",
@@ -503,8 +531,9 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     const retired = yearsBetween(f.last_fight, d.predictor.fights_until) > 3 && !rank && !upcoming;
     // Namesakes (there are a few in UFC history) get their division, so titles stay unique.
     const label = namesakes.get(f.name)! > 1 ? `${f.name} (${f.weight_class})` : f.name;
-    const title = `${label} UFC record, rating and next fight | ${SITE}`;
-    const description = `${f.name}: ${record} record, ${rank ?? f.weight_class}, Elo ${f.elo}.${next ? ` Next fight: ${next.opponent}, ${shortCard(next.card)}.` : ""} Recent results, fighting style and similar fighters.`;
+    // The facts people search for with a fighter's name: record, age, height, reach, next fight.
+    const title = `${label}: UFC record, age, height, reach and next fight | ${SITE}`;
+    const description = `${f.name}: ${record} record, ${rank ?? f.weight_class}${body.age !== null ? `, age ${body.age}` : ""}${body.height ? `, ${body.height}` : ""}${body.reach ? `, reach ${body.reach}` : ""}, Elo ${f.elo}.${next ? ` Next fight: ${next.opponent}, ${shortCard(next.card)}.` : ""} Recent results, fighting style and similar fighters.`;
     add({
       kind: "fighter",
       id: f.id,
@@ -514,6 +543,9 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       facts: [
         { label: "Record", value: record },
         { label: "Division", value: f.weight_class },
+        ...(body.age !== null ? [{ label: "Age", value: String(body.age) }] : []),
+        ...(body.height ? [{ label: "Height", value: body.height }] : []),
+        ...(body.reach ? [{ label: "Reach", value: body.reach }] : []),
         { label: "Elo rating", value: String(f.elo) },
         { label: "Peak Elo", value: String(f.elo_peak) },
         { label: "Last fight", value: new Date(`${f.last_fight}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) },
