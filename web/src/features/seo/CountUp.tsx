@@ -1,9 +1,11 @@
 // A number that counts up from 0 when it first shows (ease-out), like the radar drawing itself
 // in. The static page and people who prefer less motion get the number straight away.
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-export function CountUp({ to, ms = 900, delay = 0 }: { to: number; ms?: number; delay?: number }) {
+/** ``format`` shows the number as it counts (a height counted in centimetres, say, shown in feet
+ * and inches as well). */
+export function CountUp({ to, ms = 900, delay = 0, format }: { to: number; ms?: number; delay?: number; format?: (n: number) => ReactNode }) {
   const [shown, setShown] = useState(to); // the final number first: right in the static HTML
   useEffect(() => {
     if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -19,5 +21,5 @@ export function CountUp({ to, ms = 900, delay = 0 }: { to: number; ms?: number; 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [to, ms, delay]);
-  return <>{shown}</>;
+  return <>{format ? format(shown) : shown}</>;
 }

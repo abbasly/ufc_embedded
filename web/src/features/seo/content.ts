@@ -387,16 +387,18 @@ function bodyFacts(d: SeoData, f: PredictorFighter) {
     return typeof v === "number" && Number.isFinite(v) ? v : null;
   };
   const age = value("age");
-  const height = value("height");
-  const reach = value("reach");
+  // Whole centimetres first, so the feet and inches match the count-up's (Articles.tsx).
+  const round = (v: number | null) => (v === null ? null : Math.round(v));
+  const height = round(value("height"));
+  const reach = round(value("reach"));
   const feetInches = (cm: number) => {
     const inches = Math.round(cm / 2.54);
     return `${Math.floor(inches / 12)}'${inches % 12}"`;
   };
   return {
     age: age !== null && age > 16 && age < 60 ? Math.floor(age + yearsBetween(f.last_fight, d.predictor.fights_until)) : null,
-    height: height !== null && height > 140 && height < 220 ? `${feetInches(height)} (${Math.round(height)} cm)` : null,
-    reach: reach !== null && reach > 140 && reach < 230 ? `${Math.round(reach / 2.54)}" (${Math.round(reach)} cm)` : null,
+    height: height !== null && height > 140 && height < 220 ? `${feetInches(height)} (${height} cm)` : null,
+    reach: reach !== null && reach > 140 && reach < 230 ? `${Math.round(reach / 2.54)}" (${reach} cm)` : null,
   };
 }
 

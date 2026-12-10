@@ -97,6 +97,15 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                         <b>
                           <CountUp to={Number(f.value)} delay={150 + i * 80} />
                         </b>
+                      ) : (f.label === "Height" || f.label === "Reach") && /\((\d+) cm\)/.test(f.value) ? (
+                        // Counted up in centimetres, the feet and inches following along.
+                        <b>
+                          <CountUp
+                            to={Number(/\((\d+) cm\)/.exec(f.value)![1])}
+                            delay={150 + i * 80}
+                            format={f.label === "Height" ? heightText : reachText}
+                          />
+                        </b>
                       ) : (
                         <b>{f.value}</b>
                       )}
@@ -564,3 +573,11 @@ function PhoneSizedEloChart({ page }: { page: FighterPage }) {
     <EloChart points={page.elo} name={page.name} forecast={page.forecast} />
   );
 }
+
+/** A height in centimetres as the fighter pages write it: 5'7" (170 cm). */
+const heightText = (cm: number) => {
+  const inches = Math.round(cm / 2.54);
+  return `${Math.floor(inches / 12)}'${inches % 12}" (${cm} cm)`;
+};
+/** A reach in centimetres as the fighter pages write it: 69" (175 cm). */
+const reachText = (cm: number) => `${Math.round(cm / 2.54)}" (${cm} cm)`;
