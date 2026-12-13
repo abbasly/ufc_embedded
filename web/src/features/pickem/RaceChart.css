@@ -13,6 +13,25 @@
   display: block;
   overflow: visible;
 }
+/* The plot scrolls sideways over earlier cards; the places and names stay put. A fade at the
+   left edge says there's more back there. */
+.race-places {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.race-scroll {
+  position: absolute;
+  top: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  overscroll-behavior-x: contain;
+}
+.race-scroll[data-earlier] {
+  mask-image: linear-gradient(to right, transparent, #000 16px);
+}
 
 .race-rule {
   stroke: rgba(255, 255, 255, 0.05);
