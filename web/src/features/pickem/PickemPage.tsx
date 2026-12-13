@@ -107,7 +107,7 @@ function modelChance(data: PredictorData | undefined, byId: Map<string, Predicto
 }
 
 export default function PickemPage() {
-  const { enabled, user, profile, loading: authLoading } = useAuth();
+  const { enabled, backend, user, profile, loading: authLoading } = useAuth();
   const { data: predictor } = usePredictor();
   const [params, setParams] = useSearchParams();
   const events = useEvents();
@@ -132,8 +132,13 @@ export default function PickemPage() {
   const [league, setLeague] = useLeagueChoice();
   const members = useLeagueMembers(league);
   const leagues = useLeagues();
-  const leagueName = league === FRIENDS ? "Friends" : (leagues.data?.find((l) => l.id === league)?.name ?? "");
+  // The admin sees everyone's faces on "Everyone" (the database lets the admin see every pick
+  // once a card locks, and who has picked before: supabase/migrations/*_admin_sees_picks.sql).
+  const admin = useQuery({ queryKey: ["admin", "is", user?.id], queryFn: () => backend!.admin.isAdmin(), enabled: !!backend && !!user, staleTime: Infinity });
+  const everyone = league === EVERYONE && !!admin.data;
+  const leagueName = league === FRIENDS ? "Friends" : everyone ? "Everyone" : (leagues.data?.find((l) => l.id === league)?.name ?? "");
   const inLeague = useMemo(() => new Set(league === EVERYONE ? [] : (members.data ?? [])), [league, members.data]);
+  const shows = (name: string) => everyone || inLeague.has(name);
   // Phones show the fights or the leaderboard (a tap apart); wider screens show both.
   // Coming from an invite or a "my leagues" link, the leagues are what you came for.
   const [view, setView] = useState<"fights" | "board">(() => (params.has("join") || params.has("league") ? "board" : "fights"));
@@ -181,9 +186,9 @@ export default function PickemPage() {
         byId={byId}
         chance={modelChance(predictor, byId, bout)}
         canPick={open}
-        mates={(mates.data ?? []).filter((m) => m.boutId === bout.id && inLeague.has(m.displayName))}
+        mates={(mates.data ?? []).filter((m) => m.boutId === bout.id && shows(m.displayName))}
         // Before the lock only: after it, the faces sit under the fighter each friend picked.
-        pickedBy={locked ? [] : (whoPicked.data ?? []).filter((m) => m.boutId === bout.id && inLeague.has(m.displayName))}
+        pickedBy={locked ? [] : (whoPicked.data ?? []).filter((m) => m.boutId === bout.id && shows(m.displayName))}
         split={split.data?.[bout.id]}
         leagueName={leagueName}
         save={user ? saves.get(bout.id) : undefined}
