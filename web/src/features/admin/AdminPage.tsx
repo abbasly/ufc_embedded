@@ -157,7 +157,8 @@ function MostActive({ users }: { users: AdminUser[] }) {
   );
 }
 
-type SortKey = "createdAt" | "lastSignInAt" | "picks" | "points" | "displayName";
+type SortKey = "createdAt" | "lastSignInAt" | "picks" | "points" | "displayName" | "email" | "provider" | "leagues" | "friends";
+const TEXT: SortKey[] = ["displayName", "email", "provider"];
 
 /** Every account: searchable, sortable by any column. */
 function Players({ users, loading }: { users: AdminUser[] | undefined; loading: boolean }) {
@@ -168,14 +169,14 @@ function Players({ users, loading }: { users: AdminUser[] | undefined; loading: 
     const shown = (users ?? []).filter((u) => !q || `${u.displayName ?? ""} ${u.email ?? ""}`.toLowerCase().includes(q));
     const value = (u: AdminUser): string | number => {
       const v = u[sort.key];
-      return typeof v === "number" ? v : sort.key === "displayName" ? (v ?? "").toLowerCase() : v ? Date.parse(v) : 0;
+      return typeof v === "number" ? v : TEXT.includes(sort.key) ? (v ?? "").toLowerCase() : v ? Date.parse(v) : 0;
     };
     return shown.sort((a, b) => (value(a) < value(b) ? -1 : value(a) > value(b) ? 1 : 0) * (sort.desc ? -1 : 1));
   }, [users, query, sort]);
 
   const head = (key: SortKey, label: string) => (
     <Table.Th>
-      <UnstyledButton fz="xs" fw={700} onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : true }))}>
+      <UnstyledButton fz="xs" fw={700} onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : !TEXT.includes(key) }))}>
         {label}
         {sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
       </UnstyledButton>
@@ -196,14 +197,14 @@ function Players({ users, loading }: { users: AdminUser[] | undefined; loading: 
             <Table.Thead>
               <Table.Tr>
                 {head("displayName", "Name")}
-                <Table.Th fz="xs">Email</Table.Th>
-                <Table.Th fz="xs">Via</Table.Th>
+                {head("email", "Email")}
+                {head("provider", "Via")}
                 {head("createdAt", "Joined")}
                 {head("lastSignInAt", "Last seen")}
                 {head("picks", "Picks")}
                 {head("points", "Points")}
-                <Table.Th fz="xs">Leagues</Table.Th>
-                <Table.Th fz="xs">Friends</Table.Th>
+                {head("leagues", "Leagues")}
+                {head("friends", "Friends")}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

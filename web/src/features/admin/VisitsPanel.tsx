@@ -10,14 +10,14 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { useAuth } from "../../auth/AuthProvider";
-import type { VisitDay, VisitStats } from "../../backend";
+import type { VisitDay } from "../../backend";
+import { WorldMap } from "./WorldMap";
 
 const RANGES = [
   { value: "7", label: "Week" },
   { value: "30", label: "Month" },
   { value: "90", label: "3 months" },
 ];
-const TOP_COUNTRIES = 10;
 
 const n = (x: number) => x.toLocaleString("en-US");
 const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -108,36 +108,6 @@ function VisitsChart({ series }: { series: VisitDay[] }) {
   );
 }
 
-/** Where visitors come from: ranked bars, one colour, the number at each bar's end. */
-function Countries({ stats }: { stats: VisitStats }) {
-  const top = stats.countries.slice(0, TOP_COUNTRIES);
-  const rest = stats.countries.slice(TOP_COUNTRIES).reduce((sum, c) => sum + c.visits, 0);
-  const rows = rest ? [...top.map((c) => ({ name: countryName(c.country), visits: c.visits })), { name: `${stats.countries.length - TOP_COUNTRIES} more countries`, visits: rest }] : top.map((c) => ({ name: countryName(c.country), visits: c.visits }));
-  const max = Math.max(...rows.map((r) => r.visits), 1);
-  const total = stats.countries.reduce((sum, c) => sum + c.visits, 0);
-  return (
-    <Stack gap={8}>
-      {rows.map((r) => (
-        <div key={r.name} className="country-row" title={`${r.name}: ${n(r.visits)} visits`}>
-          <Text size="sm" truncate>
-            {r.name}
-          </Text>
-          <div className="country-track">
-            <div className="country-bar" style={{ width: `${(100 * r.visits) / max}%` }} />
-          </div>
-          <Text size="sm" fw={700} ta="right" className="country-value">
-            {n(r.visits)}
-            <Text span size="xs" c="dimmed" fw={500}>
-              {" "}
-              {Math.round((100 * r.visits) / total)}%
-            </Text>
-          </Text>
-        </div>
-      ))}
-    </Stack>
-  );
-}
-
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div>
@@ -221,7 +191,7 @@ export function VisitsPanel() {
               <Text size="sm" fw={700} mb={8}>
                 Visits by country
               </Text>
-              <Countries stats={stats} />
+              <WorldMap visits={stats.countries} name={countryName} />
             </div>
           )}
         </Stack>
