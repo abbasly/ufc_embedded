@@ -39,6 +39,15 @@ select pg_temp.expect_count($$select 1 from public.admin_users() where email = '
   'the admin seeing a player''s account');
 select pg_temp.expect_count($$select 1 from public.admin_overview() where metric = 'accounts' and value >= 2$$, 1, 'the admin stats');
 select pg_temp.expect_count($$select 1 where (select count(*) from public.admin_log(5)) <= 5$$, 1, 'the admin log (at most 5 rows)');
+-- Last seen: the later of the last sign-in and the latest session refresh.
+reset role;
+update auth.users set last_sign_in_at = now() - interval '30 days' where id = '00000000-0000-0000-0000-00000000ad02';
+insert into auth.sessions (user_id, refreshed_at, updated_at) values
+  ('00000000-0000-0000-0000-00000000ad02', (now() - interval '2 hours') at time zone 'utc', now() - interval '20 days');
+set role authenticated;
+select pg_temp.expect_count($$select 1 from public.admin_users() where display_name = 'player' and last_sign_in_at > now() - interval '3 hours'$$, 1,
+  'last seen from a session refresh');
+select pg_temp.expect_count($$select 1 from public.admin_overview() where metric = 'seen this week' and value >= 1$$, 1, 'seen this week');
 reset role;
 
 \echo 'All admin tests passed.'

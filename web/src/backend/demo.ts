@@ -321,7 +321,7 @@ export function demoBackend(): Backend {
         { metric: "with a display name", value: 38 },
         { metric: "new today", value: 5 },
         { metric: "new this week", value: 31 },
-        { metric: "signed in this week", value: 27 },
+        { metric: "seen this week", value: 27 },
         { metric: "players with a pick", value: 29 },
         { metric: "picks", value: 311 },
         { metric: "leagues", value: 6 },
