@@ -1,5 +1,6 @@
 // Cloudflare Worker (ufc-visits, on workers.dev): the site's visits for the admin panel, per
-// day and per country, from Cloudflare Web Analytics.
+// day and per country, from Cloudflare Web Analytics; and at /posthog, what visitors who
+// allowed analytics did on the site, from PostHog.
 //
 // Cloudflare only shares analytics through its API, with a token that must never reach the
 // browser. So the token lives here, as an encrypted Worker secret. Only signed-in admins get an
@@ -14,9 +15,14 @@
 //                                      Web Analytics URL)
 //   SUPABASE_URL      (type Text)   - the project's URL, as the site uses it
 //   SUPABASE_ANON_KEY (type Text)   - the project's public anon key, as the site uses it
+// and for /posthog:
+//   POSTHOG_API_KEY   (type Secret) - a PostHog personal API key with only Query: Read, for the
+//                                      project (PostHog: Settings -> Personal API keys)
+//   POSTHOG_PROJECT   (type Text)   - the project's id (the number in PostHog's URLs)
 // On a *.workers.dev address the cache isn't available, so answers are kept in memory instead.
 //
 // GET /?days=7|30|90, with "Authorization: Bearer <Supabase access token>".
+// GET /posthog?days=7|30|90&site=live|beta|dev, the same way.
 
 const RANGES = [7, 30, 90];
 const CACHE_SECONDS = 600; // ask Cloudflare's API at most every 10 minutes
@@ -121,6 +127,107 @@ function forRange({ start, today, rows, updated }, days) {
   };
 }
 
+// ---- PostHog ---------------------------------------------------------------------------------
+// One HogQL query per part of the panel, all at once; a part that fails comes back empty with its
+// error, and the rest still shows. Events carry a "site" property (live, beta or dev: the site
+// registers it), so testing on localhost never mixes into the live numbers.
+
+const POSTHOG = "https://eu.posthog.com";
+const SITES = ["live", "beta", "dev"];
+// The site's sections, from the page's path (the first match wins).
+const SECTIONS = [
+  ["/pickem", "Pick'em"], ["/u/", "Pick'em"], ["/me", "Pick'em"],
+  ["/fighter-lab", "Fighter Lab"], ["/predictor", "Predictor"], ["/mma-math", "MMA Math"],
+  ["/ladder", "Elo"], ["/fighters", "Fighter pages"], ["/fights", "Fight pages"], ["/cards", "Card pages"],
+  ["/about", "About"],
+];
+const section = `multiIf(${SECTIONS.map(([p, name]) => `startsWith(properties.$pathname, '${p}'), '${name}'`).join(", ")}, properties.$pathname = '/', 'Home', 'Other')`;
+
+function usageQueries(days, site) {
+  const where = `timestamp >= toStartOfDay(now()) - INTERVAL ${days - 1} DAY AND properties.site = '${site}'`;
+  const views = `event = '$pageview' AND ${where}`;
+  return {
+    // People, visits (sessions) and page views per day.
+    daily: `SELECT toString(toDate(timestamp)) AS day, count(DISTINCT person_id), count(DISTINCT properties.$session_id), countIf(event = '$pageview')
+      FROM events WHERE ${where} GROUP BY day ORDER BY day`,
+    // Totals over the period (people counted once, not once a day), and how many came back on another day.
+    totals: `SELECT count(), countIf(n > 1), sum(s) FROM (
+      SELECT person_id, count(DISTINCT toDate(timestamp)) AS n, count(DISTINCT properties.$session_id) AS s FROM events WHERE ${where} GROUP BY person_id)`,
+    // Pick'em: how many people did each step, by the end of the period.
+    funnel: `SELECT count(), countIf(saw), countIf(joined), countIf(picked), countIf(league) FROM (
+      SELECT person_id,
+        max(event = '$pageview' AND startsWith(properties.$pathname, '/pickem')) AS saw,
+        max(event = 'signed up') AS joined, max(event = 'picked') AS picked,
+        max(event IN ('league created', 'league joined')) AS league
+      FROM events WHERE ${where} GROUP BY person_id)`,
+    sections: `SELECT ${section} AS part, count(DISTINCT person_id) AS people, count() FROM events WHERE ${views} GROUP BY part ORDER BY people DESC`,
+    pages: `SELECT properties.$pathname AS page, count() AS n, count(DISTINCT person_id) FROM events WHERE ${views} GROUP BY page ORDER BY n DESC LIMIT 12`,
+    referrers: `SELECT properties.$referring_domain AS source, count(DISTINCT properties.$session_id) AS n FROM events
+      WHERE ${views} AND source NOT IN ('$direct', '') AND NOT endsWith(source, 'anarli.com') AND source != 'localhost:5173'
+      GROUP BY source ORDER BY n DESC LIMIT 8`,
+    devices: `SELECT properties.$device_type AS device, count(DISTINCT person_id) AS n FROM events WHERE ${views} GROUP BY device ORDER BY n DESC`,
+    actions: `SELECT event, count(), count(DISTINCT person_id) FROM events
+      WHERE event IN ('signed up', 'picked', 'league created', 'league joined', 'friend request sent', 'shared') AND ${where} GROUP BY event`,
+    shares: `SELECT properties.how AS how, count() AS n FROM events WHERE event = 'shared' AND ${where} GROUP BY how ORDER BY n DESC`,
+  };
+}
+
+async function hogql(env, query) {
+  const res = await fetch(`${POSTHOG}/api/projects/${env.POSTHOG_PROJECT}/query/`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.POSTHOG_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query: { kind: "HogQLQuery", query } }),
+  });
+  const body = await res.json().catch(() => null);
+  // Only PostHog's own message (never the request or the key).
+  if (!res.ok) throw new Error(body?.detail ?? `PostHog answered ${res.status}`);
+  return body.results;
+}
+
+async function loadUsage(env, days, site) {
+  const queries = usageQueries(days, site);
+  const parts = await Promise.all(
+    Object.entries(queries).map(async ([name, q]) => {
+      try {
+        return [name, { rows: await hogql(env, q) }];
+      } catch (err) {
+        return [name, { rows: [], error: String(err.message ?? err) }];
+      }
+    }),
+  );
+  const got = Object.fromEntries(parts);
+  const num = (v) => Number(v ?? 0);
+  const [total = 0, returning = 0, sessions = 0] = (got.totals.rows[0] ?? []).map(num);
+  const [, saw = 0, joined = 0, picked = 0, league = 0] = (got.funnel.rows[0] ?? []).map(num);
+  // Every day of the period, quiet ones too.
+  const byDay = new Map(got.daily.rows.map(([d, p, s, v]) => [d, { people: num(p), visits: num(s), pageViews: num(v) }]));
+  const series = [];
+  const today = Math.floor(Date.now() / DAY) * DAY;
+  for (let t = today - (days - 1) * DAY; t <= today; t += DAY) series.push({ date: isoDay(t), ...(byDay.get(isoDay(t)) ?? { people: 0, visits: 0, pageViews: 0 }) });
+  const actions = Object.fromEntries(got.actions.rows.map(([e, n, p]) => [e, { count: num(n), people: num(p) }]));
+  return {
+    days,
+    site,
+    project: env.POSTHOG_PROJECT,
+    people: total,
+    returning,
+    visits: sessions,
+    pageViews: series.reduce((n, d) => n + d.pageViews, 0),
+    series,
+    funnel: { visitors: total, sawPickem: saw, signedUp: joined, picked, inLeague: league },
+    sections: got.sections.rows.map(([name, people, views]) => ({ name, people: num(people), views: num(views) })),
+    pages: got.pages.rows.map(([path, views, people]) => ({ path: path ?? "", views: num(views), people: num(people) })),
+    referrers: got.referrers.rows.map(([source, visits]) => ({ source, visits: num(visits) })),
+    devices: got.devices.rows.map(([device, people]) => ({ device: device ?? "Unknown", people: num(people) })),
+    actions,
+    shares: got.shares.rows.map(([how, count]) => ({ how: how ?? "other", count: num(count) })),
+    errors: Object.fromEntries(parts.filter(([, v]) => v.error).map(([k, v]) => [k, v.error])),
+    updated: new Date().toISOString(),
+  };
+}
+
+const usageMemo = new Map(); // "days:site" -> { at, data }
+
 /** Asks the database, as the person making this request, whether they're an admin. */
 async function isAdmin(env, authorization) {
   if (!authorization?.startsWith("Bearer ")) return false;
@@ -150,8 +257,21 @@ export default {
     if (request.method !== "GET") return answer({ error: "method not allowed" }, 405);
     if (!(await isAdmin(env, request.headers.get("Authorization")))) return answer({ error: "not allowed" }, 403);
 
-    const days = Number(new URL(request.url).searchParams.get("days") ?? 7);
+    const url = new URL(request.url);
+    const days = Number(url.searchParams.get("days") ?? 7);
     if (!RANGES.includes(days)) return answer({ error: "days must be 7, 30 or 90" }, 400);
+
+    if (url.pathname === "/posthog") {
+      if (!env.POSTHOG_API_KEY || !env.POSTHOG_PROJECT) return answer({ error: "PostHog isn't set up on the Worker yet" }, 501);
+      const site = url.searchParams.get("site") ?? "live";
+      if (!SITES.includes(site)) return answer({ error: "site must be live, beta or dev" }, 400);
+      const key = `${days}:${site}`;
+      const hit = usageMemo.get(key);
+      if (hit && Date.now() - hit.at < CACHE_SECONDS * 1000) return answer(hit.data);
+      const data = await loadUsage(env, days, site);
+      usageMemo.set(key, { at: Date.now(), data });
+      return answer(data);
+    }
 
     // Past the admin check: one cached read of the data. (Worker-side only, never public.)
     const cache = caches.default;

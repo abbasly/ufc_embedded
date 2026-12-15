@@ -15,6 +15,7 @@ import type { AdminUser } from "../../backend";
 import { playerPath } from "../pickem/Leagues";
 import { AdminTools } from "./AdminTools";
 import { Reports } from "./Reports";
+import { UsagePanel } from "./UsagePanel";
 import { VisitsPanel } from "./VisitsPanel";
 import { LogoLoader, PageLoader } from "../../components/LogoLoader";
 
@@ -69,6 +70,7 @@ export default function AdminPage() {
 
       <Reports />
       <AdminTools users={users.data ?? []} />
+      <UsagePanel />
       <VisitsPanel />
       <MostActive users={users.data ?? []} />
       <Players users={users.data} loading={users.isPending} />

@@ -355,6 +355,7 @@ export function demoBackend(): Backend {
         const shares: [string, number][] = [["DE", 0.31], ["AZ", 0.2], ["US", 0.14], ["GB", 0.08], ["KR", 0.06], ["FR", 0.05], ["NL", 0.04], ["TR", 0.03], ["CA", 0.03], ["BR", 0.02], ["PL", 0.02], ["AU", 0.02]];
         return { days, visits, pageViews: Math.round(visits * 2.6), series, countries: shares.map(([country, share]) => ({ country, visits: Math.round(visits * share) })) };
       },
+      usage: async () => null, // PostHog lives only on the real site
       log: async () => [
         { at: new Date().toISOString(), kind: "sync", eventId: null, detail: "3 cards, 28 bouts, 0 results" },
         { at: new Date(Date.now() - 3600e3).toISOString(), kind: "result", eventId: "demo-e4", detail: "Ilia Topuria vs Islam Makhachev: Ilia Topuria by KO/TKO" },

@@ -4,7 +4,7 @@
 
 import "./Visits.css";
 
-import { Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { Collapse, Group, Paper, SegmentedControl, SimpleGrid, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -13,14 +13,14 @@ import { useAuth } from "../../auth/AuthProvider";
 import type { VisitDay } from "../../backend";
 import { WorldMap } from "./WorldMap";
 
-const RANGES = [
+export const RANGES = [
   { value: "7", label: "Week" },
   { value: "30", label: "Month" },
   { value: "90", label: "3 months" },
 ];
 
-const n = (x: number) => x.toLocaleString("en-US");
-const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+export const n = (x: number) => x.toLocaleString("en-US");
+export const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const regions = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 function countryName(code: string): string {
@@ -40,8 +40,9 @@ function axisTicks(max: number): number[] {
   return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
 }
 
-/** Visits per day: one line on quiet gridlines, with a crosshair that follows the pointer. */
-function VisitsChart({ series }: { series: VisitDay[] }) {
+/** Visits per day: one line on quiet gridlines, with a crosshair that follows the pointer.
+ * ``unit`` names the line (visits, people), ``extra`` the second number in the readout. */
+export function VisitsChart({ series, unit = "visits", extra = "page views" }: { series: VisitDay[]; unit?: string; extra?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   // Drawn at the real width, so the labels stay readable on a phone.
   const { ref, width } = useElementSize();
@@ -73,7 +74,7 @@ function VisitsChart({ series }: { series: VisitDay[] }) {
         width={W}
         height={H}
         role="img"
-        aria-label={`Visits per day from ${dayLabel(series[0]!.date)} to ${dayLabel(series.at(-1)!.date)}. The table below has every value.`}
+        aria-label={`${unit[0]!.toUpperCase()}${unit.slice(1)} per day from ${dayLabel(series[0]!.date)} to ${dayLabel(series.at(-1)!.date)}. The table below has every value.`}
         onPointerMove={track}
         onPointerDown={track}
         onPointerLeave={() => setHover(null)}
@@ -99,16 +100,18 @@ function VisitsChart({ series }: { series: VisitDay[] }) {
         <circle cx={x(shown)} cy={y(point.visits)} r={5} className="visits-dot" />
       </svg>
       <div className="visits-tip" data-align={left > 75 ? "end" : left < 25 ? "start" : undefined} style={{ left: `${left}%` }}>
-        <b>{n(point.visits)} visits</b>
+        <b>
+          {n(point.visits)} {unit}
+        </b>
         <span>
-          {n(point.pageViews)} page views · {dayLabel(point.date)}
+          {n(point.pageViews)} {extra} · {dayLabel(point.date)}
         </span>
       </div>
     </div>
   );
 }
 
-function StatTile({ label, value }: { label: string; value: string }) {
+export function StatTile({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <Text fz={26} fw={800} lh={1.15}>
@@ -124,10 +127,12 @@ function StatTile({ label, value }: { label: string; value: string }) {
 export function VisitsPanel() {
   const { backend } = useAuth();
   const [days, setDays] = useState("30");
+  // Folded away under PostHog's section; asked for only once opened.
+  const [open, setOpen] = useState(false);
   const query = useQuery({
     queryKey: ["admin", "visits", days],
     queryFn: () => backend!.admin.visits(Number(days)),
-    enabled: !!backend,
+    enabled: !!backend && open,
     staleTime: 10 * 60_000,
     retry: false,
     placeholderData: keepPreviousData, // the chart stays in place, dimmed, while a new range loads
@@ -137,10 +142,21 @@ export function VisitsPanel() {
 
   return (
     <Paper p="md" radius="md" className="pickem-board">
-      <Group justify="space-between" mb="md" wrap="wrap" gap="sm">
-        <Title order={4}>Visits</Title>
-        <SegmentedControl size="xs" value={days} onChange={setDays} data={RANGES} aria-label="Time range" />
+      <Group justify="space-between" mb={open ? "md" : 0} wrap="wrap" gap="sm">
+        <UnstyledButton onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <Title order={4}>
+            <span className="visits-fold" data-open={open || undefined} aria-hidden>
+              ›
+            </span>{" "}
+            All visits{" "}
+            <Text span size="xs" c="dimmed" fw={500}>
+              Cloudflare
+            </Text>
+          </Title>
+        </UnstyledButton>
+        {open && <SegmentedControl size="xs" value={days} onChange={setDays} data={RANGES} aria-label="Time range" />}
       </Group>
+      <Collapse expanded={open}>
       {query.isError ? (
         <Text size="sm" c="dimmed">
           Couldn't load visits: {query.error.message}
@@ -196,6 +212,7 @@ export function VisitsPanel() {
           )}
         </Stack>
       )}
+      </Collapse>
     </Paper>
   );
 }

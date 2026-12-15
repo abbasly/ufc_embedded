@@ -209,6 +209,26 @@ export interface VisitStats {
   countries: { country: string; visits: number }[]; // ISO codes, most visits first
 }
 
+/** What visitors who allowed analytics did on the site (PostHog, admins only). */
+export interface UsageStats {
+  days: number;
+  site: "live" | "beta" | "dev";
+  project: string; // PostHog's project id, for links into it
+  people: number; // different people over the period
+  returning: number; // of them, seen on more than one day
+  visits: number; // sessions
+  pageViews: number;
+  series: { date: string; people: number; visits: number; pageViews: number }[];
+  funnel: { visitors: number; sawPickem: number; signedUp: number; picked: number; inLeague: number };
+  sections: { name: string; people: number; views: number }[];
+  pages: { path: string; views: number; people: number }[];
+  referrers: { source: string; visits: number }[];
+  devices: { device: string; people: number }[];
+  actions: Record<string, { count: number; people: number }>;
+  shares: { how: string; count: number }[];
+  errors: Record<string, string>; // parts PostHog couldn't answer
+}
+
 /** Another player, by how often they pick the same fighter as someone. */
 export interface ClosestPredictor {
   displayName: string;
@@ -380,6 +400,8 @@ export interface Backend {
     log(rows?: number): Promise<{ at: string; kind: string; eventId: string | null; detail: string | null }[]>;
     /** Traffic for the last ``days`` days (7, 30 or 90); null when visit stats are off. */
     visits(days: number): Promise<VisitStats | null>;
+    /** PostHog's numbers, through the same Worker; null when there's no Worker. */
+    usage(days: number, site: UsageStats["site"]): Promise<UsageStats | null>;
     /** A player's picks on a card, every bout, with the model's next to them. */
     cardPicks(player: string, eventId: string): Promise<AdminCardPick[]>;
     /** Fill a player's missing picks: one bout with the given pick, one bout with the model's

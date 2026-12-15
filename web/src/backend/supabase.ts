@@ -4,7 +4,7 @@
 
 import { type SupabaseClient, type User as SupabaseUser, createClient } from "@supabase/supabase-js";
 
-import { type AdminReport, type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type ReminderResult, type Segment, type User, type VisitStats, type PackReason, type Rarity } from "./types";
+import { type AdminReport, type Backend, BackendError, type LeaderboardRow, type Method, type PickemBout, type EventScore, type Friend, type PickemEvent, type PickSplit, type ReminderResult, type Segment, type User, type VisitStats, type UsageStats, type PackReason, type Rarity } from "./types";
 
 const toRow = (r: Record<string, unknown>): LeaderboardRow => ({
   displayName: r.display_name as string,
@@ -601,6 +601,19 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
         const res = await fetch(`${url}?days=${days}`, { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
         const body = (await res.json().catch(() => null)) as (VisitStats & { error?: string }) | null;
         if (!res.ok || !body?.series) throw new BackendError(body?.error ?? "the visits service isn't answering");
+        return body;
+      },
+      async usage(days, site) {
+        const url: string | undefined = import.meta.env.VITE_VISITS_URL || undefined;
+        if (!url) return null;
+        const { data } = await db.auth.getSession();
+        const res = await fetch(`${url.replace(/\/$/, "")}/posthog?days=${days}&site=${site}`, {
+          headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+        });
+        const body = (await res.json().catch(() => null)) as (UsageStats & { error?: string }) | null;
+        if (!res.ok) throw new BackendError(body?.error ?? "the stats service isn't answering");
+        // The Worker's old code ignores /posthog and sends the visits back instead.
+        if (!body?.funnel) throw new BackendError("the Worker is running its old code: paste worker/visits.js into it again");
         return body;
       },
       async reports() {
