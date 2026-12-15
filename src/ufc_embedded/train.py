@@ -59,7 +59,7 @@ from ufc_embedded.evaluate import (
     rolling_folds,
     split,
 )
-from ufc_embedded.export import WEB_DATA_DIR, photos_by_id
+from ufc_embedded.export import PAGE_YEARS, WEB_DATA_DIR, photos_by_id
 from ufc_embedded.features import (
     FEATURES,
     FEATURES_V2,
@@ -85,7 +85,7 @@ PROJECT = "ufc-embedded"
 ELO_KS = [16.0, 32.0, 48.0, 64.0, 80.0, 100.0, 120.0, 150.0, 200.0]
 LR_CS = [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
 METHOD_CS = [0.003, 0.01, 0.03, 0.1, 0.3, 1.0]
-PREDICTOR_YEARS = 5
+PREDICTOR_YEARS = PAGE_YEARS
 UPCOMING_ACTIVE_YEARS = 3  # fighters on the predictor page: last fight within this many years
 
 

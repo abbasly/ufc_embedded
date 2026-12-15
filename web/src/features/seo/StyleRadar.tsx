@@ -44,19 +44,21 @@ function arc(a0: number, a1: number, r: number, reverse = false): string {
 }
 
 /** ``compare``: another fighter's stats (same spoke order), drawn over this one's as an outline
- * (white, or ``compareColor``); the readout then gives both. */
+ * (white, or ``compareColor``); the readout then gives both. ``note``: a line under it. */
 export function StyleRadar({
   groups,
   color,
   name,
   compare,
   compareColor,
+  note,
 }: {
   groups: { name: string; rows: StatRow[] }[];
   color: string;
   name: string;
   compare?: { name: string; stats: StatRow[] } | null;
   compareColor?: string;
+  note?: string | null;
 }) {
   const [on, setOn] = useState<number | null>(null); // the spoke being looked at
   const uid = useId().replace(/:/g, ""); // the group names' paths, unique on the page
@@ -186,6 +188,7 @@ export function StyleRadar({
           ))
         )}
       </p>
+      {note && <p className="seo-radar-note">{note}</p>}
       {/* Every number, for search engines and screen readers (the chart shows them on hover). */}
       <ul className="seo-visually-hidden">
         {rows.map((r) => (

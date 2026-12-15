@@ -9,7 +9,7 @@ import { recentResults } from "./model";
 import { cardOf, TradingCard } from "./TradingCard";
 
 // The card's stats as the fighter's real career numbers (the style map's, the same as UFC
-// Stats), where the map has the fighter. The predictor's inputs are smoothed toward the
+// Stats), where the map has the fighter (off the map, its shrunk numbers, as on their radar). The predictor's inputs are smoothed toward the
 // average for the model (right for predicting, but not what a stat line should say).
 const CAREER: Record<string, { key: string; scale: number }> = {
   slpm: { key: "significant_strikes_landed_per_minute", scale: 1 },
@@ -32,7 +32,8 @@ export function FighterTradingCard({ id, fallback = null, foil, still, gold }: {
   const fighter = predictor?.fighters.find((f) => f.id === id);
   if (!predictor || !fighter) return <>{fallback}</>;
 
-  const style = styleMap?.fighters.find((f) => f.id === id);
+  // On the map, or off it (few fights): either way their career numbers and style group.
+  const style = styleMap?.fighters.find((f) => f.id === id) ?? styleMap?.extra.find((f) => f.id === id);
   const cluster = style && styleMap?.clusters.find((c) => c.id === style.cluster);
   const inputs = predictor.win_model.inputs;
   return (

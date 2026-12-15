@@ -48,6 +48,8 @@ from ufc_embedded.style_map import (
 from ufc_embedded.wikipedia import Photo, fighter_photos
 
 SCHEMA_VERSION = 7
+# Fighters with a page on the site (and on the predictor): last fight within this many years.
+PAGE_YEARS = 5
 WEB_DATA_DIR = PROJECT_ROOT / "web" / "public" / "data"
 
 ACTIVE_YEARS = 3
@@ -144,12 +146,14 @@ def style_map_payload(
     rankings_date: str | None = None,
     photos: dict[str, Photo] | None = None,
     check: dict[str, dict[str, float]] | None = None,
+    extra: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """Build the JSON payload.
 
     ``table`` is indexed by UFCStats fighter id; ``ids`` maps those to public URL ids.
     ``ranks`` and ``photos`` are keyed by fighter id too, and ``check`` is the self-match
-    test of each embedding version.
+    test of each embedding version. ``extra`` (from ``off_map_fighters``) adds the fighters
+    with a page who aren't on the map.
     """
     champions, ranks, photos = champions or [], ranks or {}, photos or {}
     importance = pd.Series(stat_importance(sm.projection), index=STYLE_FEATURES)
@@ -267,7 +271,42 @@ def style_map_payload(
             "projection": _rounded(axes_projection(sm.xs), 6),
         },
         "fighters": fighters,
+        # Fighters with a page on the site but not on the map (too few UFC fights, or none in
+        # the map's years): their stats and vec as above, so their page still gets the style
+        # radar (ranked against the map's fighters) and the fighters most like them. The stats
+        # are shrunk toward the average (career_stats), since 1 or 2 fights say little.
+        "extra": [
+            {
+                "id": ids[fid],
+                "name": row["name"],
+                "weight_class": row["weight_class"],
+                "n_fights": int(row["n_fights"]),
+                "stats": [round(float(row[f]), 2) for f in STYLE_FEATURES],
+                "vec": [round(float(row[f"vec_{f}"]), 3) for f in STYLE_FEATURES],
+            }
+            for fid, row in records(extra).items()
+        ]
+        if extra is not None
+        else [],
     }
+
+
+def off_map_fighters(
+    fights: pd.DataFrame, history: pd.DataFrame, on_map: pd.DataFrame, map_stats: pd.DataFrame
+) -> pd.DataFrame:
+    """Fighters with a page (last fight within ``PAGE_YEARS``) who aren't on the map, with
+    their shrunk career stats and those standardised as the map's are (``vec_<stat>``).
+
+    ``on_map`` is the map's table and ``map_stats`` its fighters' shrunk stats, which the
+    standardising is fitted on, as in ``fit_style_map``.
+    """
+    pages = active_fighters(fights, PAGE_YEARS)
+    pages = pages[~pages.index.isin(on_map.index)]
+    with_stats = history[history["id"].isin(pages.index)]
+    stats = career_stats(with_stats, history)  # only fighters with fight statistics
+    scaler = StandardScaler().fit(transform(map_stats))
+    vec = pd.DataFrame(scaler.transform(transform(stats)), index=stats.index, columns=[f"vec_{f}" for f in STYLE_FEATURES])
+    return pages.loc[stats.index].join(stats).join(vec)
 
 
 def _rounded(value: Any, digits: int = 4) -> Any:
@@ -319,14 +358,16 @@ def main() -> None:
     print(f"embedding self-match: {check}")
     champ_ids = [c["fighter"] for c in champions if c["fighter"]]
     photos = photos_by_id(profiles, sorted(set(table.index) | set(champ_ids)), search=True)
+    extra = off_map_fighters(fights, history, table, stats).join(profiles[["name"]])
     payload = style_map_payload(
         table, sm, ids, fights["date"].max(), champions, ranks, rankings_date, photos,
-        check,
+        check, extra,
     )  # fmt: skip
     out = WEB_DATA_DIR / "style_map.json"
     write_json(payload, out)
     print(
-        f"wrote {len(table)} fighters to {out} (fights until {payload['source']['fights_until']})"
+        f"wrote {len(table)} fighters and {len(extra)} off the map to {out}"
+        f" (fights until {payload['source']['fights_until']})"
     )
     for c in payload["champions"]:
         if c["fighter_id"] is None:

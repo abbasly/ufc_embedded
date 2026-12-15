@@ -79,7 +79,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           </header>
           {/* The profile and the style at a glance, then every stat by group (like UFC Stats). */}
           <div className="seo-overview">
-            {page.style && <StyleRadar groups={page.style.groups} color={page.style.color} name={page.name} />}
+            {page.style && <StyleRadar groups={page.style.groups} color={page.style.color} name={page.name} note={fewFightsNote(page.style.fewFights)} />}
             <div className="seo-stats seo-stats-profile">
               <div>
                 <h3>Profile</h3>
@@ -546,6 +546,10 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
     </>
   );
 }
+
+/** Under the radar of a fighter who isn't on the style map: how much it's based on. */
+const fewFightsNote = (n: number | null | undefined) =>
+  n == null ? null : n < 4 ? `From only ${n} UFC fight${n === 1 ? "" : "s"}, so the numbers lean toward average.` : `From ${n} UFC fights.`;
 
 /** Inside the app: ``card`` is the fighter's trading card, ``search`` the box on the fighters list. */
 export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: ReactNode; search?: ReactNode }) {

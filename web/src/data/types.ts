@@ -85,6 +85,31 @@ export interface FighterWire {
   vec: number[]; // the stats standardised, in math.keys order
 }
 
+/** A fighter with a page on the site but not on the map (style_map.json's "extra"): too few UFC
+ * fights, or none in the map's years. Shrunk stats and their vec, as for map fighters. */
+export interface OffMapWire {
+  id: string;
+  name: string;
+  weight_class: string;
+  n_fights: number; // UFC fights
+  stats: number[]; // in math.keys order
+  vec: number[];
+}
+
+/** An off-map fighter as the app uses it: percentiles ranked against the map's fighters, and the
+ * style group most of their nearest map fighters are in. */
+export interface OffMapFighter {
+  id: string;
+  name: string;
+  weight_class: string;
+  n_fights: number;
+  cluster: number;
+  stats: Record<string, number>;
+  percentiles: Record<string, number>;
+  vec: number[];
+  emb: number[];
+}
+
 /** A fighter as the app uses it: the wire fields plus what data/styleMap.ts works out on load. */
 export interface Fighter {
   id: string;
@@ -142,11 +167,13 @@ export interface StyleMapData {
   clusters: Cluster[];
   math: StyleMath;
   fighters: Fighter[];
+  extra: OffMapFighter[]; // fighters with a page who aren't on the map
 }
 
 /** style_map.json itself, before data/styleMap.ts fills in the rest. */
-export interface StyleMapWire extends Omit<StyleMapData, "fighters"> {
+export interface StyleMapWire extends Omit<StyleMapData, "fighters" | "extra"> {
   fighters: FighterWire[];
+  extra?: OffMapWire[]; // missing from data made before it existed
 }
 
 // ---- MMA math (written by ufc_embedded.mma_math) ----

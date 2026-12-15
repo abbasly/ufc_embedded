@@ -74,7 +74,7 @@ export interface FighterPage {
   facts: { label: string; value: string }[];
   stats: { record: string; elo: number; rank: string | null; division: string };
   recent: RecentRow[];
-  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
+  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[]; fewFights?: number | null } | null;
   history: RecentRow[]; // every UFC fight, latest first
   elo: EloPoint[]; // their Elo after each UFC fight, oldest first
   forecast: number[][] | null; // the next three fights (see PredictorFighter.elo_forecast)
@@ -104,7 +104,7 @@ export interface SimilarPage {
   name: string;
   intro: string;
   fighterPath: string;
-  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[] } | null;
+  style: { name: string; color: string; description: string; traits: string[]; groups: { name: string; rows: StatRow[] }[]; fewFights?: number | null } | null;
   matches: SimilarRow[]; // any division
   division: { name: string; rows: SimilarRow[] }; // their own division
 }
@@ -315,8 +315,9 @@ function breakdown(
 
   // Styles: each one's style group and what they stand out in.
   const styleById = new Map(d.styles.fighters.map((f) => [f.id, f]));
+  const offMapById = new Map(d.styles.extra.map((f) => [f.id, f]));
   const style = (f: PredictorFighter) => {
-    const s = styleById.get(f.id);
+    const s = styleById.get(f.id) ?? offMapById.get(f.id);
     if (!s) return null;
     const cluster = d.styles.clusters.find((c) => c.id === s.cluster);
     const best = d.styles.features
@@ -411,6 +412,9 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const add = (p: SeoPageModel) => pages.set(p.meta.path, p);
   const byId = new Map(d.predictor.fighters.map((f) => [f.id, f]));
   const styleById = new Map(d.styles.fighters.map((f) => [f.id, f]));
+  // Fighters with a page but not on the map: their page still gets the radar and the fighters
+  // most like them, but no Fighter Lab links or "fighters like X" page (they aren't on the map).
+  const offMapById = new Map(d.styles.extra.map((f) => [f.id, f]));
   const cards = d.predictor.upcoming ?? [];
   const mmaIndex = new Map(d.mma.fighters.map((f, i) => [f.id, i]));
   const namesakes = new Map<string, number>();
@@ -435,7 +439,8 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   for (const f of d.predictor.fighters) {
     if (!wanted(fighterPath(f.id), similarPath(f.id))) continue;
     const path = fighterPath(f.id);
-    const style = styleById.get(f.id);
+    const onMap = styleById.get(f.id);
+    const style = onMap ?? offMapById.get(f.id);
     const cluster = style ? d.styles.clusters.find((c) => c.id === style.cluster) : undefined;
     const standouts = style
       ? d.styles.features
@@ -484,7 +489,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     const rank = rankText(f);
     const last = lastName(f.name);
     const explore: FighterPage["explore"] = [];
-    if (style && cluster) {
+    if (onMap && cluster) {
       explore.push({ href: `fighter-lab?fighter=${f.id}`, title: "Fighter Lab", text: `${last} on the 3D style map, with the 5 fighters closest in style` });
       const other = d.styles.clusters.find((c) => c.id !== cluster.id && c.name !== "Low-volume all-rounders") ?? d.styles.clusters.find((c) => c.id !== cluster.id);
       if (other)
@@ -561,6 +566,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             description: styleBlurb(cluster),
             traits,
             groups: statGroups(d, style),
+            fewFights: onMap ? null : style.n_fights,
           }
         : null,
       history,
@@ -571,7 +577,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         const other = styleById.get(n.id);
         return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
       }),
-      similarPath: style && cluster ? similarPath(f.id) : null,
+      similarPath: onMap && cluster ? similarPath(f.id) : null,
       explore,
       next,
       meta: {
@@ -599,13 +605,13 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     });
 
     // "Fighters like X": who fights most like them, in any division and in their own.
-    if (style && cluster) {
+    if (onMap && cluster) {
       const row = (n: { id: string; similarity: number }): SimilarRow[] => {
         const other = styleById.get(n.id);
         if (!other) return [];
         const otherCluster = d.styles.clusters.find((c) => c.id === other.cluster);
         const shared = d.styles.features
-          .map((feature) => ({ label: feature.label, p: Math.min(style.percentiles[feature.key] ?? 0, other.percentiles[feature.key] ?? 0) }))
+          .map((feature) => ({ label: feature.label, p: Math.min(onMap.percentiles[feature.key] ?? 0, other.percentiles[feature.key] ?? 0) }))
           .filter((t) => t.p >= 0.75)
           .sort((x, y) => y.p - x.p)
           .slice(0, 2)
@@ -626,17 +632,17 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       };
       // Any division, but men with men and women with women.
       const women = (id: string) => styleById.get(id)?.weight_class.startsWith("Women") ?? false;
-      const matches = neighboursOf(d.styles, style, "all", 60)
+      const matches = neighboursOf(d.styles, onMap, "all", 60)
         .filter((n) => women(n.id) === women(f.id))
         .slice(0, SIMILAR)
         .flatMap(row);
-      const inDivision = neighboursOf(d.styles, style, "division", SIMILAR_IN_DIVISION).flatMap(row);
+      const inDivision = neighboursOf(d.styles, onMap, "division", SIMILAR_IN_DIVISION).flatMap(row);
       const top = matches[0];
       const sPath = similarPath(f.id);
       const sIntro = [
         `The ${matches.length} UFC fighters whose fighting style is closest to ${f.name}'s, measured on 14 fight statistics (striking, grappling and defence) by a machine-learned style fingerprint.`,
         top ? `The closest is ${top.name} (${top.similarity}/100).` : "",
-        `A score of 100 would be an identical style.`,
+        `A score of 100 would be an identical onMap.`,
       ]
         .filter(Boolean)
         .join(" ");
@@ -646,7 +652,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         name: f.name,
         intro: sIntro,
         fighterPath: path,
-        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: styleBlurb(cluster), traits, groups: statGroups(d, style) },
+        style: { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: styleBlurb(cluster), traits, groups: statGroups(d, onMap) },
         matches,
         division: { name: f.weight_class, rows: inDivision },
         meta: {

@@ -1647,3 +1647,11 @@ html {
     grid-row: 3;
   }
 }
+
+/* Under the radar of a fighter off the style map: how much it rests on. */
+.seo-radar-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  text-align: center;
+}
