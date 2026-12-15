@@ -994,7 +994,7 @@ export function fightersIndex(predictor: PredictorData, siteUrl: string, mma?: M
     intro: former.length
       ? `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division, and ${former.length} former UFC fighters.`
       : `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division.`,
-    counts: { items, groups: divisions.size + (former.length ? 1 : 0) },
+    counts: { items, groups: divisions.size }, // "divisions": the former fighters aren't one
     groups: [...divisions.entries()]
       .sort(([, x], [, y]) => y.length - x.length)
       .map(([heading, fighters]) => ({

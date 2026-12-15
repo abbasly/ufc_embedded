@@ -95,7 +95,7 @@ export function CardCollection({ history, isMe, displayName }: { history: PastPi
             rarity: rarityOf(byId.get(c.fighter)),
             // Shiny cards stay foil but pile up with the rest, so the collection stays compact.
             label: `${c.name}${c.shiny ? ", shiny" : ""}`,
-            card: <FighterTradingCard id={c.fighter} foil={c.shiny} still fallback={<DebutCard card={c} />} />,
+            card: <FighterTradingCard legend id={c.fighter} foil={c.shiny} still fallback={<DebutCard card={c} />} />,
             extra: c.times > 1 ? <span className="collection-times">×{c.times}</span> : undefined,
             onOpen: () => setOpen(c),
           }))}
@@ -125,7 +125,7 @@ function CardCloseUp({ card, isMe, displayName }: { card: EarnedCard; isMe: bool
   const line = earnedLine(card, isMe ? "You" : displayName);
   return (
     <Stack gap="sm" ref={root}>
-      <FighterTradingCard id={card.fighter} foil={card.shiny} fallback={<DebutCard card={card} />} />
+      <FighterTradingCard legend id={card.fighter} foil={card.shiny} fallback={<DebutCard card={card} />} />
       <Text size="sm" c="dimmed" ta="center">
         {line}
         {card.times > 1 && ` · called right ${card.times} times`}

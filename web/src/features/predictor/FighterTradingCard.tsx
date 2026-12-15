@@ -35,7 +35,7 @@ export function FighterTradingCard({ id, fallback = null, foil, still, gold, leg
   const offMap = useOffMap(!!styleMap && !onMap);
 
   const fighter = predictor?.fighters.find((f) => f.id === id);
-  if (predictor && !fighter && legend) return <LegendTradingCard id={id} fallback={fallback} />;
+  if (predictor && !fighter && legend) return <LegendTradingCard id={id} fallback={fallback} foil={foil} still={still} gold={gold} />;
   if (!predictor || !fighter) return <>{fallback}</>;
 
   // On the map, or off it (few fights): either way their career numbers and style group.
@@ -65,8 +65,9 @@ export function FighterTradingCard({ id, fallback = null, foil, still, gold, leg
 const FINISHES = new Set(["KO/TKO", "SUB"]);
 
 /** A retired fighter's card: their UFC career from the fights, their stats from
- * fighter_styles.json. Without those stats (no fight statistics), ``fallback``. */
-function LegendTradingCard({ id, fallback }: { id: string; fallback: ReactNode }) {
+ * fighter_styles.json. Without those stats (no fight statistics), ``fallback``. ``gold``: as
+ * the pack drew it (Legendary); otherwise gold for a former champion. */
+function LegendTradingCard({ id, fallback, foil, still, gold }: { id: string; fallback: ReactNode; foil?: boolean; still?: boolean; gold?: boolean }) {
   const styleMap = useStyleMap().data;
   const mma = useMmaMath().data;
   const offMap = useOffMap();
@@ -86,6 +87,8 @@ function LegendTradingCard({ id, fallback }: { id: string; fallback: ReactNode }
   return (
     <TradingCard
       key={id}
+      foil={foil}
+      still={still}
       content={legendCardOf({
         name: f.name,
         image: f.image?.url ?? null,
@@ -93,6 +96,7 @@ function LegendTradingCard({ id, fallback }: { id: string; fallback: ReactNode }
         division,
         peakElo: Math.max(1500, ...elo.map((e) => e.rating)),
         titleWins,
+        gold,
         cluster: styleMap?.clusters.find((c) => c.id === style.cluster),
         stat: (k) => {
           const career = CAREER[k];

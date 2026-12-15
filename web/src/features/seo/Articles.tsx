@@ -512,7 +512,7 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
               )}
               <h1>{page.heading}</h1>
               <p className="seo-finder-intro">
-                <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every active UFC fighter.
+                <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every UFC fighter, past and present.
               </p>
               {/* Empty in the static page: the space is kept, so nothing jumps when the box arrives. */}
               <div className="seo-search">{search}</div>

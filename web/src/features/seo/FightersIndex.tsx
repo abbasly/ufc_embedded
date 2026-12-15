@@ -154,7 +154,7 @@ export function FightersIndex({ page }: { page: IndexPage }) {
           <Text className="seo-quick-note" size="xs" c="dimmed" aria-live="polite">
             {found
               ? `${found} ${found === 1 ? "fighter" : "fighters"} · ↑↓ to choose · Enter to open`
-              : `No fighter matches "${query.trim()}". Only fighters from the last 5 years are listed.`}
+              : `No fighter matches "${query.trim()}". Former fighters with fewer than 4 UFC fights aren't listed: the search at the top (/) finds every UFC fighter.`}
           </Text>
         </div>
       )}

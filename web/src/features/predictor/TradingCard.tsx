@@ -352,6 +352,7 @@ export function legendCardOf({
   division,
   peakElo,
   titleWins,
+  gold,
   cluster,
   stat,
   finished,
@@ -365,6 +366,7 @@ export function legendCardOf({
   division: string;
   peakElo: number;
   titleWins: number;
+  gold?: boolean; // gold or not, whatever the titles (packs: Legendary cards only)
   cluster?: Cluster;
   stat: (key: string) => number;
   finished: number; // share of UFC fights they lost by KO or submission
@@ -372,14 +374,14 @@ export function legendCardOf({
   facts: [string, string][];
   recent: RecentResult[];
 }): CardContent {
-  const golden = titleWins > 0;
+  const golden = gold ?? titleWins > 0;
   const type = (cluster && TYPES[cluster.name]) ?? UNKNOWN;
   return {
     name,
     hpLabel: "PEAK",
     hp: String(peakElo),
     type,
-    subtitle: golden ? `Former ${division} Champion` : `Former UFC ${division}`,
+    subtitle: titleWins > 0 ? `Former ${division} Champion` : `Former UFC ${division}`,
     image,
     tagline,
     moves: type.moves.map((m) => ({ name: m.name, icon: m.icon, value: m.format(stat(m.stat)), describe: m.describe(stat(m.stat)) })),
@@ -389,7 +391,7 @@ export function legendCardOf({
       ["record", `${record.wins}-${record.losses}-${record.draws}`],
     ],
     description: cluster?.description ?? null,
-    rarity: golden ? "★" : "●",
+    rarity: golden ? "★" : titleWins > 0 ? "◆" : "●",
     golden,
     back: {
       title: "Fighter file",
