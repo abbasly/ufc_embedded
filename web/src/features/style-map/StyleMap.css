@@ -159,3 +159,8 @@
     padding-right: 6px; /* with the page's own margin: a little more than on the left */
   }
 }
+
+/* The chosen option of the switches above the map, in the site's red. */
+.seg-red .mantine-SegmentedControl-indicator {
+  background: var(--mantine-color-red-filled);
+}

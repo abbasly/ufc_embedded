@@ -273,6 +273,7 @@ export default function StyleMapPage() {
                 arrows add up); picking a layout leaves it, and the layout under it stays as it was. */}
             <SegmentedControl
               size="xs"
+              className="seg-red"
               value={mathOpen ? "math" : layout}
               onChange={(v) => {
                 if (v === "math") return openMath();
