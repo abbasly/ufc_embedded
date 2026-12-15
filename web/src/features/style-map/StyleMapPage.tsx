@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Center, CloseButton, Grid, Group, MultiSelect, Paper, SegmentedControl, Select, Stack, Switch, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Alert, Box, Center, CloseButton, Grid, Group, MultiSelect, Paper, SegmentedControl, Select, Stack, Switch, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { useHotkeys, useMediaQuery } from "@mantine/hooks";
 import "./StyleMap.css";
 
@@ -23,6 +23,11 @@ const METHOD_NOTE: Record<LayoutId, string> = {
   axes: "Style axes: each axis mixes a few stats into a grappling, striking or defence score",
   similarity: "t-SNE: nearby means similar, the axes have no meaning",
 };
+
+/** Whether a key goes to a box being typed in (not a radio button or a checkbox). */
+const typing = (t: EventTarget | null) =>
+  t instanceof HTMLElement &&
+  (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && !["radio", "checkbox"].includes((t as HTMLInputElement).type)));
 
 export default function StyleMapPage() {
   const { data, error, isPending } = useStyleMap();
@@ -117,9 +122,9 @@ export default function StyleMapPage() {
 
   // Keys: Esc closes the sum or the fighter, M opens/closes fighter math, 2 and 3 switch the
   // view; "/" opens the fighter search (app/FighterSearch.tsx), as on every page. Not while
-  // typing in a box.
+  // typing in a box; the switches above the map are radio buttons, and they keep the keys.
   const openMathRef = useRef<() => void>(() => undefined);
-  useHotkeys([
+  useHotkeys(([
     [
       "Escape",
       () => {
@@ -132,7 +137,7 @@ export default function StyleMapPage() {
     ["m", () => (mathTerms ? changeTerms(null) : openMathRef.current())],
     ["2", () => setDims(2)],
     ["3", () => setDims(3)],
-  ]);
+  ] as [string, () => void][]).map(([key, run]) => [key, (e: KeyboardEvent) => !typing(e.target) && run()] as [string, (e: KeyboardEvent) => void]), []);
 
   const selected = data?.fighters.find((f) => f.id === selectedId) ?? null;
   // Worked out from the embedding (data/styleMap.ts); kept stable so the camera doesn't refly.
@@ -264,20 +269,20 @@ export default function StyleMapPage() {
         )}
         <Group justify="space-between" align="center" gap="xs" mb={6} wrap="wrap">
           <Group gap="xs" wrap="wrap">
-            {mathReady && (
-              <Button size="compact-sm" variant={mathOpen ? "filled" : "default"} onClick={() => (mathOpen ? changeTerms(null) : openMath())}>
-                Fighter math
-              </Button>
-            )}
+            {/* The layouts and Fighter math, one choice. Math is drawn on Style axes (where the
+                arrows add up); picking a layout leaves it, and the layout under it stays as it was. */}
             <SegmentedControl
               size="xs"
-              value={shownLayout}
+              value={mathOpen ? "math" : layout}
               onChange={(v) => {
-                // Fighter math is drawn on Style axes, where the arrows add up: another layout leaves it.
-                if (v !== "axes" && mathOpen) changeTerms(null);
+                if (v === "math") return openMath();
+                if (mathOpen) changeTerms(null);
                 setLayout(v as LayoutId);
               }}
-              data={data.layouts.map((l) => ({ value: l.id, label: l.label }))}
+              data={[
+                ...(mathReady ? [{ value: "math", label: "Fighter math" }] : []),
+                ...data.layouts.map((l) => ({ value: l.id, label: l.label })),
+              ]}
             />
             <SegmentedControl
               size="xs"
