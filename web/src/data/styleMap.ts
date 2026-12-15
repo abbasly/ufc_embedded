@@ -3,13 +3,12 @@
 // milliseconds of arithmetic here, and costs nothing to download:
 // - the Style axes position: a linear function of vec (math.projection), exact;
 // - the similarity embedding, vec @ math.metric, and from it the "most similar" lists;
-// - the percentiles, by ranking every stat across the map;
-// - for the fighters with a page but not on the map ("extra"), their percentiles against the
-//   map's fighters and the style group of the map fighters nearest them.
+// - the percentiles, by ranking every stat across the map.
+// The fighters off the map (fighter_styles.json) are worked out against it in hydrateOffMap.
 // Worked out once when the data loads (hydrateStyleMap), except the "most similar" lists, which
 // are worked out for the fighter being looked at (neighboursOf).
 
-import type { Fighter, Neighbour, OffMapFighter, StyleMapData, StyleMapWire, StyleMath } from "./types";
+import type { Fighter, FighterStylesWire, Neighbour, OffMapFighter, StyleMapData, StyleMapWire, StyleMath } from "./types";
 
 export type Vec3 = [number, number, number];
 
@@ -87,25 +86,37 @@ export function hydrateStyleMap(wire: StyleMapWire): StyleMapData {
       emb: embed(math, vec),
     };
   });
-  // Off the map: each stat placed among the map's values, the same scale as everyone's radar.
-  const sorted = math.keys.map((_, i) => wire.fighters.map((f) => f.stats[i]!).sort((a, b) => a - b));
-  const extra: OffMapFighter[] = (wire.extra ?? []).map((f) => {
-    const emb = embed(math, f.vec);
-    const near = fighters
+  return { ...wire, fighters };
+}
+
+/** The fighters off the map, as the fighter pages use them: their "vec" (standardised as the
+ * map's are), each stat placed among the map's values (the same scale as everyone's radar), and
+ * the style group of the map fighters nearest them. */
+export function hydrateOffMap(styles: StyleMapData, wire: FighterStylesWire): OffMapFighter[] {
+  const { math } = styles;
+  const { mean, scale, log } = wire.scaler;
+  const sorted = math.keys.map((k) => styles.fighters.map((f) => f.stats[k]!).sort((a, b) => a - b));
+  return wire.fighters.map((f) => {
+    const vec = f.stats.map((x, i) => ((log[i] ? Math.log1p(x) : x) - mean[i]!) / scale[i]!);
+    const emb = embed(math, vec);
+    const near = styles.fighters
       .map((o) => ({ cluster: o.cluster, d: embDistance(emb, o.emb) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, NEAREST_FOR_GROUP);
     const votes = new Map<number, number>();
     near.forEach((o) => votes.set(o.cluster, (votes.get(o.cluster) ?? 0) + 1));
     return {
-      ...f,
+      id: f.id,
+      name: f.name,
+      weight_class: f.weight_class,
+      n_fights: f.n_fights,
       cluster: [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0,
       stats: Object.fromEntries(math.keys.map((k, i) => [k, f.stats[i]!])),
       percentiles: Object.fromEntries(math.keys.map((k, i) => [k, percentileAmong(sorted[i]!, f.stats[i]!)])),
+      vec,
       emb,
     };
   });
-  return { ...wire, fighters, extra };
 }
 
 /** How many of the nearest map fighters vote on an off-map fighter's style group. */

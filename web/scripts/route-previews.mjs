@@ -6,7 +6,7 @@
 // GitHub Pages then also serves these routes with 200 instead of the 404.html fallback.
 // Keep titles in sync with TITLES in src/app/App.tsx.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -151,9 +151,13 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 const { buildPages } = await vite.ssrLoadModule("/src/features/seo/content.ts");
-const { hydrateStyleMap } = await vite.ssrLoadModule("/src/data/styleMap.ts");
+const { hydrateOffMap, hydrateStyleMap } = await vite.ssrLoadModule("/src/data/styleMap.ts");
 const { SeoArticle } = await vite.ssrLoadModule("/src/features/seo/Articles.tsx");
-const pages = [...buildPages({ predictor: json("predictor.json"), mma: json("mma_math.json"), styles: hydrateStyleMap(json("style_map.json")) }, siteUrl).values()];
+const styles = hydrateStyleMap(json("style_map.json"));
+// The fighters off the style map (their radars): in data made before this file existed, none.
+const offMapFile = existsSync("public/data/fighter_styles.json");
+const offMap = offMapFile ? hydrateOffMap(styles, json("fighter_styles.json")) : [];
+const pages = [...buildPages({ predictor: json("predictor.json"), mma: json("mma_math.json"), styles, offMap }, siteUrl).values()];
 await vite.close();
 
 /** Safe inside a <script>: nothing in the data can close the tag. */
@@ -161,7 +165,8 @@ const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(da
 
 // These pages are drawn from the site's data: start downloading it with the page itself, in
 // parallel with the app's code, instead of once that has arrived and run (src/data/client.ts
-// picks the downloads up). The fighters list needs only the predictor's file.
+// picks the downloads up). The fighters list needs the predictor's file and MMA Math's (the
+// former fighters); the pages also the style files.
 const dataBase = `${process.env.BASE_PATH || "/"}data/`;
 const prefetch = (files) =>
   `<script>window.__prefetch={};${JSON.stringify(files)}.forEach(function(f){window.__prefetch[f]=fetch(${JSON.stringify(dataBase)}+f,{cache:"no-cache"})})</script>`;
@@ -173,7 +178,10 @@ const previewOf = (path) =>
 
 for (const seo of pages) {
   const { path, title, description, jsonLd: data, noindex } = seo.meta;
-  const files = path === "fighters" ? ["predictor.json"] : ["predictor.json", "style_map.json", "mma_math.json"];
+  const files =
+    path === "fighters"
+      ? ["predictor.json", "mma_math.json"]
+      : ["predictor.json", "style_map.json", "mma_math.json", ...(offMapFile ? ["fighter_styles.json"] : [])];
   const page = pageHtml({ url: `${siteUrl}${path}/`, title, description, image: previewOf(path) })
     .replace("<head>", `<head>\n    ${prefetch(files)}`)
     .replace('<div id="root"></div>', `<div id="root">${renderToStaticMarkup(createElement(SeoArticle, { page: seo }))}</div>`)

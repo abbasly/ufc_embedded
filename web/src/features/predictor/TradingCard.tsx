@@ -342,6 +342,72 @@ export function TradingCard({ content: c, foil, still }: Props) {
   );
 }
 
+/** A retired fighter's card (no predictor data): the same card, from their UFC career alone.
+ * ``stat`` gives the card's career stats (the stat sheet's keys), from their fight statistics;
+ * the peak Elo stands where the current one would. */
+export function legendCardOf({
+  name,
+  image,
+  record,
+  division,
+  peakElo,
+  titleWins,
+  cluster,
+  stat,
+  finished,
+  tagline,
+  facts,
+  recent,
+}: {
+  name: string;
+  image: string | null;
+  record: { wins: number; losses: number; draws: number };
+  division: string;
+  peakElo: number;
+  titleWins: number;
+  cluster?: Cluster;
+  stat: (key: string) => number;
+  finished: number; // share of UFC fights they lost by KO or submission
+  tagline: string;
+  facts: [string, string][];
+  recent: RecentResult[];
+}): CardContent {
+  const golden = titleWins > 0;
+  const type = (cluster && TYPES[cluster.name]) ?? UNKNOWN;
+  return {
+    name,
+    hpLabel: "PEAK",
+    hp: String(peakElo),
+    type,
+    subtitle: golden ? `Former ${division} Champion` : `Former UFC ${division}`,
+    image,
+    tagline,
+    moves: type.moves.map((m) => ({ name: m.name, icon: m.icon, value: m.format(stat(m.stat)), describe: m.describe(stat(m.stat)) })),
+    footer: [
+      ["weakness", `finished ${pct(finished)}`],
+      ["resistance", `str. def ${pct(stat("str_def"))}`],
+      ["record", `${record.wins}-${record.losses}-${record.draws}`],
+    ],
+    description: cluster?.description ?? null,
+    rarity: golden ? "★" : "●",
+    golden,
+    back: {
+      title: "Fighter file",
+      record: [
+        [record.wins, "wins", "#51cf66"],
+        [record.losses, "losses", "#ff6b6b"],
+        [record.draws, "draws", "#adb5bd"],
+      ],
+      facts,
+      recentTitle: "Last UFC fights",
+      recent: recent.map((f) => ({ result: f.result, who: f.opponent, meta: `${f.method} · ${f.year}` })),
+      empty: "No decisive UFC fights.",
+      sheetTitle: "Stat sheet",
+      sheet: STAT_SHEET.map(([key, label, fmt, full]) => ({ label, value: fmt(stat(key)), fill: Math.min(1, stat(key) / full) })),
+    },
+  };
+}
+
 const STAT_SHEET: [string, string, (v: number) => string, number][] = [
   // feature, label, format, value that fills the bar
   ["slpm", "Strikes landed / min", (v) => v.toFixed(2), 8],

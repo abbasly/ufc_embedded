@@ -8,7 +8,8 @@ import { useHotkeys } from "@mantine/hooks";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { usePredictor } from "../data/client";
+import { useMmaMath, usePredictor } from "../data/client";
+import { eloHistories } from "../features/seo/eloHistory";
 import { nameMatches } from "../features/seo/content";
 import { OWNER_ID, OWNER_NAME } from "../features/seo/owner";
 
@@ -26,9 +27,22 @@ export function FighterSearch() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
-  // The fighters come with the predictor's data: asked for once the search is first opened.
+  // The fighters come with the predictor's data, the former ones with MMA Math's (every UFC
+  // fighter): both asked for once the search is first opened.
   const [wanted, setWanted] = useState(false);
   const { data } = usePredictor(wanted);
+  const { data: mma } = useMmaMath(wanted);
+  // Everyone else who fought in the UFC: most UFC fights first, as more people look them up.
+  const former = useMemo(() => {
+    if (!data || !mma) return [];
+    const current = new Set(data.fighters.map((f) => f.id));
+    const histories = eloHistories(mma);
+    return mma.fighters
+      .map((f, i) => ({ f, steps: histories.get(i) ?? [] }))
+      .filter(({ f, steps }) => !current.has(f.id) && f.id !== OWNER_ID && steps.length > 0)
+      .sort((x, y) => y.steps.length - x.steps.length)
+      .map(({ f, steps }) => ({ id: f.id, name: f.name, image: f.image?.url, meta: `Former UFC fighter · until ${steps.at(-1)!.date.slice(0, 4)}` }));
+  }, [data, mma]);
 
   const show = () => {
     setWanted(true);
@@ -49,8 +63,8 @@ export function FighterSearch() {
       .map((f) => ({ id: f.id, name: f.name, image: f.image?.url, meta: f.champion ? `${f.weight_class} champion` : f.rank ? `#${f.rank} ${f.weight_class}` : f.weight_class }));
     // The site's author has a page like a fighter's (features/seo/owner.ts), so is found too.
     const owner = nameMatches(OWNER_NAME, query) ? [{ id: OWNER_ID, name: OWNER_NAME, image: `${import.meta.env.BASE_URL}anar-taekwondo.jpg`, meta: "Project owner" }] : [];
-    return [...fighters, ...owner].slice(0, SHOWN);
-  }, [data, query]);
+    return [...fighters, ...former.filter((f) => nameMatches(f.name, query)), ...owner].slice(0, SHOWN);
+  }, [data, former, query]);
 
   const go = (id: string) => {
     setOpen(false);
@@ -115,7 +129,7 @@ export function FighterSearch() {
         )}
         {query.trim() && data && results.length === 0 && (
           <Text size="sm" c="dimmed" px="md" py="sm">
-            No fighter by that name. Only fighters active in the last 5 years have a page.
+            No UFC fighter by that name.
           </Text>
         )}
         <div className="fs-keys">

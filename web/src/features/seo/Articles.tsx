@@ -280,19 +280,21 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           )}
         </section>
       )}
-      <section>
-        <h2>Explore {page.name}</h2>
-        <ul className="seo-explore">
-          {page.explore.map((e) => (
-            <li key={e.title}>
-              <a href={/^https?:/.test(e.href) ? e.href : `${base}${e.href}`}>
-                <b>{e.title} →</b>
-                <span>{e.text}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {page.explore.length > 0 && (
+        <section>
+          <h2>Explore {page.name}</h2>
+          <ul className="seo-explore">
+            {page.explore.map((e) => (
+              <li key={e.title}>
+                <a href={/^https?:/.test(e.href) ? e.href : `${base}${e.href}`}>
+                  <b>{e.title} →</b>
+                  <span>{e.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

@@ -14,7 +14,10 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FILES = ["style_map.json", "predictor.json", "mma_math.json"];
+const FILES = ["style_map.json", "predictor.json", "mma_math.json", "fighter_styles.json"];
+// New files, not yet in every release: a build goes on without them (the site copes) rather than
+// failing, and doesn't wait for them either.
+const OPTIONAL = new Set(["fighter_styles.json"]);
 const REPO = process.env.GITHUB_REPOSITORY || "abbasly/ufc_embedded";
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "data");
 
@@ -36,9 +39,10 @@ const WAIT_MS = 15_000;
 mkdirSync(DIR, { recursive: true });
 for (const file of wanted) {
   let done = false;
-  for (let attempt = 1; attempt <= ATTEMPTS && !done; attempt++) {
+  const attempts = OPTIONAL.has(file) ? 1 : ATTEMPTS;
+  for (let attempt = 1; attempt <= attempts && !done; attempt++) {
     if (attempt > 1) {
-      console.log(`data: ${file} not there yet, trying again (${attempt}/${ATTEMPTS})`);
+      console.log(`data: ${file} not there yet, trying again (${attempt}/${attempts})`);
       await new Promise((r) => setTimeout(r, WAIT_MS));
     }
     for (const tag of tags) {
@@ -51,7 +55,9 @@ for (const file of wanted) {
       break;
     }
   }
-  if (!done) {
+  if (!done && OPTIONAL.has(file)) {
+    console.log(`data: no ${file} in the release yet, going on without it`);
+  } else if (!done) {
     console.error(`data: couldn't download ${file} (releases tried: ${tags.join(", ")})`);
     process.exit(1);
   }
