@@ -85,15 +85,19 @@ export interface FighterWire {
   vec: number[]; // the stats standardised, in math.keys order
 }
 
-/** A fighter with a page on the site but not on the map (style_map.json's "extra"): too few UFC
- * fights, or none in the map's years. Shrunk stats and their vec, as for map fighters. */
-export interface OffMapWire {
-  id: string;
-  name: string;
-  weight_class: string;
-  n_fights: number; // UFC fights
-  stats: number[]; // in math.keys order
-  vec: number[];
+// ---- Fighters off the style map (fighter_styles.json, written by ufc_embedded.export) ----
+
+export const FIGHTER_STYLES_SCHEMA_VERSION = 1;
+
+/** Every UFC fighter with fight statistics who isn't on the map (too few UFC fights, none in its
+ * years, or retired long ago), for their fighter page. Stats are shrunk toward the average. */
+export interface FighterStylesWire {
+  schema_version: number;
+  generated_at: string;
+  keys: string[]; // the order of each fighter's stats (the map's math.keys)
+  // How the map standardises stats: log1p where ``log``, then (x - mean) / scale. Gives "vec".
+  scaler: { mean: number[]; scale: number[]; log: boolean[] };
+  fighters: { id: string; name: string; weight_class: string; n_fights: number; stats: number[] }[];
 }
 
 /** An off-map fighter as the app uses it: percentiles ranked against the map's fighters, and the
@@ -167,13 +171,11 @@ export interface StyleMapData {
   clusters: Cluster[];
   math: StyleMath;
   fighters: Fighter[];
-  extra: OffMapFighter[]; // fighters with a page who aren't on the map
 }
 
 /** style_map.json itself, before data/styleMap.ts fills in the rest. */
-export interface StyleMapWire extends Omit<StyleMapData, "fighters" | "extra"> {
+export interface StyleMapWire extends Omit<StyleMapData, "fighters"> {
   fighters: FighterWire[];
-  extra?: OffMapWire[]; // missing from data made before it existed
 }
 
 // ---- MMA math (written by ufc_embedded.mma_math) ----
@@ -187,6 +189,10 @@ export interface MmaFighter {
   champion: string | null;
   rank: number | null; // current divisional rank (0 = champion), null if unranked
   image: Photo | null;
+  // Where UFCStats knows them (fighter pages of retired fighters use these):
+  born?: string; // ISO date of birth
+  height?: number; // cm
+  reach?: number; // cm
 }
 
 // Compact row: [winner, loser, date, method, round, title, winnerOdds, weightClass]

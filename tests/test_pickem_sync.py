@@ -13,6 +13,7 @@ from ufc_embedded.pickem_sync import (
     event_id,
     events_to_sync,
     fighter_id,
+    former_champions,
     locks_at,
     model_pick_sql,
     same_day_sql,
@@ -336,10 +337,40 @@ def test_card_rarity_follows_status() -> None:
 
 
 def test_card_pool_sql_quotes_names_and_leaves_an_empty_list_alone() -> None:
-    sql = card_pool_sql([{"id": "sean-o-malley", "name": "Sean O'Malley", "rank": 3}])
+    sql = card_pool_sql([{"id": "sean-o-malley", "name": "Sean O'Malley", "rank": 3}], [])
     assert "('sean-o-malley', 'Sean O''Malley', 'epic')" in sql[0]
     assert "not in ('sean-o-malley')" in sql[1]
     assert card_pool_sql([]) == []
+
+
+def test_former_champions_join_the_pool_by_title_wins() -> None:
+    mma = {
+        "fighters": [
+            {"id": "gsp", "name": "GSP"},
+            {"id": "a", "name": "A"},
+            {"id": "now", "name": "Now"},
+        ],
+        # winner, loser, date, method, round, title, odds, division
+        "fights": [
+            [0, 1, "2007-12-29", "U-DEC", 5, True, None, "Welterweight"],
+            [0, 1, "2008-04-19", "KO/TKO", 2, True, None, "Welterweight"],
+            [1, 0, "2007-04-07", "KO/TKO", 1, True, None, "Welterweight"],
+            [2, 1, "2026-01-01", "SUB", 1, True, None, "Welterweight"],
+        ],
+    }
+    legends = former_champions(mma, current={"now"})
+    assert legends == [
+        {"id": "gsp", "name": "GSP", "rarity": "legendary"},
+        {"id": "a", "name": "A", "rarity": "epic"},
+    ]
+    sql = card_pool_sql([{"id": "now", "name": "Now", "champion": "Welterweight"}], legends)
+    assert "('gsp', 'GSP', 'legendary')" in sql[0] and "('now', 'Now', 'legendary')" in sql[0]
+    assert "not in ('now', 'gsp', 'a')" in sql[1]
+
+
+def test_without_mma_data_the_pool_keeps_its_legends() -> None:
+    sql = card_pool_sql([{"id": "now", "name": "Now", "rank": None}])
+    assert len(sql) == 1 and "delete" not in sql[0]
 
 
 RENAMED = {"date": "2026-12-05", "name": "UFC Fight Night 295", "fights": []}

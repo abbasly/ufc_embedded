@@ -4,9 +4,9 @@
 // shows the same page inside the app).
 
 import { neighboursOf } from "../../data/styleMap";
-import type { MmaMathData, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
+import type { MmaFighter, MmaMathData, OffMapFighter, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
 import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
-import { type EloPoint, eloPointsOf } from "./eloHistory";
+import { ELO_START, type EloPoint, eloHistories, eloPointsOf } from "./eloHistory";
 import { OWNER_ID, OWNER_NAME, type OwnerRow, ownerPage } from "./owner";
 
 export type { EloPoint } from "./eloHistory";
@@ -18,6 +18,7 @@ export interface SeoData {
   predictor: PredictorData;
   mma: MmaMathData;
   styles: StyleMapData;
+  offMap: OffMapFighter[]; // fighters off the style map (fighter_styles.json; empty without it)
 }
 
 export interface Meta {
@@ -315,7 +316,7 @@ function breakdown(
 
   // Styles: each one's style group and what they stand out in.
   const styleById = new Map(d.styles.fighters.map((f) => [f.id, f]));
-  const offMapById = new Map(d.styles.extra.map((f) => [f.id, f]));
+  const offMapById = new Map(d.offMap.map((f) => [f.id, f]));
   const style = (f: PredictorFighter) => {
     const s = styleById.get(f.id) ?? offMapById.get(f.id);
     if (!s) return null;
@@ -412,13 +413,46 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const add = (p: SeoPageModel) => pages.set(p.meta.path, p);
   const byId = new Map(d.predictor.fighters.map((f) => [f.id, f]));
   const styleById = new Map(d.styles.fighters.map((f) => [f.id, f]));
-  // Fighters with a page but not on the map: their page still gets the radar and the fighters
-  // most like them, but no Fighter Lab links or "fighters like X" page (they aren't on the map).
-  const offMapById = new Map(d.styles.extra.map((f) => [f.id, f]));
+  // Fighters off the style map: their page still gets the radar and the fighters most like
+  // them, but no Fighter Lab links or "fighters like X" page (they aren't on the map).
+  const offMapById = new Map(d.offMap.map((f) => [f.id, f]));
   const cards = d.predictor.upcoming ?? [];
   const mmaIndex = new Map(d.mma.fighters.map((f, i) => [f.id, i]));
+  // Every UFC fighter has a page: those of the last few years from the predictor's data, the
+  // rest (all retired from the UFC) from their fights alone (legendPage).
+  const legends = d.mma.fighters.filter((f) => !byId.has(f.id) && f.id !== OWNER_ID);
+  const paged = new Set([...byId.keys(), ...legends.map((f) => f.id)]);
   const namesakes = new Map<string, number>();
-  for (const f of d.predictor.fighters) namesakes.set(f.name, (namesakes.get(f.name) ?? 0) + 1);
+  for (const f of [...d.predictor.fighters, ...legends]) namesakes.set(f.name, (namesakes.get(f.name) ?? 0) + 1);
+  const photoOf = (id: string) => byId.get(id)?.image?.url ?? styleById.get(id)?.image?.url ?? d.mma.fighters[mmaIndex.get(id) ?? -1]?.image?.url ?? null;
+
+  /** Every UFC fight of the fighter at MMA Math index ``me``, latest first. */
+  const historyOf = (me: number | undefined): RecentRow[] =>
+    me === undefined
+      ? []
+      : d.mma.fights
+          .filter(([w, l]) => w === me || l === me)
+          .reverse()
+          .map(([w, l, date, method, round, title, odds, division]) => {
+            const other = d.mma.fighters[w === me ? l : w]!;
+            return {
+              result: w === me ? "W" : "L",
+              opponent: { path: paged.has(other.id) ? fighterPath(other.id) : null, name: other.name, image: photoOf(other.id) },
+              method,
+              date,
+              round,
+              title,
+              division,
+              underdog: odds !== null && odds > 0 ? odds : null,
+            };
+          });
+  /** The five map fighters most like them: men with men and women with women, as on the
+   * "fighters like X" page. */
+  const similarOf = (style: { id: string; emb: number[]; weight_class: string } | undefined, women: boolean): FighterPage["similar"] =>
+    (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === women).slice(0, 5) : []).flatMap((n) => {
+      const other = styleById.get(n.id);
+      return other ? [{ path: paged.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
+    });
 
   // For "Explore": MMA Math's chains of wins, the Elo order and each division's champion.
   const wins = winsByFighter(d.mma.fights.map(toFight));
@@ -450,27 +484,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
           .slice(0, 4)
       : [];
     const traits = standouts.map((t) => t.label);
-    const me = mmaIndex.get(f.id);
-    const history: RecentRow[] =
-      me === undefined
-        ? []
-        : d.mma.fights
-            .filter(([w, l]) => w === me || l === me)
-            .reverse()
-            .map(([w, l, date, method, round, title, odds, division]) => {
-              const other = d.mma.fighters[w === me ? l : w]!;
-              const photo = byId.get(other.id)?.image?.url ?? styleById.get(other.id)?.image?.url ?? null;
-              return {
-                result: w === me ? "W" : "L",
-                opponent: { path: byId.has(other.id) ? fighterPath(other.id) : null, name: other.name, image: photo },
-                method,
-                date,
-                round,
-                title,
-                division,
-                underdog: odds !== null && odds > 0 ? odds : null,
-              };
-            });
+    const history = historyOf(mmaIndex.get(f.id));
     const recent = history.slice(0, 5);
     const elo: EloPoint[] = eloPointsOf(d.mma, f.id); // a replay of every fight, done once and cached
     const upcoming = nextFight.get(f.id);
@@ -572,11 +586,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       history,
       elo,
       forecast: f.elo_forecast ?? null,
-      // Men with men and women with women, as on the "fighters like X" page.
-      similar: (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === f.weight_class.startsWith("Women")).slice(0, 5) : []).flatMap((n) => {
-        const other = styleById.get(n.id);
-        return other ? [{ path: byId.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
-      }),
+      similar: similarOf(style, f.weight_class.startsWith("Women")),
       similarPath: onMap && cluster ? similarPath(f.id) : null,
       explore,
       next,
@@ -681,6 +691,141 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     }
   }
 
+
+  // Everyone else: fighters whose last UFC fight was more than PAGE_YEARS ago (export.py), so
+  // without predictor data. Their page is their UFC career: record, every fight, Elo, title
+  // fights, style (when UFCStats has their numbers) and the fighters on the map most like them.
+  for (const f of legends) {
+    const path = fighterPath(f.id);
+    if (!wanted(path)) continue;
+    add(legendPage(f));
+  }
+
+  function legendPage(f: MmaFighter): FighterPage {
+    const path = fighterPath(f.id);
+    const history = historyOf(mmaIndex.get(f.id));
+    const first = history.at(-1)?.date ?? "";
+    const lastDate = history[0]?.date ?? "";
+    // Their division: the latest fight's, unless that was at a catch weight.
+    const division = history.find((h) => h.division !== "Catch Weight")?.division ?? history[0]?.division ?? "";
+    const style = offMapById.get(f.id);
+    const cluster = style ? d.styles.clusters.find((c) => c.id === style.cluster) : undefined;
+    const traits = style
+      ? d.styles.features
+          .map((feature) => ({ label: feature.label, p: style.percentiles[feature.key] ?? 0 }))
+          .filter((t) => t.p >= 0.8)
+          .sort((x, y) => y.p - x.p)
+          .slice(0, 4)
+          .map((t) => t.label)
+      : [];
+    const elo = eloPointsOf(d.mma, f.id);
+    const finalElo = elo.at(-1)?.rating ?? ELO_START;
+    const peakElo = Math.max(ELO_START, ...elo.map((e) => e.rating));
+    const record = recordText(f.record);
+    const ufcWins = history.filter((h) => h.result === "W").length;
+    const ufc = `${ufcWins}-${history.length - ufcWins}`;
+    const titleFights = history.filter((h) => h.title);
+    const titleWins = titleFights.filter((h) => h.result === "W").length;
+    const last = lastName(f.name);
+    const year = (date: string) => date.slice(0, 4);
+    const span = year(first) === year(lastDate) ? year(first) : `${year(first)} to ${year(lastDate)}`;
+    const feetInches = (cm: number) => {
+      const inches = Math.round(cm / 2.54);
+      return `${Math.floor(inches / 12)}'${inches % 12}"`;
+    };
+    const height = f.height ? `${feetInches(f.height)} (${f.height} cm)` : null;
+    const reach = f.reach ? `${Math.round(f.reach / 2.54)}" (${f.reach} cm)` : null;
+    const born = f.born ? longDate(f.born) : null;
+    // A chain of wins from them to today's champion of their old division, if there is one.
+    const explore: FighterPage["explore"] = [];
+    const champion = championOf.get(division);
+    const from = mmaIndex.get(f.id);
+    const to = champion ? mmaIndex.get(champion.id) : undefined;
+    const chain = from !== undefined && to !== undefined ? shortestChain(wins, from, to) : null;
+    if (champion && chain)
+      explore.push({
+        href: `mma-math?winner=${f.id}&loser=${champion.id}`,
+        title: "MMA Math",
+        text: `How ${last} "beats" today's ${division} champion ${lastName(champion.name)} in ${chain.length} ${chain.length === 1 ? "step" : "steps"}`,
+      });
+    const titleText =
+      titleWins > 0
+        ? `${last} won ${titleWins} UFC title ${titleWins === 1 ? "fight" : "fights"}${titleFights.length > titleWins ? ` of ${titleFights.length}` : ""}.`
+        : titleFights.length > 0
+          ? `${last} fought for a UFC title ${titleFights.length === 1 ? "once" : `${titleFights.length} times`}.`
+          : "";
+    const bodyText = [height ? `${height} tall` : "", reach ? `with a ${reach} reach` : ""].filter(Boolean).join(", ");
+    const intro = [
+      `${f.name} is a former UFC ${division} fighter with a professional record of ${record}, ${ufc} in ${history.length} UFC ${history.length === 1 ? "fight" : "fights"} (${span}).`,
+      titleText,
+      bodyText || born ? `${last}${born ? ` was born on ${born}` : ""}${born && bodyText ? " and is " : bodyText ? " is " : ""}${bodyText}.` : "",
+      `Peak Elo rating ${peakElo}, replayed from every UFC fight since 1994.`,
+      cluster ? `By fighting style, ${last} was one of the ${cluster.name.toLowerCase()}.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const label = namesakes.get(f.name)! > 1 ? `${f.name} (${division})` : f.name;
+    const title = `${label}: UFC record, fights, height and reach | ${SITE}`;
+    const description = `${f.name}: ${record} record, ${ufc} in the UFC (${span}), ${division}${titleWins > 0 ? `, ${titleWins}× UFC title fight winner` : ""}${height ? `, ${height}` : ""}${reach ? `, reach ${reach}` : ""}, peak Elo ${peakElo}. Every UFC fight, fighting style and similar fighters.`;
+    const short = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return {
+      kind: "fighter",
+      id: f.id,
+      name: f.name,
+      intro,
+      image: f.image ? { url: f.image.url, creditUrl: f.image.credit_url } : null,
+      facts: [
+        { label: "Record", value: record },
+        { label: "UFC record", value: ufc },
+        { label: "Division", value: division },
+        ...(born ? [{ label: "Born", value: short(f.born!) }] : []),
+        ...(height ? [{ label: "Height", value: height }] : []),
+        ...(reach ? [{ label: "Reach", value: reach }] : []),
+        ...(titleFights.length ? [{ label: "UFC title fights", value: `${titleWins}-${titleFights.length - titleWins}` }] : []),
+        { label: "Final Elo", value: String(finalElo) },
+        { label: "Peak Elo", value: String(peakElo) },
+        ...(first ? [{ label: "First UFC fight", value: short(first) }] : []),
+        ...(lastDate ? [{ label: "Last UFC fight", value: short(lastDate) }] : []),
+      ],
+      stats: { record, elo: finalElo, rank: null, division },
+      recent: history.slice(0, 5),
+      style:
+        style && cluster
+          ? { name: cluster.name, color: STYLE_COLORS[cluster.name] ?? "#999", description: styleBlurb(cluster), traits, groups: statGroups(d, style), fewFights: style.n_fights }
+          : null,
+      history,
+      elo,
+      forecast: null,
+      similar: similarOf(style, division.startsWith("Women")),
+      similarPath: null,
+      explore,
+      next: null,
+      meta: {
+        path,
+        title,
+        description,
+        lastmod: lastDate || undefined,
+        // A few fights long ago: little to show, and few search for them.
+        noindex: history.length < 4,
+        jsonLd: [
+          {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            name: f.name,
+            url: `${siteUrl}${path}/`,
+            description: intro,
+            jobTitle: "Mixed martial artist",
+            ...(f.born ? { birthDate: f.born } : {}),
+            ...(f.image ? { image: f.image.url } : {}),
+          },
+          breadcrumbs(siteUrl, [
+            { name: "Fighters", path: "fighters" },
+            { name: f.name, path },
+          ]),
+        ],
+      },
+    };
+  }
   for (const card of cards) {
     if (!wanted(cardPath(card), ...card.fights.map(fightPath))) continue;
     const name = cardName(card);
@@ -808,7 +953,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   }
 
   if (wanted(fighterPath(OWNER_ID))) add(ownerPage(siteUrl));
-  if (wanted("fighters")) add(fightersIndex(d.predictor, siteUrl));
+  if (wanted("fighters")) add(fightersIndex(d.predictor, siteUrl, d.mma));
   if (wanted("cards")) add({
     kind: "index",
     heading: "Upcoming UFC cards",
@@ -827,22 +972,41 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   return pages;
 }
 
-/** The list of every fighter, by division. Only needs the predictor's data, so the page can show
- * (and search it) before the rest has loaded. */
-export function fightersIndex(predictor: PredictorData, siteUrl: string): IndexPage {
+/** The list of every fighter, by division, and the former fighters with 4+ UFC fights (their
+ * pages are the ones in search results). Needs only the predictor's data to show (and search)
+ * the divisions before the rest has loaded; the former fighters come with ``mma``. */
+export function fightersIndex(predictor: PredictorData, siteUrl: string, mma?: MmaMathData): IndexPage {
   const divisions = new Map<string, PredictorFighter[]>();
   for (const f of predictor.fighters) divisions.set(f.weight_class, [...(divisions.get(f.weight_class) ?? []), f]);
+  const current = new Set(predictor.fighters.map((f) => f.id));
+  const histories = mma ? eloHistories(mma) : null;
+  const former = mma
+    ? mma.fighters
+        .map((f, i) => ({ f, steps: histories!.get(i) ?? [] }))
+        .filter(({ f, steps }) => !current.has(f.id) && f.id !== OWNER_ID && steps.length >= 4)
+        .map(({ f, steps }) => ({ f, peak: Math.max(...steps.map((s) => s.rating)), last: steps.at(-1)!.date.slice(0, 4) }))
+        .sort((x, y) => y.peak - x.peak)
+    : [];
+  const items = predictor.fighters.length + former.length;
   return {
     kind: "index",
     heading: "UFC fighters",
-    intro: `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division.`,
-    counts: { items: predictor.fighters.length, groups: divisions.size },
+    intro: former.length
+      ? `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division, and ${former.length} former UFC fighters.`
+      : `Records, Elo ratings, fighting styles and next fights for ${predictor.fighters.length} UFC fighters, by division.`,
+    counts: { items, groups: divisions.size }, // "divisions": the former fighters aren't one
     groups: [...divisions.entries()]
       .sort(([, x], [, y]) => y.length - x.length)
       .map(([heading, fighters]) => ({
         heading,
         links: [...fighters].sort((x, y) => y.elo - x.elo).map((f) => ({ path: fighterPath(f.id), name: f.name, note: recordText(f.record), image: f.image?.url ?? null })),
       }))
+      // After the divisions: everyone who's left the UFC, best peak Elo first.
+      .concat(
+        former.length
+          ? [{ heading: "Former UFC fighters", links: former.map(({ f, last }) => ({ path: fighterPath(f.id), name: f.name, note: `${recordText(f.record)} · until ${last}`, image: f.image?.url ?? null })) }]
+          : [],
+      )
       // Last, and findable by the search like a fighter: the person who made the site.
       .concat([{ heading: "Behind the site", links: [{ path: fighterPath(OWNER_ID), name: OWNER_NAME, note: "Project owner", image: `${siteUrl}anar-taekwondo.jpg` }] }]),
     meta: {

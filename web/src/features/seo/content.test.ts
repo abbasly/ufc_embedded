@@ -1,17 +1,22 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { hydrateStyleMap } from "../../data/styleMap";
+import { hydrateOffMap, hydrateStyleMap } from "../../data/styleMap";
 import { buildPages, nameMatches, type SeoData, slug } from "./content";
 
 const json = (file: string) => JSON.parse(readFileSync(`public/data/${file}`, "utf8"));
-const data: SeoData = { predictor: json("predictor.json"), mma: json("mma_math.json"), styles: hydrateStyleMap(json("style_map.json")) };
+const styles = hydrateStyleMap(json("style_map.json"));
+// The fighters off the map come in their own file (none in data made before it existed).
+const offMap = existsSync("public/data/fighter_styles.json") ? hydrateOffMap(styles, json("fighter_styles.json")) : [];
+const data: SeoData = { predictor: json("predictor.json"), mma: json("mma_math.json"), styles, offMap };
 const pages = buildPages(data, "https://example.com/");
 
 describe("search pages", () => {
   it("has a page for every fighter, upcoming card and upcoming fight", () => {
     for (const f of data.predictor.fighters) expect(pages.has(`fighters/${f.id}`)).toBe(true);
+    // Every UFC fighter ever, retired ones too (from the fights alone).
+    for (const f of data.mma.fighters) expect(pages.has(`fighters/${f.id}`)).toBe(true);
     const cards = data.predictor.upcoming ?? [];
     expect(cards.length).toBeGreaterThan(0);
     const fights = cards.reduce((n, c) => n + c.fights.length, 0);

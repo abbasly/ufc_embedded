@@ -280,19 +280,21 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           )}
         </section>
       )}
-      <section>
-        <h2>Explore {page.name}</h2>
-        <ul className="seo-explore">
-          {page.explore.map((e) => (
-            <li key={e.title}>
-              <a href={/^https?:/.test(e.href) ? e.href : `${base}${e.href}`}>
-                <b>{e.title} →</b>
-                <span>{e.text}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {page.explore.length > 0 && (
+        <section>
+          <h2>Explore {page.name}</h2>
+          <ul className="seo-explore">
+            {page.explore.map((e) => (
+              <li key={e.title}>
+                <a href={/^https?:/.test(e.href) ? e.href : `${base}${e.href}`}>
+                  <b>{e.title} →</b>
+                  <span>{e.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -510,7 +512,7 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
               )}
               <h1>{page.heading}</h1>
               <p className="seo-finder-intro">
-                <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every active UFC fighter.
+                <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every UFC fighter, past and present.
               </p>
               {/* Empty in the static page: the space is kept, so nothing jumps when the box arrives. */}
               <div className="seo-search">{search}</div>

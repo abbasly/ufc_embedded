@@ -361,6 +361,14 @@ with its own title, description, structured data and sitemap entry. The content 
 `web/src/features/seo/` and the site's JSON, so each data refresh updates the pages. A test checks
 that every page has a unique title and that no internal link is dead.
 
+Every UFC fighter ever has a page, about 2,800. Those who fought in the last five years come from
+`predictor.json`; the rest (retired) from their fights in `mma_math.json`, which also carries
+date of birth, height and reach. Fighters off the style map get their radar and most similar
+fighters from `fighter_styles.json`: shrunk career stats, ranked against the map's fighters. It's
+a separate file so Fighter Lab doesn't download it. Pages of retired fighters with fewer than 4
+UFC fights are `noindex`. Former UFC champions are in the Pick'em card packs too: two or more
+title wins make a Legendary card, one an Epic.
+
 ## Design
 
 The site is dark, built from flat panes: one surface a shade above the page, a hairline border,

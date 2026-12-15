@@ -92,7 +92,7 @@ jobs:
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --prerelease \
             --target "$TARGET" --title "Site data ($TARGET)" \
             --notes "The site's data, rebuilt by the Data refresh workflow. Builds download it (web/scripts/fetch-data.mjs); not for editing by hand."
-          gh release upload "$TAG" web/public/data/style_map.json web/public/data/predictor.json web/public/data/mma_math.json --clobber
+          gh release upload "$TAG" web/public/data/style_map.json web/public/data/predictor.json web/public/data/mma_math.json web/public/data/fighter_styles.json --clobber
       - name: Save the photo cache and deploy
         run: |
           git config user.name "github-actions[bot]"

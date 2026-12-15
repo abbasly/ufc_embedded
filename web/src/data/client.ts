@@ -2,11 +2,15 @@
 // produced by the Python pipeline; swapping to an HTTP API only changes this file.
 
 import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 import { accountsEnabled } from "../backend";
 
 import {
+  FIGHTER_STYLES_SCHEMA_VERSION,
+  type FighterStylesWire,
   MMA_MATH_SCHEMA_VERSION,
+  type OffMapFighter,
   type MmaMathData,
   PREDICTOR_SCHEMA_VERSION,
   type PredictorData,
@@ -14,7 +18,7 @@ import {
   type StyleMapData,
   type StyleMapWire,
 } from "./types";
-import { hydrateStyleMap } from "./styleMap";
+import { hydrateOffMap, hydrateStyleMap } from "./styleMap";
 
 // The data files: the site's own, beside its pages. A build can point elsewhere with VITE_DATA_URL,
 // for a copy of the site served from somewhere else that should still read the live data.
@@ -76,9 +80,35 @@ const predictorQuery = {
   staleTime: Infinity,
 };
 
+// The fighters off the style map, for fighter pages. Missing (null) rather than an error: the
+// pages work without it (no radar), and data from before it existed doesn't have it.
+const fighterStylesQuery = {
+  queryKey: ["fighter-styles"],
+  queryFn: () => fetchJson<FighterStylesWire>("fighter_styles.json", FIGHTER_STYLES_SCHEMA_VERSION).catch(() => null),
+  staleTime: Infinity,
+};
+
 export const useStyleMap = () => useQuery(styleMapQuery);
 export const useMmaMath = (enabled = true) => useQuery({ ...mmaMathQuery, enabled });
 export const usePredictor = (enabled = true) => useQuery({ ...predictorQuery, enabled });
+
+/** The fighters off the style map, worked out against it: undefined while loading, null when
+ * their file isn't there. */
+export function useOffMap(enabled = true): OffMapFighter[] | null | undefined {
+  const styles = useQuery({ ...styleMapQuery, enabled });
+  const wire = useQuery({ ...fighterStylesQuery, enabled });
+  return useMemo(() => {
+    if (wire.data === null) return null;
+    if (!styles.data || !wire.data) return undefined;
+    // Worked out once per data set, however many components ask (each trading card does).
+    const known = offMapCache.get(wire.data);
+    if (known) return known;
+    const made = hydrateOffMap(styles.data, wire.data);
+    offMapCache.set(wire.data, made);
+    return made;
+  }, [styles.data, wire.data]);
+}
+const offMapCache = new WeakMap<FighterStylesWire, OffMapFighter[]>();
 
 /**
  * Start downloading the data the first page needs as soon as the app starts, alongside that

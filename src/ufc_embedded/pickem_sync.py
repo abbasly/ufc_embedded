@@ -36,6 +36,8 @@ from ufc_embedded.pickem_model import MODEL_PLAYER, fallback_pick, model_pick
 from ufc_embedded.upcoming import _matcher, scheduled_events
 
 PREDICTOR_JSON = PROJECT_ROOT / "web" / "public" / "data" / "predictor.json"
+# Every UFC fight, with title fights marked: the former champions in packs come from it.
+MMA_MATH_JSON = PROJECT_ROOT / "web" / "public" / "data" / "mma_math.json"
 SYNCED_EVENTS = PROCESSED_DIR / "pickem_events.json"
 LOCK_LOCAL_HOUR = 12
 EARLY_LOCK_HOUR = 7  # East Asia and Oceania (UTC+8 and later): those cards start in the morning
@@ -428,27 +430,48 @@ def card_rarity(fighter: dict[str, Any]) -> str:
     return "epic" if rank <= 5 else "rare"
 
 
-def card_pool_sql(fighters: list[dict[str, Any]]) -> list[str]:
-    """Statements that make the pool packs draw from match the predictor's fighters. Only rows
-    that changed are written, as this runs with every sync."""
-    if not fighters:
-        return []
-    rows = ", ".join(
-        f"({sql_text(f['id'])}, {sql_text(f['name'])}, {sql_text(card_rarity(f))})"
-        for f in fighters
-    )
-    ids = ", ".join(sql_text(f["id"]) for f in fighters)
+def former_champions(mma: dict[str, Any], current: set[str]) -> list[dict[str, Any]]:
+    """Retired fighters (not among the ``current`` predictor fighters) who won a UFC title
+    fight, with their card's rarity: Legendary for two or more title wins, else Epic."""
+    wins: dict[int, int] = {}
+    for winner, _loser, _date, _method, _round, title, *_ in mma["fights"]:
+        if title:
+            wins[winner] = wins.get(winner, 0) + 1
     return [
-        f"insert into public.card_pool (fighter_id, name, rarity) values {rows} "
-        "on conflict (fighter_id) do update set name = excluded.name, rarity = excluded.rarity "
-        "where (public.card_pool.name, public.card_pool.rarity) "
-        "is distinct from (excluded.name, excluded.rarity);",
-        f"delete from public.card_pool where fighter_id not in ({ids});",
+        {"id": f["id"], "name": f["name"], "rarity": "legendary" if wins[i] >= 2 else "epic"}
+        for i, f in enumerate(mma["fighters"])
+        if i in wins and f["id"] not in current
     ]
 
 
+def card_pool_sql(
+    fighters: list[dict[str, Any]], legends: list[dict[str, Any]] | None = None
+) -> list[str]:
+    """Statements that make the pool packs draw from match the predictor's fighters and the
+    retired ``legends`` (``former_champions``). Only rows that changed are written, as this runs
+    with every sync. Without ``legends`` (no MMA Math data), only the current fighters are
+    updated and nobody is taken out, so the legends already in the pool stay."""
+    if not fighters:
+        return []
+    everyone = [(f["id"], f["name"], card_rarity(f)) for f in fighters]
+    everyone += [(f["id"], f["name"], f["rarity"]) for f in legends or []]
+    rows = ", ".join(f"({sql_text(i)}, {sql_text(n)}, {sql_text(r)})" for i, n, r in everyone)
+    ids = ", ".join(sql_text(i) for i, _, _ in everyone)
+    upsert = (
+        f"insert into public.card_pool (fighter_id, name, rarity) values {rows} "
+        "on conflict (fighter_id) do update set name = excluded.name, rarity = excluded.rarity "
+        "where (public.card_pool.name, public.card_pool.rarity) "
+        "is distinct from (excluded.name, excluded.rarity);"
+    )
+    if legends is None:
+        return [upsert]
+    return [upsert, f"delete from public.card_pool where fighter_id not in ({ids});"]
+
+
 def sync_sql(
-    cards: list[tuple[dict[str, Any], list[Bout], bool]], model: dict[str, Any] | None = None
+    cards: list[tuple[dict[str, Any], list[Bout], bool]],
+    model: dict[str, Any] | None = None,
+    legends: list[dict[str, Any]] | None = None,
 ) -> str:
     """One transaction that brings every card up to date: (card, bouts, from Wikipedia). With
     the predictor's ``model`` data, the model's account picks too. Ends with a line in the
@@ -467,7 +490,7 @@ def sync_sql(
                         model_pick_sql(bout_id(event_id(card), bout["a"], bout["b"]), *pick[:2])
                     )
     if model:
-        body.extend(card_pool_sql(model.get("fighters", [])))
+        body.extend(card_pool_sql(model.get("fighters", []), legends))
     n_bouts = sum(len(bouts) for _, bouts, _ in cards)
     n_results = sum(1 for _, bouts, _ in cards for b in bouts if b["outcome"])
     summary = f"{len(cards)} cards, {n_bouts} bouts, {n_results} results"
@@ -552,7 +575,13 @@ def main(
         print(
             f"-- {card.get('name')}: {len(bouts)} bouts ({source}), {done} results", file=sys.stderr
         )
-    sys.stdout.write(sync_sql(out, data))
+    # Former champions in packs too, when MMA Math's data is here (the workflow downloads it).
+    legends = None
+    if MMA_MATH_JSON.exists():
+        current = {f["id"] for f in data["fighters"]}
+        legends = former_champions(json.loads(MMA_MATH_JSON.read_text()), current)
+        print(f"-- card pool: {len(legends)} former champions", file=sys.stderr)
+    sys.stdout.write(sync_sql(out, data, legends))
 
     SYNCED_EVENTS.parent.mkdir(parents=True, exist_ok=True)
     SYNCED_EVENTS.write_text(json.dumps([c for c, _, _ in out if not c.get("existing")], indent=1))

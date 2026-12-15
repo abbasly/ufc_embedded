@@ -6,7 +6,7 @@ import { Stack } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-import { useMmaMath, usePredictor, useStyleMap } from "../../data/client";
+import { useMmaMath, useOffMap, usePredictor, useStyleMap } from "../../data/client";
 import { NotFoundPage } from "../../pages/NotFoundPage";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
 import { SeoArticle } from "./Articles";
@@ -19,7 +19,7 @@ import { ShareFighter } from "./ShareFighter";
 function FighterCard({ page }: { page: FighterPage }) {
   return (
     <Stack gap={10}>
-      <FighterTradingCard id={page.id} />
+      <FighterTradingCard id={page.id} legend />
       <ShareFighter page={page} />
     </Stack>
   );
@@ -29,22 +29,23 @@ export default function SeoPage() {
   const predictor = usePredictor();
   const mma = useMmaMath();
   const styles = useStyleMap();
+  const offMap = useOffMap(); // null without fighter_styles.json: pages then go without those radars
   const location = useLocation();
   const base = import.meta.env.BASE_URL;
   const path = location.pathname.slice(1).replace(/\/$/, "").replace(base.slice(1), "");
 
   const pages = useMemo(
     () =>
-      predictor.data && mma.data && styles.data
-        ? buildPages({ predictor: predictor.data, mma: mma.data, styles: styles.data }, `${window.location.origin}${base}`, path)
+      predictor.data && mma.data && styles.data && offMap !== undefined
+        ? buildPages({ predictor: predictor.data, mma: mma.data, styles: styles.data, offMap: offMap ?? [] }, `${window.location.origin}${base}`, path)
         : null,
-    [predictor.data, mma.data, styles.data, base, path],
+    [predictor.data, mma.data, styles.data, offMap, base, path],
   );
   const page = pages?.get(path);
   // The fighters list needs only the predictor's data: show it (and its search) as soon as that's in.
   const index = useMemo(
-    () => (path === "fighters" && predictor.data ? fightersIndex(predictor.data, `${window.location.origin}${base}`) : null),
-    [path, predictor.data, base],
+    () => (path === "fighters" && predictor.data ? fightersIndex(predictor.data, `${window.location.origin}${base}`, mma.data) : null),
+    [path, predictor.data, mma.data, base],
   );
 
   useEffect(() => {
