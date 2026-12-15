@@ -8,10 +8,10 @@ import { Anchor, Button, Group, Paper, Switch, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { analyticsEnabled, consent, setConsent, startAnalytics } from "./analytics";
+import { ASK_CONSENT, analyticsEnabled, consent, setConsent, startAnalytics } from "./analytics";
 
 export function AnalyticsConsent() {
-  const [open, setOpen] = useState(() => analyticsEnabled && consent() === null);
+  const [open, setOpen] = useState(() => ASK_CONSENT && analyticsEnabled && consent() === null);
   useEffect(startAnalytics, []);
   if (!open) return null;
   const answer = (yes: boolean) => {

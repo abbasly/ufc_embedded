@@ -1,6 +1,7 @@
 // PostHog: what visitors do on the site (pages, clicks, the Pick'em funnel) and, for some
-// visits, a recording of the screen. Only after the visitor says yes (AnalyticsConsent.tsx):
-// before that, and after a no, PostHog isn't even downloaded and nothing is sent. Off on
+// visits, a recording of the screen. While ASK_CONSENT is off (for now, during development) it
+// runs for every visitor unless they switch it off on the privacy page; with it on, only after
+// they say yes (AnalyticsConsent.tsx), and until then PostHog isn't even downloaded. Off on
 // builds without VITE_POSTHOG_KEY (the POSTHOG_KEY repo variable in CI). The key is a public
 // one: it can only send events, not read them.
 //
@@ -11,6 +12,9 @@ import type { PostHog } from "posthog-js";
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) ?? "https://eu.i.posthog.com";
 const CHOICE = "analytics-consent"; // localStorage: "yes" or "no"
+/** Ask before recording (the cookie card)? Off for now: everyone is recorded unless they opt
+ * out on the privacy page. Turn on before the site is properly public. */
+export const ASK_CONSENT = false;
 
 export const analyticsEnabled = !!KEY;
 
@@ -52,7 +56,8 @@ function load(): Promise<PostHog | null> {
 export function consent(): "yes" | "no" | null {
   if (!KEY) return "no";
   const v = localStorage.getItem(CHOICE);
-  return v === "yes" || v === "no" ? v : null;
+  if (v === "yes" || v === "no") return v;
+  return ASK_CONSENT ? null : "yes"; // not asking: on until they switch it off
 }
 
 export function setConsent(yes: boolean) {

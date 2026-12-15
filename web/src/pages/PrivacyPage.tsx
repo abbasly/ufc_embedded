@@ -29,7 +29,7 @@ export function PrivacyPage() {
         <Title order={3}>Browsing the site</Title>
         <Text>
           You can use everything without an account, except saving Pick'em picks. The site sets no cookies of its own
-          {analyticsEnabled && <>, unless you allow PostHog analytics (below), which then keeps an id for your browser</>}.
+          {analyticsEnabled && <>; PostHog analytics (below) keeps an id for your browser unless you switch it off</>}.
           Your browser keeps a few things locally: settings such as whether the punch sound is muted, which earned cards
           you've opened, and any picks made before signing up. Those picks move to your account when you sign up;
           everything else stays on your device.
@@ -107,7 +107,7 @@ export function PrivacyPage() {
           </List.Item>
           {analyticsEnabled && (
             <List.Item>
-              <b>PostHog</b>, only if you allow it when the site asks: it records which pages you visit and what you
+              <b>PostHog</b>, unless you switch it off below: it records which pages you visit and what you
               click, and for some visits a replay of the screen, with everything you type hidden. If you're signed in,
               it's linked to your account id and display name, never your email. It runs on PostHog's servers in the EU (
               <Anchor href="https://posthog.com/privacy">PostHog privacy policy</Anchor>), as our processor; replays are kept for a
@@ -135,7 +135,7 @@ export function PrivacyPage() {
         </List>
         <Text size="sm" c="dimmed">
           Visit counting and the analytics above serve our legitimate interest in knowing how the site is used (Art.
-          6(1)(f) GDPR); PostHog analytics and personalised ads need your consent (Art. 6(1)(a) GDPR).
+          6(1)(f) GDPR), and you can object to PostHog at any time with the switch above; personalised ads need your consent (Art. 6(1)(a) GDPR).
         </Text>
 
         <Title order={3}>Your rights</Title>
