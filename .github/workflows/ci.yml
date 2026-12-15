@@ -56,6 +56,7 @@ jobs:
           VITE_CF_ANALYTICS_TOKEN: ${{ vars.CF_ANALYTICS_TOKEN }}
           VITE_VISITS_URL: ${{ vars.VISITS_URL }}
           VITE_GOATCOUNTER: ${{ vars.GOATCOUNTER_CODE }}
+          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
           # Accounts (src/backend): on only once both are set. The anon key is public by design;
           # the service-role key never goes into the site.
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}

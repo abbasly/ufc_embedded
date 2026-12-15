@@ -4,6 +4,7 @@
 import { Button, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
 
+import { EVENTS, track } from "../app/analytics";
 import { useAuth } from "./AuthProvider";
 
 const VALID = /^[A-Za-z0-9_.-]{3,24}$/;
@@ -25,6 +26,7 @@ export function ProfileSetup() {
     setError(null);
     try {
       await backend.profiles.create(name);
+      track(EVENTS.signedUp);
       await refreshProfile();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save that. Try again.");

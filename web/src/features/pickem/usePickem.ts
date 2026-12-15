@@ -10,6 +10,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { useFriends } from "../friends/useFriends";
 import type { Method, Pick, PickemEvent } from "../../backend";
 import { race, RACE_TOP, raceFromBoard } from "./race";
+import { EVENTS, track } from "../../app/analytics";
 import { MODEL_PLAYER } from "./scoring";
 
 // How often a card being fought checks for results. They're synced every five minutes, so
@@ -147,6 +148,9 @@ export function usePick(eventId: string | undefined) {
       return { before };
     },
     onError: (_error, _vars, context) => client.setQueryData(key, context?.before),
+    onSuccess: (_data, { winner, method = null }) => {
+      if (winner) track(EVENTS.picked, { event: eventId ?? null, method: method !== null });
+    },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ["pickem", "starter"] });
       return client.invalidateQueries({ queryKey: key });
@@ -279,8 +283,8 @@ export function useLeagueActions() {
     return client.invalidateQueries({ queryKey: ["leagues"] });
   };
   return {
-    create: useMutation({ mutationFn: (name: string) => backend!.leagues.create(name), onSuccess: refresh }),
-    join: useMutation({ mutationFn: (code: string) => backend!.leagues.join(code), onSuccess: refresh }),
+    create: useMutation({ mutationFn: (name: string) => backend!.leagues.create(name), onSuccess: () => (track(EVENTS.leagueCreated), refresh()) }),
+    join: useMutation({ mutationFn: (code: string) => backend!.leagues.join(code), onSuccess: () => (track(EVENTS.leagueJoined), refresh()) }),
     leave: useMutation({ mutationFn: (id: string) => backend!.leagues.leave(id), onSuccess: refresh }),
   };
 }

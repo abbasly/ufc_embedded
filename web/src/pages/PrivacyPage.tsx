@@ -1,6 +1,8 @@
-import { Anchor, Container, List, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Container, List, Stack, Text, Title } from "@mantine/core";
 import { Link } from "react-router-dom";
 
+import { AnalyticsChoice } from "../app/AnalyticsConsent";
+import { analyticsEnabled } from "../app/analytics";
 import { accountsEnabled } from "../backend";
 
 const REPO = "https://github.com/abbasly/ufc_embedded";
@@ -14,7 +16,7 @@ export function PrivacyPage() {
       <Stack gap="md">
         <Title order={1}>Privacy</Title>
         <Text c="dimmed" size="sm">
-          Last updated November 2026.
+          Last updated December 2026.
         </Text>
 
         <Title order={3}>Who is responsible</Title>
@@ -26,7 +28,8 @@ export function PrivacyPage() {
 
         <Title order={3}>Browsing the site</Title>
         <Text>
-          You can use everything without an account, except saving Pick'em picks. The site sets no cookies of its own.
+          You can use everything without an account, except saving Pick'em picks. The site sets no cookies of its own
+          {analyticsEnabled && <>, unless you allow PostHog analytics (below), which then keeps an id for your browser</>}.
           Your browser keeps a few things locally: settings such as whether the punch sound is muted, which earned cards
           you've opened, and any picks made before signing up. Those picks move to your account when you sign up;
           everything else stays on your device.
@@ -102,6 +105,18 @@ export function PrivacyPage() {
             and country, not who you are (
             <Anchor href="https://www.goatcounter.com/help/privacy">GoatCounter privacy policy</Anchor>).
           </List.Item>
+          {analyticsEnabled && (
+            <List.Item>
+              <b>PostHog</b>, only if you allow it when the site asks: it records which pages you visit and what you
+              click, and for some visits a replay of the screen, with everything you type hidden. If you're signed in,
+              it's linked to your account id and display name, never your email. It runs on PostHog's servers in the EU (
+              <Anchor href="https://posthog.com/privacy">PostHog privacy policy</Anchor>), as our processor; replays are kept for a
+              month, the rest for at most a year. Change your answer here at any time:
+              <Box mt={6}>
+                <AnalyticsChoice />
+              </Box>
+            </List.Item>
+          )}
           <List.Item>
             <b>Wikimedia</b> serves the fighter photos directly to your browser (
             <Anchor href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia privacy policy</Anchor>
@@ -120,7 +135,7 @@ export function PrivacyPage() {
         </List>
         <Text size="sm" c="dimmed">
           Visit counting and the analytics above serve our legitimate interest in knowing how the site is used (Art.
-          6(1)(f) GDPR); personalised ads need your consent (Art. 6(1)(a) GDPR).
+          6(1)(f) GDPR); PostHog analytics and personalised ads need your consent (Art. 6(1)(a) GDPR).
         </Text>
 
         <Title order={3}>Your rights</Title>

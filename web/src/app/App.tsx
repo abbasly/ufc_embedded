@@ -11,6 +11,7 @@ import { ImpressumPage } from "../pages/ImpressumPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PrivacyPage } from "../pages/PrivacyPage";
 import { usePickemTag } from "../features/pickem/usePickem";
+import { AnalyticsConsent } from "./AnalyticsConsent";
 import { countPage } from "./goatcounter";
 import { lazyPage } from "./lazyPage";
 import { ICONS, type NavItem, NavMenu, NavTabs } from "./NavTabs";
@@ -162,6 +163,7 @@ export function App() {
           </Routes>
         </Suspense>
       </AppShell.Main>
+      <AnalyticsConsent />
     </AppShell>
   );
 }

@@ -4,6 +4,7 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+import { identify } from "../app/analytics";
 import { type Backend, type Profile, type User, accountsEnabled, getBackend } from "../backend";
 
 interface AuthState {
@@ -80,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const profileReady = !!userId && loaded?.userId === userId;
   const profile = profileReady ? loaded!.profile : null;
+  // Analytics know a signed-in player by account id and display name (never the email).
+  const displayName = profile?.displayName ?? null;
+  useEffect(() => {
+    if (!loading) identify(userId, displayName);
+  }, [loading, userId, displayName]);
   const endRecovery = useCallback(() => setRecovering(false), []);
   const clearLinkError = useCallback(() => setLinkError(null), []);
   const value = useMemo(

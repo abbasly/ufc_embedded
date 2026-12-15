@@ -3,6 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { EVENTS, track } from "../../app/analytics";
 import { useAuth } from "../../auth/AuthProvider";
 
 export function useFriends() {
@@ -35,7 +36,7 @@ export function useFriendActions() {
       client.invalidateQueries({ queryKey: ["pickem", "mates-who-picked"] }),
     ]);
   return {
-    request: useMutation({ mutationFn: (id: string) => backend!.friends.request(id), onSuccess: refresh }),
+    request: useMutation({ mutationFn: (id: string) => backend!.friends.request(id), onSuccess: () => (track(EVENTS.friendRequested), refresh()) }),
     accept: useMutation({ mutationFn: (id: string) => backend!.friends.accept(id), onSuccess: refresh }),
     remove: useMutation({ mutationFn: (id: string) => backend!.friends.remove(id), onSuccess: refresh }),
   };

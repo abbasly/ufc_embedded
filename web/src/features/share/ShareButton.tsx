@@ -3,6 +3,8 @@
 
 import { Box, Button, Center, CloseButton, Group, Image, Modal, Stack, Text } from "@mantine/core";
 import { useEffect, useState } from "react";
+
+import { EVENTS, track } from "../../app/analytics";
 import { LogoLoader } from "../../components/LogoLoader";
 
 interface Props {
@@ -56,6 +58,7 @@ export function ShareButton({ make, fileName, text, url, label = "Share", fullWi
     if (!file) return;
     try {
       await navigator.share({ files: [file], text: `${text} ${url}` });
+      track(EVENTS.shared, { how: "share sheet", page: url });
     } catch {
       // closed the share sheet: nothing to do
     }
@@ -66,12 +69,14 @@ export function ShareButton({ make, fileName, text, url, label = "Share", fullWi
     a.href = preview;
     a.download = `${fileName}.png`;
     a.click();
+    track(EVENTS.shared, { how: "download", page: url });
   };
   const copyImage = async () => {
     if (!blob) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       setNote("Image copied. Paste it into a post or chat.");
+      track(EVENTS.shared, { how: "image copied", page: url });
     } catch {
       setNote("Couldn't copy the image here. Use Download instead.");
     }
@@ -80,6 +85,7 @@ export function ShareButton({ make, fileName, text, url, label = "Share", fullWi
     try {
       await navigator.clipboard.writeText(url);
       setNote("Link copied.");
+      track(EVENTS.shared, { how: "link copied", page: url });
     } catch {
       setNote(url);
     }
