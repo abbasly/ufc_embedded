@@ -19,7 +19,12 @@ import { ShareFighter } from "./ShareFighter";
 function FighterCard({ page }: { page: FighterPage }) {
   return (
     <Stack gap={10}>
-      <FighterTradingCard id={page.id} legend />
+      {/* Without a card (a retired fighter with no fight statistics, or data still to come), their photo in the card's frame. */}
+      <FighterTradingCard
+        id={page.id}
+        legend
+        fallback={page.image && <div className="seo-card-skeleton"><img src={page.image.url} alt={page.name} width={256} height={150} /></div>}
+      />
       <ShareFighter page={page} />
     </Stack>
   );
