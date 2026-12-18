@@ -73,7 +73,8 @@ export default function LadderPage() {
     () => (data?.fighters ?? []).filter((f) => scope === "all" || isActive(f, data!.fights_until)),
     [data, scope],
   );
-  const pages = useMemo(() => new Set((data?.fighters ?? []).map((f) => f.id)), [data]);
+  // Every UFC fighter has a page: the recent ones (the predictor's) and the retired ones (MMA Math's).
+  const pages = useMemo(() => new Set([...(data?.fighters ?? []), ...(mma.data?.fighters ?? [])].map((f) => f.id)), [data, mma.data]);
   const ranked = useMemo(
     () =>
       pool
