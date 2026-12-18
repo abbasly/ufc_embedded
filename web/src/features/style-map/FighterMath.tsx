@@ -8,6 +8,10 @@ import { useState } from "react";
 import type { StyleMapData, StyleMath } from "../../data/types";
 import { isStyleRef, MAX_TERMS, type Match, PRESETS, presetTerms, styleRef, type Term } from "./mathModel";
 
+// Below this style match the sum lands far from every real fighter: closer than only 91.5% of
+// pairs (what a match of 30 out of 100 was on the old scale).
+const FAR_MATCH = 42;
+
 type MathData = StyleMapData & { math: StyleMath };
 
 interface BarProps {
@@ -110,7 +114,7 @@ export function MathBar({ data, terms, onTerms, best, onOpenFighter, onClose, an
                 {best.fighter.name}
               </Text>
               <Text size="xs" c="dimmed">
-                {best.similarity}/100 match
+                style match {best.similarity}
               </Text>
             </span>
           </UnstyledButton>
@@ -193,12 +197,12 @@ export function MathDetails({ data, terms, result, matches, sameDivision, onSame
                   {best.similarity}
                 </Text>
                 <Text size="10px" c="dimmed">
-                  match /100
+                  style match
                 </Text>
               </div>
             </Group>
           </UnstyledButton>
-          {best.similarity < 30 && (
+          {best.similarity < FAR_MATCH && (
             <Text size="xs" c="dimmed">
               Nobody fights quite like that: the sum lands far from every real fighter, so this is only the least unlike.
             </Text>

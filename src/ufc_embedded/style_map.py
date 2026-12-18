@@ -388,16 +388,26 @@ class StyleMap:
         return out
 
     @cached_property
-    def typical_distance(self) -> float:
-        """The median distance between two fighters in the embedding."""
+    def pair_distances(self) -> np.ndarray:
+        """Every pair of fighters' distance in the embedding, sorted."""
         x = self.embedding
         d = np.sqrt(((x[:, None, :] - x[None, :, :]) ** 2).sum(-1))
-        return float(np.median(d[np.triu_indices(len(x), k=1)]))
+        return np.sort(d[np.triu_indices(len(x), k=1)])
+
+    @cached_property
+    def typical_distance(self) -> float:
+        """The median distance between two fighters in the embedding."""
+        return float(np.median(self.pair_distances))
 
     def similarity_score(self, distances: np.ndarray) -> np.ndarray:
-        """Distances as a 0-100 similarity: 100 is the same style, 0 is as far apart as a
-        typical pair of fighters (or further)."""
-        score: np.ndarray = np.clip(100 * (1 - distances / self.typical_distance), 0, 100)
+        """Distances as the style match, 0-99: with c the share of pairs of fighters closer,
+        100 * (1 - sqrt(c / 0.25)), so 0 outside the closest quarter of pairs, 50 closer than 94%,
+        90 closer than 99.75%. A closest match typically scores about 88. The site ranks men's
+        and women's pairs apart (web/src/data/styleMap.ts)."""
+        closer = np.searchsorted(self.pair_distances, distances, side="right") / len(
+            self.pair_distances
+        )
+        score: np.ndarray = np.clip(np.floor(100 * (1 - np.sqrt(closer / 0.25))), 0, 99)
         return score
 
 

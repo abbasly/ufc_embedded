@@ -297,8 +297,9 @@ spirit of word-vector analogies~\citep{mikolov2013}, an expression is evaluated 
 and answered with the nearest real fighter excluding the operands,
 $\argmin_f \lVert (x_f - v)\,W\rVert$. This is meaningful because $x \mapsto xW$ and the
 style-axes projection are linear, so arrows drawn on the map compose exactly. Displayed similarity
-scores are $100\,(1 - d/d_{\mathrm{med}})$, clipped to $[0,100]$, with $d_{\mathrm{med}}$ the
-median pairwise distance.
+scores rank $d$ among all same-gender pairs of fighters: $100\,(1 - \sqrt{c/0.25})$, clipped to
+$[0, 99]$, with $c$ the share of pairs closer than $d$; a typical nearest neighbour scores about
+88.
 
 \section{Fight Prediction}\label{sec:predict}
 

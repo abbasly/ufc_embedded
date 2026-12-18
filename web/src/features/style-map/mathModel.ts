@@ -96,7 +96,7 @@ export function closest(data: StyleMapData & { math: StyleMath }, v: number[], e
     .map((f) => ({ fighter: f, distance: embDistance(f.emb, target) }))
     .sort((a, b) => a.distance - b.distance)
     .slice(0, k)
-    .map((m) => ({ ...m, similarity: similarityScore(data.math, m.distance) }));
+    .map((m) => ({ ...m, similarity: similarityScore(data, m.distance, m.fighter.weight_class.startsWith("Women")) }));
 }
 
 /** Terms in the address: "alex-pereira,-s:0,+s:2" (the first term is always added). */

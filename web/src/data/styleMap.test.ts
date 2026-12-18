@@ -38,6 +38,7 @@ describe("the style map, worked out in the browser", () => {
     const data = hydrateStyleMap(wire());
     const p = data.fighters.find((x) => x.id === "p")!;
     expect(neighboursOf(data, p, "all", 2).map((n) => n.id)).toEqual(["r", "s"]);
-    expect(neighboursOf(data, p, "division")).toEqual([{ id: "q", distance: 5, similarity: 50 }]);
+    // q is the farthest of the map's 6 pairs (distances 1, 1, 1.41, 4.24, 4.47, 5): no match.
+    expect(neighboursOf(data, p, "division")).toEqual([{ id: "q", distance: 5, similarity: 0 }]);
   });
 });

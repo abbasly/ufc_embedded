@@ -51,9 +51,57 @@ export const embDistance = (a: number[], b: number[]) => {
   return Math.sqrt(d);
 };
 
-/** A distance in the embedding as the 0-100 similarity score. */
-export const similarityScore = (math: StyleMath, distance: number) =>
-  Math.round(Math.min(100, Math.max(0, 100 * (1 - distance / math.typical_distance))));
+// The style match, 0-99: how a distance ranks among every pair of fighters on the map (men with
+// men, women with women). With c the share of pairs that are closer, it's 100 × (1 − √(c / 0.25)):
+// 0 for a pair outside the closest quarter, 50 for closer than 94% of pairs, 90 for closer than
+// 99.75%. A typical closest match scores about 88, the 3rd about 82, the 10th about 70; an
+// unusual fighter's (Khabib's, Islam's) about 40-50. (Even a closest match is about half as far
+// as a typical pair, so a score against the typical distance put good matches near 50; a plain
+// percentile put every match at 99-something; a straight line over the closest 10% put unusual
+// fighters' matches at 0.)
+const MATCH_SHARE = 0.25; // pairs outside the closest quarter score 0
+
+const pairCache = new WeakMap<StyleMapData, { men: Float64Array; women: Float64Array }>();
+const isWomen = (f: { weight_class: string }) => f.weight_class.startsWith("Women");
+
+/** Every same-gender pair's distance on the map, sorted, for men and women (worked out once). */
+export function pairDistances(data: StyleMapData, women: boolean): Float64Array {
+  let pairs = pairCache.get(data);
+  if (!pairs) {
+    const men: number[] = [];
+    const wom: number[] = [];
+    const f = data.fighters;
+    for (let i = 0; i < f.length; i++)
+      for (let j = i + 1; j < f.length; j++) {
+        if (isWomen(f[i]!) !== isWomen(f[j]!)) continue;
+        (isWomen(f[i]!) ? wom : men).push(embDistance(f[i]!.emb, f[j]!.emb));
+      }
+    pairs = { men: Float64Array.from(men).sort(), women: Float64Array.from(wom).sort() };
+    pairCache.set(data, pairs);
+  }
+  return women && pairs.women.length ? pairs.women : pairs.men;
+}
+
+/** The share of ``sorted`` distances further apart than ``d`` (binary search). */
+export function closerThan(sorted: Float64Array, d: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid]! <= d) lo = mid + 1;
+    else hi = mid;
+  }
+  return 1 - lo / sorted.length;
+}
+
+/** A distance as the style match, 0-99 (99 at most: no two fighters are the same). */
+export const similarityScore = (data: StyleMapData, distance: number, women: boolean) => {
+  const closer = 1 - closerThan(pairDistances(data, women), distance);
+  return Math.min(99, Math.max(0, Math.floor(100 * (1 - Math.sqrt(closer / MATCH_SHARE)))));
+};
+
+/** How long a match's bar is drawn, in % (a sliver at least, so a 0 still shows a bar). */
+export const matchBar = (similarity: number) => Math.max(3, similarity);
 
 /** Each value's percentile among all of them, ties sharing their average rank (as pandas'
  * rank(pct=True), which the pipeline used before). */
@@ -135,12 +183,13 @@ export function percentileAmong(sorted: number[], v: number): number {
   return Math.min(1, Math.max(0, (below + equal / 2 + 0.5) / sorted.length));
 }
 
-/** A fighter's k most similar fighters: across the map, or in their own weight class. */
+/** A fighter's k most similar fighters: across the map (either gender), or in their own weight
+ * class. The match is ranked among pairs of the fighter's own gender either way. */
 export function neighboursOf(data: StyleMapData, f: Pick<Fighter, "id" | "emb" | "weight_class">, scope: "all" | "division", k = 5): Neighbour[] {
   return data.fighters
     .filter((o) => o.id !== f.id && (scope === "all" || o.weight_class === f.weight_class))
     .map((o) => ({ id: o.id, distance: embDistance(f.emb, o.emb) }))
     .sort((a, b) => a.distance - b.distance)
     .slice(0, k)
-    .map((n) => ({ ...n, similarity: similarityScore(data.math, n.distance) }));
+    .map((n) => ({ ...n, similarity: similarityScore(data, n.distance, isWomen(f)) }));
 }

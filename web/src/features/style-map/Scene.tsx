@@ -330,8 +330,8 @@ function LabelLayout({ overlay, center, anchors }: { overlay: React.RefObject<Ov
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/** Neighbours' similarity scores mostly sit between 30 and 70; spread that over 0..1. */
-const closeness = (score: number) => Math.min(1, Math.max(0, (score - 30) / 40));
+/** Neighbours' style matches mostly sit between 60 and 95; spread that over 0..1. */
+const closeness = (score: number) => Math.min(1, Math.max(0, (score - 60) / 35));
 
 interface DotProps {
   fighter: Fighter;
@@ -537,7 +537,7 @@ function NeighbourLabel({ fighter, rank, similarity, color, focused, faded, dela
       onClick={onClick}
       onPointerEnter={(e) => isMouse(e) && onFocus(fighter.id)}
       onPointerLeave={(e) => isMouse(e) && onFocus(null)}
-      title={`#${rank} most similar: ${fighter.name}, style similarity ${similarity} / 100`}
+      title={`#${rank} most similar: ${fighter.name}, style match ${similarity} of 99`}
       style={{
         display: "flex",
         alignItems: "center",

@@ -353,7 +353,7 @@ export default function StyleMapPage() {
                   {scope === "division" && ` in ${selected.weight_class}`}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  ranked 1–{neighbours.length} · similarity out of 100
+                  ranked 1–{neighbours.length} · style match out of 99
                 </Text>
               </Box>
               <CloseButton size="sm" onClick={() => setSimilarView(false)} aria-label="Back to the full map" title="Back to the full map" />

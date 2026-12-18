@@ -437,7 +437,7 @@
   color: var(--mantine-color-dimmed, #909296);
 }
 .seo-similar b::after {
-  content: " / 100";
+  content: " match";
   font-weight: 400;
 }
 @media (max-width: 30em) {

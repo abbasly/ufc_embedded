@@ -12,6 +12,7 @@ import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
 import { isMouse } from "../../components/pointer";
+import { matchBar } from "../../data/styleMap";
 
 const base = import.meta.env.BASE_URL;
 const href = (path: string) => `${base}${path}/`;
@@ -315,7 +316,7 @@ function Similar({ page }: { page: SimilarPage }) {
             <span className="seo-tag" style={{ "--style": page.style.color } as CSSProperties}>
               {page.style.name}
             </span>
-            <span className="seo-sim-intro">{page.matches.length} closest by fighting style, out of 100</span>
+            <span className="seo-sim-intro">{page.matches.length} closest by fighting style · style match out of 99</span>
           </p>
         )}
       </header>
@@ -336,10 +337,10 @@ function Similar({ page }: { page: SimilarPage }) {
                 <Name link={row} />
                 <span>{row.division}</span>
               </span>
-              <span className="seo-sim-score" aria-label={`Style similarity ${row.similarity} out of 100`}>
+              <span className="seo-sim-score" aria-label={`Style match ${row.similarity} of 99`}>
                 <b>{row.similarity}</b>
                 <span className="seo-sim-bar" aria-hidden>
-                  <span style={{ width: `${row.similarity}%` }} />
+                  <span style={{ width: `${matchBar(row.similarity)}%` }} />
                 </span>
               </span>
             </li>

@@ -84,7 +84,8 @@ def test_style_map_shapes_neighbours_and_match() -> None:
     score = sm.similarity_score(nb.to_numpy())
     assert all(0 <= s <= 100 for s in score)
     assert all(np.diff(score) <= 0)  # further away, less similar
-    assert sm.similarity_score(np.array([0.0, sm.typical_distance, 99.0])).tolist() == [100, 0, 0]
+    near, typical, far = sm.similarity_score(np.array([0.0, sm.typical_distance, 99.0]))
+    assert (near, typical, far) == (99, 0, 0)  # a typical pair isn't among the closest quarter
 
 
 def test_neighbours_within_a_group_stay_in_it() -> None:

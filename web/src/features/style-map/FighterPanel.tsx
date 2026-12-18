@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { Fighter, Neighbour, StyleMapData } from "../../data/types";
 import { RecordText } from "../../components/RecordText";
+import { matchBar } from "../../data/styleMap";
 import { useFighterPage } from "../seo/FighterPageLink";
 import { styleStatGroups } from "../seo/content";
 import { StyleRadar } from "../seo/StyleRadar";
@@ -145,7 +146,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                     <span className="seo-sim-score" style={{ "--style": colorOfGroup(styleOf(f), "style") } as React.CSSProperties}>
                       <b>{n.similarity}</b>
                       <span className="seo-sim-bar" aria-hidden>
-                        <span style={{ width: `${n.similarity}%` }} />
+                        <span style={{ width: `${matchBar(n.similarity)}%` }} />
                       </span>
                     </span>
                   </li>
@@ -220,7 +221,7 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                   {n.similarity}
                 </Text>
                 <Box w="100%" h={3} bg="rgba(255,255,255,0.1)">
-                  <Box w={`${n.similarity}%`} h="100%" bg={color} />
+                  <Box w={`${matchBar(n.similarity)}%`} h="100%" bg={color} />
                 </Box>
               </Stack>
             </Group>
@@ -300,6 +301,10 @@ function StyleOverview({ data }: { data: StyleMapData }) {
       <Text size="xs" c="dimmed">
         {data.features.length} stats per fighter (strikes, where they land, takedowns, control,
         subs). The fights themselves teach which stats tell styles apart.
+      </Text>
+      <Text size="xs" c="dimmed">
+        The style match (0 to 99) ranks how close two fighters are among every pair of fighters:
+        50 is closer than 94% of pairs, 90 closer than 99.75%. A closest match is usually 80-95.
       </Text>
       {before && now && (
         <Text size="xs" c="dimmed">

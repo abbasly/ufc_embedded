@@ -7,7 +7,7 @@ import { type CSSProperties, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useStyleMap } from "../../data/client";
-import { embDistance } from "../../data/styleMap";
+import { closerThan, embDistance, pairDistances } from "../../data/styleMap";
 import type { Fighter, MmaMathData, PredictorFighter, StyleMapData } from "../../data/types";
 import { styleStatGroups } from "../seo/content";
 import { type EloPoint, eloPointsOf } from "../seo/eloHistory";
@@ -22,32 +22,6 @@ const BLUE = "var(--mantine-color-blue-5)";
 const last = (name: string) => name.split(" ").at(-1) ?? name;
 const women = (f: { weight_class: string }) => f.weight_class.startsWith("Women");
 const one = (cluster: string) => cluster.toLowerCase().replace(/s$/, ""); // "Dominant wrestlers" -> "dominant wrestler"
-
-/** Every same-gender pair's distance in the learned embedding, sorted (worked out once). */
-const pairCache = new WeakMap<StyleMapData, Float64Array>();
-function pairDistances(styles: StyleMapData): Float64Array {
-  const known = pairCache.get(styles);
-  if (known) return known;
-  const f = styles.fighters;
-  const out: number[] = [];
-  for (let i = 0; i < f.length; i++)
-    for (let j = i + 1; j < f.length; j++) if (women(f[i]!) === women(f[j]!)) out.push(embDistance(f[i]!.emb, f[j]!.emb));
-  const sorted = Float64Array.from(out).sort();
-  pairCache.set(styles, sorted);
-  return sorted;
-}
-
-/** The share of pairs further apart than ``d`` (binary search in the sorted distances). */
-function closerThan(sorted: Float64Array, d: number): number {
-  let lo = 0;
-  let hi = sorted.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (sorted[mid]! <= d) lo = mid + 1;
-    else hi = mid;
-  }
-  return 1 - lo / sorted.length;
-}
 
 interface Props {
   a: PredictorFighter;
@@ -142,10 +116,9 @@ const PAD = 14;
 /** Every mapped fighter where Fighter Lab's similarity layout puts them (a t-SNE of the learned
  * embedding), the two marked and joined, with the embedding's own similarity score. */
 function Embedding({ styles, a, b }: { styles: StyleMapData; a: Fighter; b: Fighter }) {
-  // How alike the learned metric finds them, ranked among all same-gender pairs. (Fighter Lab's
-  // 0-100 score is 0 for any pair at a typical distance or further, so about half of all pairs:
-  // fine for lists of close fighters, empty for comparing any two.)
-  const alike = Math.round(100 * closerThan(pairDistances(styles), embDistance(a.emb, b.emb)));
+  // How alike the learned metric finds them, ranked among all same-gender pairs: the same measure
+  // as Fighter Lab's style match, rounded, as any two fighters can be compared here.
+  const alike = Math.round(100 * closerThan(pairDistances(styles, women(a)), embDistance(a.emb, b.emb)));
   const place = useMemo(() => {
     const pts = styles.fighters.map((f) => f.coords_2d.similarity ?? [0, 0]);
     const xs = pts.map((p) => p[0]!);

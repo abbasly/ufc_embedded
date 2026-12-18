@@ -24,7 +24,7 @@ evaluated, how Pick'em runs, and where the data comes from.
   boxers + Dominant wrestlers = ?"), answered with the closest real fighter and drawn as arrows
   on the map. Around it, ~700 active fighters placed in 3D by how they fight. Click anyone and the camera flies to them, with lines and photo labels out to
   their 3 most similar fighters (across the map or in their own division), ranked with a
-  similarity score out of 100 and what they share ("Leg kicks · Top control"). Readable style
+  style match out of 99 and what they share ("Leg kicks · Top control"). Readable style
   axes or a t-SNE similarity view; filter by style, weight class, champions or ranked fighters.
 - **[Fight Predictor](https://ufc.anarli.com/predictor)**: pick two fighters for the win chance
   and the most likely outcome (who, and by KO / submission / decision), what drives the call,
@@ -97,8 +97,14 @@ evaluated, how Pick'em runs, and where the data comes from.
    Each layout reports how many of every fighter's 10 nearest neighbours (in the full
    embedding) it keeps: about 15% for style axes vs 47% for t-SNE in 3D.
 7. k-means for five styles (kickboxers, volume boxers, dominant wrestlers, clinch fighters,
-   low-volume all-rounders), nearest neighbours in the embedding for "most similar". The match
-   score runs 0-100: 100 is the same style, 0 is as far apart as a typical pair of fighters.
+   low-volume all-rounders), nearest neighbours in the embedding for "most similar". The style
+   match (0-99) ranks a distance among all same-gender pairs of fighters: with c the share of
+   pairs closer, 100 × (1 − √(c / 0.25)). So 0 is outside the closest quarter of pairs, 50
+   closer than 94% of pairs, 90 closer than 99.75%. A typical closest match scores about 88,
+   the 3rd about 82, the 10th about 70, and an unusual fighter's (Khabib's) about 40-50.
+   (Until December 2026 it was 100 × (1 − distance / median distance), which put a typical
+   closest match near 54, since even nearest neighbours are about half as far as a typical
+   pair.)
 8. **Fighter math** (`web/src/features/style-map/mathModel.ts`): a fighter is their
    standardised stats, a style the average of its fighters, and a sum such as "Topuria −
    Volume boxers + Dominant wrestlers" is added up in those 14 numbers. The answer is the real

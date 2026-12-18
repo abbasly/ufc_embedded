@@ -29,7 +29,7 @@ const ROUTES = [
     description:
       "Every active UFC fighter mapped by how they fight: striking, leg kicks, clinch, takedowns and control. See each fighter's 3 most similar fighters.",
     image: "og-fighter-lab.png",
-    text: "Every active UFC fighter placed in 3D by fighting style, from 14 stats per fighter. Pick a fighter to see their 3 most similar fighters with a similarity score out of 100.",
+    text: "Every active UFC fighter placed in 3D by fighting style, from 14 stats per fighter. Pick a fighter to see their 3 most similar fighters and how close each is.",
   },
   {
     path: "predictor",

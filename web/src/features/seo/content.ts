@@ -89,7 +89,7 @@ export interface FighterPage {
 
 /** One fighter on a "fighters like X" page. */
 export interface SimilarRow extends Link {
-  similarity: number; // 0-100
+  similarity: number; // style match, 0-99
   image: string | null;
   division: string;
   record: string;
@@ -451,7 +451,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const similarOf = (style: { id: string; emb: number[]; weight_class: string } | undefined, women: boolean): FighterPage["similar"] =>
     (style ? neighboursOf(d.styles, style, "all", 60).filter((n) => (styleById.get(n.id)?.weight_class.startsWith("Women") ?? false) === women).slice(0, 5) : []).flatMap((n) => {
       const other = styleById.get(n.id);
-      return other ? [{ path: paged.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: Math.round(n.similarity), image: other.image?.url ?? null }] : [];
+      return other ? [{ path: paged.has(n.id) ? fighterPath(n.id) : null, name: other.name, similarity: n.similarity, image: other.image?.url ?? null }] : [];
     });
 
   // For "Explore": MMA Math's chains of wins, the Elo order and each division's champion.
@@ -630,7 +630,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
           {
             path: byId.has(n.id) ? fighterPath(n.id) : null,
             name: other.name,
-            similarity: Math.round(n.similarity),
+            similarity: n.similarity,
             image: other.image?.url ?? null,
             division: other.weight_class,
             record: recordText(other.record),
@@ -651,7 +651,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       const sPath = similarPath(f.id);
       const sIntro = [
         `The ${matches.length} UFC fighters whose fighting style is closest to ${f.name}'s, measured on 14 fight statistics (striking, grappling and defence) by a machine-learned style fingerprint.`,
-        top ? `The closest is ${top.name} (${top.similarity}/100).` : "",
+        top ? `The closest is ${top.name} (style match ${top.similarity}).` : "",
         `A score of 100 would be an identical onMap.`,
       ]
         .filter(Boolean)

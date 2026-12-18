@@ -44,7 +44,7 @@ export interface Cluster {
 export interface Neighbour {
   id: string;
   distance: number; // in the similarity embedding (vec @ metric)
-  similarity: number; // 0-100: 100 the same style, 0 as different as a typical pair
+  similarity: number; // style match 0-99: how close, ranked among all pairs (data/styleMap.ts)
 }
 
 /** How often the embedding recognises a fighter from the other half of their fights. */
@@ -147,7 +147,7 @@ export interface StyleMath {
   keys: string[]; // the stat behind each number of stats, vec and weights (not the features order)
   weights: number[]; // per stat: how much it counts in the similarity embedding (0..1)
   metric: number[][]; // the similarity embedding is vec @ metric (rows follow keys)
-  typical_distance: number; // a distance this big scores 0 out of 100
+  typical_distance: number; // the median distance between two fighters (no longer used for the match score)
   // Style axes position of any vector v: (v @ matrix - mean) / std * scale3 (3D), or the
   // first two of those with scale2 (2D).
   projection: { matrix: number[][]; mean: number[]; std: number[]; scale3: number; scale2: number };

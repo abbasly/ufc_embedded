@@ -62,7 +62,7 @@ describe("fighter math", () => {
     if (!hasMath(data)) throw new Error("no math");
     const [best] = closest(data, [0.1, 1.9], new Set(["q"]));
     expect(best!.fighter.id).toBe("r");
-    expect(best!.similarity).toBe(Math.round(100 * (1 - Math.hypot(0.1, 0.1) / 2)));
+    expect(best!.similarity).toBe(99); // closer than every pair on the map: the top of the scale
     expect(closest(data, [0.1, 1.9], new Set(["r"]))[0]!.fighter.id).not.toBe("r");
   });
 
