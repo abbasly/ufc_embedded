@@ -23,7 +23,7 @@ evaluated, how Pick'em runs, and where the data comes from.
   and takes away fighting styles the way word embeddings do with meanings ("Topuria − Volume
   boxers + Dominant wrestlers = ?"), answered with the closest real fighter and drawn as arrows
   on the map. Around it, ~700 active fighters placed in 3D by how they fight. Click anyone and the camera flies to them, with lines and photo labels out to
-  their 5 most similar fighters (across the map or in their own division), ranked with a
+  their 3 most similar fighters (across the map or in their own division), ranked with a
   similarity score out of 100 and what they share ("Leg kicks · Top control"). Readable style
   axes or a t-SNE similarity view; filter by style, weight class, champions or ranked fighters.
 - **[Fight Predictor](https://ufc.anarli.com/predictor)**: pick two fighters for the win chance

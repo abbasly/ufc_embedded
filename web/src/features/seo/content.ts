@@ -504,7 +504,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     const last = lastName(f.name);
     const explore: FighterPage["explore"] = [];
     if (onMap && cluster) {
-      explore.push({ href: `fighter-lab?fighter=${f.id}`, title: "Fighter Lab", text: `${last} on the 3D style map, with the 5 fighters closest in style` });
+      explore.push({ href: `fighter-lab?fighter=${f.id}`, title: "Fighter Lab", text: `${last} on the 3D style map, with the 3 fighters closest in style` });
       const other = d.styles.clusters.find((c) => c.id !== cluster.id && c.name !== "Low-volume all-rounders") ?? d.styles.clusters.find((c) => c.id !== cluster.id);
       if (other)
         explore.push({

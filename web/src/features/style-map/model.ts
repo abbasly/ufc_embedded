@@ -79,9 +79,13 @@ export function legend(data: StyleMapData, colorBy: ColorBy): { name: string; co
 
 export type Scope = "all" | "division";
 
+/** How many of the selected fighter's most similar fighters Fighter Lab shows (their "fighters
+ * like X" page has the full list). */
+export const SIMILAR_SHOWN = 3;
+
 /** The selected fighter's most similar fighters: across the map, or in their own division. */
 export function similarTo(data: StyleMapData, f: Fighter | null | undefined, scope: Scope): Neighbour[] {
-  return f ? neighboursOf(data, f, scope) : [];
+  return f ? neighboursOf(data, f, scope, SIMILAR_SHOWN) : [];
 }
 
 

@@ -89,7 +89,7 @@ flowchart LR
 
 | Page | What it does | Method |
 |---|---|---|
-| [Fighter Lab](https://ufc.anarli.com/fighter-lab) | Fighter math (A − B + C = ?), ~700 fighters in 3D, the 5 most similar to each | Style embedding (§3), t-SNE, k-means |
+| [Fighter Lab](https://ufc.anarli.com/fighter-lab) | Fighter math (A − B + C = ?), ~700 fighters in 3D, the 3 most similar to each | Style embedding (§3), t-SNE, k-means |
 | [Fight Predictor](https://ufc.anarli.com/predictor) | Win chance, method of victory, what drives the call | Win and method models (§4) |
 | [Pick'em](https://ufc.anarli.com/pickem) | Pick every fight on the next card; leagues, live scoring, the model as a player | Supabase, Wikipedia sync |
 | [Elo](https://ufc.anarli.com/ladder) | All-time and current ratings, the year's biggest movers | Elo over every UFC fight, forecast (§5.6) |
