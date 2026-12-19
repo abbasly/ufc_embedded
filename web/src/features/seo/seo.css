@@ -612,6 +612,7 @@
 }
 /* The flag next to the name: a touch smaller than the heading's letters. */
 .seo-head h1 .flag {
+  width: 0.93em;
   height: 0.62em;
   margin-left: 0.15em;
   vertical-align: 0.08em;

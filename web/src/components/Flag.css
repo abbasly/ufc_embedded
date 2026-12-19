@@ -1,10 +1,12 @@
 /* A country flag in a line of text: a plain 3:2 rectangle, with a hairline so white flags (Japan)
-   don't melt into the background. Its name shows on hover. */
+   don't melt into the background. Its name shows on hover. Width and height both set: the SVGs
+   have no size of their own, and Safari can squash one sized by aspect-ratio alone (in the
+   trading card's one-line name). */
 .flag {
   display: inline-block;
+  width: 1.2em;
   height: 0.8em;
-  aspect-ratio: 3 / 2;
-  width: auto;
+  max-width: none;
   border-radius: 0;
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.28);
   vertical-align: -0.05em;
