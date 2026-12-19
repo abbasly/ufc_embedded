@@ -361,6 +361,7 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
   const ranking = [...places.values()].filter((p) => p.fighters.length).sort((a, b) => b.fighters.length - a.fighters.length);
   const placed = ranking.reduce((n, p) => n + p.fighters.length, 0);
   const zoomed = view.k > 1.01;
+  const pct = (n: number) => `${Math.round((100 * n) / Math.max(1, placed))}%`;
 
   return (
     <section className="fmap" ref={section} data-full={full || undefined} aria-label="UFC fighters on a world map">
@@ -505,15 +506,18 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
         <div className="fmap-panel">
           <h3>Most fighters</h3>
           <ol className="fmap-ranking">
-            {ranking.slice(0, LISTED).map((p) => (
+            {ranking.slice(0, LISTED).map((p, i) => (
               <li key={p.code}>
                 <button type="button" onClick={() => pick(p.code)}>
+                  <span className="fmap-rank">{i + 1}</span>
                   <Flag country={{ code: p.code, name: p.name }} />
-                  <b>{p.name}</b>
-                  <span className="fmap-bar">
-                    <i style={{ width: `${(100 * p.fighters.length) / max}%`, background: colour(p.fighters.length) }} />
+                  <span className="fmap-who">
+                    <b>{p.name}</b>
+                    <small>
+                      {pct(p.fighters.length)} · {p.fighters[0]!.champion ? "champion" : "top"}: {p.fighters[0]!.name}
+                    </small>
                   </span>
-                  <span>{p.fighters.length}</span>
+                  <span className="fmap-n">{p.fighters.length}</span>
                 </button>
               </li>
             ))}
