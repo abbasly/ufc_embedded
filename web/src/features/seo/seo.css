@@ -610,6 +610,12 @@
 .seo-profile .seo-tags {
   margin-bottom: 6px;
 }
+/* The flag next to the name: a touch smaller than the heading's letters. */
+.seo-head h1 .flag {
+  height: 0.62em;
+  margin-left: 0.15em;
+  vertical-align: 0.08em;
+}
 .seo-profile .seo-tag {
   font-size: 12px;
 }

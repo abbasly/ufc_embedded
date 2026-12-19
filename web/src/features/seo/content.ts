@@ -3,6 +3,7 @@
 // (scripts/route-previews.mjs writes each page as real HTML) and in the browser (SeoPage.tsx
 // shows the same page inside the app).
 
+import { type Country, countryLookup } from "../../data/countries";
 import { neighboursOf } from "../../data/styleMap";
 import type { MmaFighter, MmaMathData, OffMapFighter, PredictorData, PredictorFighter, StyleMapData, UpcomingCard, UpcomingFight } from "../../data/types";
 import { shortestChain, toFight, winsByFighter } from "../mma-math/graph";
@@ -83,6 +84,7 @@ export interface FighterPage {
   similarPath: string | null; // the "fighters like X" page
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
   next: { fight: string; opponent: string; card: string; date: string; chance: number | null } | null;
+  country: Country | null; // the country they fight for, where known
   id: string;
   owner?: { record: OwnerRow[]; site: string }; // the site's author (owner.ts), not a fighter
 }
@@ -418,6 +420,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
   const offMapById = new Map(d.offMap.map((f) => [f.id, f]));
   const cards = d.predictor.upcoming ?? [];
   const mmaIndex = new Map(d.mma.fighters.map((f, i) => [f.id, i]));
+  const countryOfId = countryLookup(d.mma);
   // Every UFC fighter has a page: those of the last few years from the predictor's data, the
   // rest (all retired from the UFC) from their fights alone (legendPage).
   const legends = d.mma.fighters.filter((f) => !byId.has(f.id) && f.id !== OWNER_ID);
@@ -535,6 +538,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     });
     explore.push({ href: "ladder", title: "Elo", text: `#${eloPlace.get(f.id)} of ${byElo.length} by Elo (${f.elo}), all divisions` });
     const body = bodyFacts(d, f);
+    const country = countryOfId(f.id);
     const bodyText = [body.age !== null ? `${body.age} years old` : "", body.height ? `${body.height} tall` : "", body.reach ? `with a ${body.reach} reach` : ""]
       .filter(Boolean)
       .join(", ");
@@ -590,6 +594,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       similarPath: onMap && cluster ? similarPath(f.id) : null,
       explore,
       next,
+      country,
       meta: {
         path,
         title,
@@ -604,6 +609,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             url: `${siteUrl}${path}/`,
             description: intro,
             jobTitle: "Mixed martial artist",
+            ...(country ? { nationality: { "@type": "Country", name: country.name } } : {}),
             ...(f.image ? { image: f.image.url } : {}),
           },
           breadcrumbs(siteUrl, [
@@ -755,6 +761,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
           ? `${last} fought for a UFC title ${titleFights.length === 1 ? "once" : `${titleFights.length} times`}.`
           : "";
     const bodyText = [height ? `${height} tall` : "", reach ? `with a ${reach} reach` : ""].filter(Boolean).join(", ");
+    const country = countryOfId(f.id);
     const intro = [
       `${f.name} is a former UFC ${division} fighter with a professional record of ${record}, ${ufc} in ${history.length} UFC ${history.length === 1 ? "fight" : "fights"} (${span}).`,
       titleText,
@@ -800,6 +807,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       similarPath: null,
       explore,
       next: null,
+      country,
       meta: {
         path,
         title,
@@ -816,6 +824,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             description: intro,
             jobTitle: "Mixed martial artist",
             ...(f.born ? { birthDate: f.born } : {}),
+            ...(country ? { nationality: { "@type": "Country", name: country.name } } : {}),
             ...(f.image ? { image: f.image.url } : {}),
           },
           breadcrumbs(siteUrl, [

@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 import { useMmaMath, useOffMap, usePredictor, useStyleMap } from "../../data/client";
+import { countryOf } from "../../data/countries";
 import { eloPointsOf } from "../seo/eloHistory";
 import { recentResults } from "./model";
 import { cardOf, legendCardOf, TradingCard } from "./TradingCard";
@@ -42,22 +43,26 @@ export function FighterTradingCard({ id, fallback = null, foil, still, gold, leg
   const style = onMap ?? offMap?.find((f) => f.id === id);
   const cluster = style && styleMap?.clusters.find((c) => c.id === style.cluster);
   const inputs = predictor.win_model.inputs;
+  const country = onMap ? countryOf(onMap.country, styleMap?.countries) : countryOf(mma?.fighters.find((f) => f.id === id)?.country, mma?.countries);
   return (
     <TradingCard
       key={id} // a different fighter starts face up
       foil={foil}
       still={still}
-      content={cardOf({
-        fighter,
-        cluster,
-        gold,
-        stat: (k) => {
-          const career = CAREER[k];
-          const real = career ? style?.stats[career.key] : undefined;
-          return career && real !== undefined ? real * career.scale : (fighter.x[inputs.indexOf(k)] ?? 0);
-        },
-        recent: mma ? recentResults(mma, id) : [],
-      })}
+      content={{
+        ...cardOf({
+          fighter,
+          cluster,
+          gold,
+          stat: (k) => {
+            const career = CAREER[k];
+            const real = career ? style?.stats[career.key] : undefined;
+            return career && real !== undefined ? real * career.scale : (fighter.x[inputs.indexOf(k)] ?? 0);
+          },
+          recent: mma ? recentResults(mma, id) : [],
+        }),
+        country,
+      }}
     />
   );
 }
@@ -89,30 +94,33 @@ function LegendTradingCard({ id, fallback, foil, still, gold }: { id: string; fa
       key={id}
       foil={foil}
       still={still}
-      content={legendCardOf({
-        name: f.name,
-        image: f.image?.url ?? null,
-        record: f.record,
-        division,
-        peakElo: Math.max(1500, ...elo.map((e) => e.rating)),
-        titleWins,
-        gold,
-        cluster: styleMap?.clusters.find((c) => c.id === style.cluster),
-        stat: (k) => {
-          const career = CAREER[k];
-          const real = career ? style.stats[career.key] : undefined;
-          return career && real !== undefined ? real * career.scale : 0;
-        },
-        finished,
-        tagline: tagline || "Former UFC fighter",
-        facts: [
-          ["UFC fights", String(fights.length)],
-          ["UFC years", year(0) === year(-1) ? year(0) : `${year(0)}–${year(-1)}`],
-          ["Title fights", `${titleWins}-${titleFights - titleWins}`],
-          ["Last fight", fights.at(-1)?.[2].slice(0, 7) ?? ""],
-        ],
-        recent: recentResults(mma, id),
-      })}
+      content={{
+        ...legendCardOf({
+          name: f.name,
+          image: f.image?.url ?? null,
+          record: f.record,
+          division,
+          peakElo: Math.max(1500, ...elo.map((e) => e.rating)),
+          titleWins,
+          gold,
+          cluster: styleMap?.clusters.find((c) => c.id === style.cluster),
+          stat: (k) => {
+            const career = CAREER[k];
+            const real = career ? style.stats[career.key] : undefined;
+            return career && real !== undefined ? real * career.scale : 0;
+          },
+          finished,
+          tagline: tagline || "Former UFC fighter",
+          facts: [
+            ["UFC fights", String(fights.length)],
+            ["UFC years", year(0) === year(-1) ? year(0) : `${year(0)}–${year(-1)}`],
+            ["Title fights", `${titleWins}-${titleFights - titleWins}`],
+            ["Last fight", fights.at(-1)?.[2].slice(0, 7) ?? ""],
+          ],
+          recent: recentResults(mma, id),
+        }),
+        country: countryOf(f.country, mma.countries),
+      }}
     />
   );
 }

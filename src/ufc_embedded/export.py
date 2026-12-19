@@ -16,6 +16,7 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
 from ufc_embedded.champions import Champion, current_champions, current_ranks
+from ufc_embedded.countries import fighter_countries
 from ufc_embedded.data import (
     PROJECT_ROOT,
     active_fighters,
@@ -313,6 +314,31 @@ def add_bios(mma: dict[str, Any], bios: pd.DataFrame, ids: dict[str, str]) -> No
                 f[key] = known[fid]
 
 
+def countries_by_id(
+    profiles: pd.DataFrame, ids: dict[str, str], bios: pd.DataFrame
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The country each fighter represents, where known (countries.py): (flag code such as
+    "BR" or "GB-ENG" per public id, name per flag code)."""
+    born = {fid: d.date().isoformat() for fid, d in bios["born"].dropna().items()}
+    fighters = [(pub, str(profiles.at[fid, "name"]), born.get(fid)) for fid, pub in ids.items()]
+    found, names = fighter_countries(fighters)
+    print(f"countries for {len(found)} of {len(fighters)} fighters")
+    return found, names
+
+
+def add_countries(
+    payload: dict[str, Any], countries: dict[str, str], names: dict[str, str]
+) -> None:
+    """A "country" flag code on each fighter where known, and the codes' names in
+    "countries"."""
+    used = set()
+    for f in payload["fighters"]:
+        if code := countries.get(f["id"]):
+            f["country"] = code
+            used.add(code)
+    payload["countries"] = {c: names[c] for c in sorted(used)}
+
+
 def off_map_fighters(
     fights: pd.DataFrame, history: pd.DataFrame, on_map: pd.DataFrame
 ) -> pd.DataFrame:
@@ -414,6 +440,9 @@ def main() -> None:
         table, sm, ids, fights["date"].max(), champions, ranks, rankings_date, photos,
         check,
     )  # fmt: skip
+    bios = fighter_bios(raw)
+    countries, country_names = countries_by_id(profiles, ids, bios)
+    add_countries(payload, countries, country_names)
     out = WEB_DATA_DIR / "style_map.json"
     write_json(payload, out)
     print(
@@ -429,7 +458,8 @@ def main() -> None:
     edges = win_edges(fights)
     in_graph = sorted(set(edges["winner"]) | set(edges["loser"]))
     mma = mma_math_payload(edges, profiles, ids, champions, photos_by_id(profiles, in_graph), ranks)
-    add_bios(mma, fighter_bios(raw), ids)
+    add_bios(mma, bios, ids)
+    add_countries(mma, countries, country_names)
     write_json(mma, WEB_DATA_DIR / "mma_math.json")
     print(f"wrote {len(mma['cycles'])} MMA math cycles (giant loop: {mma['giant_loop_size']})")
 

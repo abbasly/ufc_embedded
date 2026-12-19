@@ -11,6 +11,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
+import { Flag } from "../../components/Flag";
 import { isMouse } from "../../components/pointer";
 import { matchBar } from "../../data/styleMap";
 
@@ -69,7 +70,9 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
         <div className="seo-profile-main">
           <header className="seo-head">
             <div>
-              <h1>{page.name}</h1>
+              <h1>
+                {page.name} <Flag country={page.country} />
+              </h1>
               {page.stats.rank && (
                 <p className="seo-tags">
                   <span className="seo-tag">{page.stats.rank}</span>

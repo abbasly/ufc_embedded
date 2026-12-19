@@ -79,6 +79,7 @@ export interface FighterWire {
   rank: number | null; // current official divisional rank (0 = champion)
   champion: string | null; // division name if current champion
   image: Photo | null;
+  country?: string; // flag code ("BR", "GB-ENG") of the country they fight for, where known
   similarity3: number[]; // t-SNE position, 3D
   similarity2: number[]; // and 2D
   stats: number[]; // in math.keys order
@@ -126,6 +127,7 @@ export interface Fighter {
   rank: number | null; // current official divisional rank (0 = champion)
   champion: string | null; // division name if current champion
   image: Photo | null;
+  country?: string; // flag code ("BR", "GB-ENG"), where known
   coords: Record<LayoutId, number[]>; // 3D position per layout
   coords_2d: Record<LayoutId, number[]>;
   stats: Record<string, number>;
@@ -171,6 +173,7 @@ export interface StyleMapData {
   clusters: Cluster[];
   math: StyleMath;
   fighters: Fighter[];
+  countries?: Record<string, string>; // flag code -> country name, for the codes used
 }
 
 /** style_map.json itself, before data/styleMap.ts fills in the rest. */
@@ -193,6 +196,7 @@ export interface MmaFighter {
   born?: string; // ISO date of birth
   height?: number; // cm
   reach?: number; // cm
+  country?: string; // flag code ("BR", "GB-ENG") of the country they fight for, where known
 }
 
 // Compact row: [winner, loser, date, method, round, title, winnerOdds, weightClass]
@@ -205,6 +209,7 @@ export interface MmaMathData {
   fighters: MmaFighter[];
   fights: FightRow[];
   cycles: number[][]; // fight indices; each fight's loser is the next fight's winner
+  countries?: Record<string, string>; // flag code -> country name, for the codes used
 }
 
 // ---- Fight predictor (written by ufc_embedded.train) ----

@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { Fighter, Neighbour, StyleMapData } from "../../data/types";
+import { Flag } from "../../components/Flag";
 import { RecordText } from "../../components/RecordText";
+import { countryOf } from "../../data/countries";
 import { matchBar } from "../../data/styleMap";
 import { useFighterPage } from "../seo/FighterPageLink";
 import { styleStatGroups } from "../seo/content";
@@ -29,14 +31,17 @@ export function FighterPanel(props: Props) {
   if (!fighter) return <StyleOverview data={data} />;
 
   const byId = new Map(data.fighters.map((f) => [f.id, f]));
+  const country = countryOf(fighter.country, data.countries);
 
-  // Just who it is: photo, name (to their page) with the record beside it, division and rank.
+  // Just who it is: photo, name (to their page) with their flag and record beside it, division
+  // and rank.
   const header = (
     <Group wrap="nowrap" align="center" gap="sm">
       <FighterAvatar fighter={fighter} size={52} />
       <div style={{ minWidth: 0 }}>
         <Group gap={10} align="baseline" wrap="wrap">
           <FighterName fighter={fighter} />
+          <Flag country={country} />
           <RecordText record={fighter.record} legend={false} />
         </Group>
         <Text size="sm" c="dimmed">

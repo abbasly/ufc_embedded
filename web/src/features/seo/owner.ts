@@ -103,6 +103,7 @@ export function ownerPage(siteUrl: string): FighterPage & { owner: { record: Own
       { href: "https://github.com/abbasly/ufc_embedded", title: "Source", text: "All of the code, on GitHub" },
     ],
     next: null,
+    country: null,
     owner: { record: RECORD, site: SITE_URL },
     meta: {
       path: PATH,

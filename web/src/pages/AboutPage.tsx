@@ -28,7 +28,7 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "ufcstats", title: "UFCStats", text: "Every fight since 1994, round by round" },
       { id: "odds", title: "Betting odds", text: "Past fights and upcoming cards" },
       { id: "rankings", title: "Official rankings", text: "Champions and top 15s" },
-      { id: "wikipedia", title: "Wikipedia", text: "Photos, events and fight cards" },
+      { id: "wikipedia", title: "Wikipedia", text: "Photos, events, fight cards and countries (with Wikidata)" },
     ],
   },
   {

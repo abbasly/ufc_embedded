@@ -55,12 +55,14 @@ flowchart LR
         data --> sm["style_map.py<br/>14 stats, learned metric (LDA),<br/>Style axes, t-SNE, k-means"]
         data --> champs["champions.py<br/>champions + ranks"]
         wiki(["Wikipedia API"]) --> photos["wikipedia.py<br/>fighter photos"]
+        wiki --> countries["countries.py<br/>fighter flags (+ Wikidata)"]
         data --> mma["mma_math.py<br/>win graph + cycles"]
         data --> pit["features.py + ratings.py<br/>point-in-time features, Elo, Glicko"]
         pit --> train["train.py + method.py<br/>win + method models, W&B"]
         sm --> export["export.py"]
         champs --> export
         photos --> export
+        countries --> export
         mma --> export
     end
 

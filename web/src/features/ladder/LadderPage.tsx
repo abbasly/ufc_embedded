@@ -24,7 +24,9 @@ import { useMediaQuery } from "@mantine/hooks";
 import { Link, useNavigate } from "react-router-dom";
 
 import { RecordText } from "../../components/RecordText";
+import { Flag } from "../../components/Flag";
 import { useMmaMath, usePredictor } from "../../data/client";
+import { type Country, countryLookup } from "../../data/countries";
 import type { PredictorFighter } from "../../data/types";
 import { GOLD, WEIGHT_CLASSES } from "../style-map/model";
 import "./Ladder.css";
@@ -62,6 +64,7 @@ export default function LadderPage() {
       want: () => setWantHistory(true),
       of: (id) => (mma.data ? eloPointsOf(mma.data, id) : null),
       forecast: (id) => forecasts.get(id) ?? null,
+      country: countryLookup(mma.data),
     }),
     [mma.data, forecasts],
   );
@@ -354,6 +357,7 @@ interface History {
   want: () => void;
   of: (id: string) => EloPoint[] | null;
   forecast: (id: string) => number[][] | null; // the next three fights, for active fighters
+  country: (id: string) => Country | null; // once MMA Math's data is in
 }
 
 const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches;
@@ -405,7 +409,7 @@ function FighterCell({ f, history }: { f: CellFighter; history: History }) {
       <div>
         <Text size="sm" fw={600} lh={1.2}>
           {f.champion && "🏆 "}
-          {f.name}
+          {f.name} <Flag country={history.country(f.id)} />
         </Text>
         <Text size="xs" c="dimmed">
           {f.note ?? f.weight_class}

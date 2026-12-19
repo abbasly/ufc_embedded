@@ -1,0 +1,13 @@
+/* A country flag in a line of text: a plain 3:2 rectangle, with a hairline so white flags (Japan)
+   don't melt into the background. Its name shows on hover. */
+.flag {
+  display: inline-block;
+  height: 0.8em;
+  aspect-ratio: 3 / 2;
+  width: auto;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+  vertical-align: -0.05em;
+  object-fit: cover;
+  flex: none;
+}

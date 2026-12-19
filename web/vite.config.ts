@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -137,6 +140,31 @@ function preloadLanding(base: string): Plugin {
   };
 }
 
+/**
+ * Country flags (country-flag-icons, MIT: simple 3:2 SVGs of a few hundred bytes, with England,
+ * Scotland, Wales and Northern Ireland) at <base>flags/<code>.svg, as plain files: served from
+ * node_modules in dev and copied into the build, so prerendered pages can point at them too.
+ * Only the flags a page shows get downloaded.
+ */
+function flags(base: string): Plugin {
+  const dir = fileURLToPath(new URL("./node_modules/country-flag-icons/3x2/", import.meta.url));
+  const files = () => readdirSync(dir).filter((f) => /^[A-Z]{2}(-[A-Z]{3})?\.svg$/.test(f));
+  return {
+    name: "flags",
+    configureServer(server) {
+      server.middlewares.use(`${base}flags`, (req, res, next) => {
+        const file = (req.url ?? "").replace(/^\//, "").split("?")[0] ?? "";
+        if (!files().includes(file)) return next();
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.end(readFileSync(dir + file));
+      });
+    },
+    generateBundle() {
+      for (const file of files()) this.emitFile({ type: "asset", fileName: `flags/${file}`, source: readFileSync(dir + file) });
+    },
+  };
+}
+
 const base = process.env.BASE_PATH ?? "/";
 
 // BASE_PATH lets the same build live at "/" locally and at "/<repo>/" on GitHub Pages.
@@ -148,6 +176,7 @@ export default defineConfig({
     cloudflareAnalytics(process.env.VITE_CF_ANALYTICS_TOKEN),
     goatcounter(process.env.VITE_GOATCOUNTER),
     preloadLanding(base),
+    flags(base),
   ],
   build: { chunkSizeWarningLimit: 6000 }, // three.js is big but lazy-loaded with Fighter Lab
 });

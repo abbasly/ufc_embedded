@@ -7,6 +7,8 @@ import "./TradingCard.css";
 import { Box, Group, Stack, Text } from "@mantine/core";
 import { type PointerEvent, useState } from "react";
 
+import { Flag } from "../../components/Flag";
+import type { Country } from "../../data/countries";
 import type { Cluster, PredictorFighter } from "../../data/types";
 import { CardSymbol, type SymbolName } from "./CardSymbols";
 import type { RecentResult } from "./model";
@@ -97,6 +99,7 @@ export const styleLabel = (clusterName: string | undefined) =>
  * owner's, features/seo/owner.ts) passes its own. */
 export interface CardContent {
   name: string;
+  country?: Country | null; // the flag before the name
   hpLabel: string; // "ELO" where a card game has HP
   hp: string;
   type: Omit<CardType, "moves">;
@@ -255,6 +258,11 @@ export function TradingCard({ content: c, foil, still }: Props) {
           {/* Header: name, then "HP" (Elo) and the type icon */}
           <Group justify="space-between" wrap="nowrap" gap={u(4)}>
             <Text fw={800} fz={u(nameSize(c.name))} lh={1.1} lineClamp={1}>
+              {c.country && (
+                <>
+                  <Flag country={c.country} />{" "}
+                </>
+              )}
               {c.name}
             </Text>
             <Group gap={u(4)} wrap="nowrap">

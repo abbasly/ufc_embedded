@@ -116,7 +116,9 @@ evaluated, how Pick'em runs, and where the data comes from.
    last arrow's tip. Each fighter or style can be in a sum once: adding the same style twice
    only pushes the sum off the map.
 9. Current champions and rankings come from the official rankings; fighter photos (free
-   licences only, about a third of fighters) from Wikipedia.
+   licences only, about a third of fighters) from Wikipedia. Flags (the country a fighter
+   fights for, about 80% of fighters) come from Wikipedia's list of current UFC fighters,
+   which follows the UFC's broadcasts, and from Wikidata for the rest (`countries.py`).
 
 ## MMA math
 
@@ -307,7 +309,9 @@ known fighter's id. Should the Kaggle data come back, a refresh uses it again by
 Wikipedia only fills in after its latest card.
 
 Fighter photos are cached in `data/processed/fighter_photos*.json` (committed, so a refresh
-only looks up new fighters); delete them to refresh them all.
+only looks up new fighters); delete them to refresh them all. Country sources are cached in
+`data/processed/fighter_countries.json` (committed, fetched again when a week old);
+`data/fighter_countries_manual.json` (`{"Name": "BR"}`) overrides a wrong one.
 Pick'em cards and results come from Wikipedia at sync time.
 
 ## Performance

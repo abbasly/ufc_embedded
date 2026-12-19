@@ -8,7 +8,9 @@ import { useHotkeys } from "@mantine/hooks";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { Flag } from "../components/Flag";
 import { useMmaMath, usePredictor } from "../data/client";
+import { countryLookup } from "../data/countries";
 import { eloHistories } from "../features/seo/eloHistory";
 import { nameMatches } from "../features/seo/content";
 import { OWNER_ID, OWNER_NAME } from "../features/seo/owner";
@@ -32,6 +34,7 @@ export function FighterSearch() {
   const [wanted, setWanted] = useState(false);
   const { data } = usePredictor(wanted);
   const { data: mma } = useMmaMath(wanted);
+  const countryOfId = useMemo(() => countryLookup(mma), [mma]);
   // Everyone else who fought in the UFC: most UFC fights first, as more people look them up.
   const former = useMemo(() => {
     if (!data || !mma) return [];
@@ -121,7 +124,9 @@ export function FighterSearch() {
                 <Avatar src={f.image} size={32} radius={3}>
                   {f.name[0]}
                 </Avatar>
-                <span className="fs-name">{f.name}</span>
+                <span className="fs-name">
+                  {f.name} <Flag country={countryOfId(f.id)} />
+                </span>
                 <span className="fs-meta">{f.meta}</span>
               </UnstyledButton>
             ))}

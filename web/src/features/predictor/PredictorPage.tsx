@@ -24,7 +24,9 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { accountsEnabled } from "../../backend";
 import { MODEL_PLAYER } from "../pickem/scoring";
+import { Flag } from "../../components/Flag";
 import { useMmaMath, usePredictor, useStyleMap } from "../../data/client";
+import { countryLookup } from "../../data/countries";
 import type { MmaMathData, PredictorData, PredictorFighter } from "../../data/types";
 import { Compare } from "./Compare";
 import { FighterTradingCard } from "./FighterTradingCard";
@@ -241,7 +243,7 @@ export default function PredictorPage() {
                 <Breakdown data={data} a={a} b={b} />
               </Grid.Col>
               <Grid.Col span={{ base: 12, lg: 4 }} order={{ base: 3, lg: 2 }}>
-                <TaleOfTheTape data={data} a={a} b={b} />
+                <TaleOfTheTape data={data} mma={mma} a={a} b={b} />
               </Grid.Col>
               <Grid.Col span={{ base: 12, md: 6, lg: 4 }} order={{ base: 2, lg: 3 }} className="from-right">
                 <Notes data={data} mma={mma} a={a} b={b} />
@@ -462,8 +464,10 @@ function Breakdown({ data, a, b }: { data: PredictorData; a: PredictorFighter; b
   );
 }
 
-function TaleOfTheTape({ data, a, b }: { data: PredictorData; a: PredictorFighter; b: PredictorFighter }) {
+function TaleOfTheTape({ data, mma, a, b }: { data: PredictorData; mma?: MmaMathData; a: PredictorFighter; b: PredictorFighter }) {
   const fmtRecord = (f: PredictorFighter) => `${f.record.wins}-${f.record.losses}-${f.record.draws}`;
+  const countryOfId = countryLookup(mma);
+  const [ca, cb] = [countryOfId(a.id), countryOfId(b.id)];
   return (
     <Paper withBorder p="lg" h="100%">
       <Title order={4} mb="md" ta="center">
@@ -471,6 +475,19 @@ function TaleOfTheTape({ data, a, b }: { data: PredictorData; a: PredictorFighte
       </Title>
       <Table striped withRowBorders={false} fz="sm" horizontalSpacing="xs">
         <Table.Tbody>
+          {(ca || cb) && (
+            <Table.Tr>
+              <Table.Td ta="right">
+                <Flag country={ca} />
+              </Table.Td>
+              <Table.Td ta="center" c="dimmed">
+                Country
+              </Table.Td>
+              <Table.Td>
+                <Flag country={cb} />
+              </Table.Td>
+            </Table.Tr>
+          )}
           <Table.Tr>
             <Table.Td ta="right" fw={600}>{fmtRecord(a)}</Table.Td>
             <Table.Td ta="center" c="dimmed">Pro record</Table.Td>
