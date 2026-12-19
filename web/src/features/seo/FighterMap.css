@@ -383,7 +383,12 @@
 .fmap[data-full] .fmap-fighters {
   max-height: none;
 }
-@media (max-width: 62em) {
+/* Phones in full screen: upright, the list under the map (and a hint to turn the phone);
+   sideways, the map and the list side by side, with nothing else taking room. */
+.fmap-turn {
+  display: none;
+}
+@media (max-width: 62em) and (orientation: portrait) {
   .fmap[data-full] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -391,6 +396,32 @@
   }
   .fmap[data-full] .fmap-panel {
     grid-row: auto;
-    max-height: 32vh;
+    max-height: 34vh;
+  }
+  .fmap[data-full] .fmap-turn {
+    display: block;
+    color: var(--mantine-color-bright, #fff) !important;
+    font-weight: 600;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .fmap[data-full] {
+    grid-template-columns: minmax(0, 1fr) min(42vw, 320px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "stage panel";
+    column-gap: 12px;
+    padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+  }
+  .fmap[data-full] .fmap-head,
+  .fmap[data-full] .fmap-legend {
+    display: none;
+  }
+  .fmap[data-full] .fmap-panel {
+    grid-row: 1;
+    max-height: 100%;
+    margin-top: 0;
+  }
+  .fmap[data-full] .fmap-style svg {
+    max-height: 55vh;
   }
 }

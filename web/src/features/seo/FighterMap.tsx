@@ -101,11 +101,24 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
     if (!el) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else if (full) setFull(false);
-    else if (el.requestFullscreen) el.requestFullscreen().catch(() => setFull(true));
+    else if (el.requestFullscreen)
+      el.requestFullscreen()
+        .then(() => {
+          // A phone turns sideways where the browser lets a page do that (Android): the map
+          // and the country's radar and fighters side by side. Elsewhere the layout follows
+          // the phone when it's turned (FighterMap.css).
+          const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+          if (matchMedia("(pointer: coarse)").matches) orientation.lock?.("landscape").catch(() => {});
+        })
+        .catch(() => setFull(true));
     else setFull(true);
   };
   useEffect(() => {
-    const sync = () => setFull(document.fullscreenElement === section.current);
+    const sync = () => {
+      const on = document.fullscreenElement === section.current;
+      setFull(on);
+      if (!on) screen.orientation?.unlock?.();
+    };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && escape.current();
     document.addEventListener("fullscreenchange", sync);
     window.addEventListener("keydown", esc);
@@ -263,7 +276,8 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
 
   // Drag to move, two fingers to zoom. A drag isn't a click.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ moved: boolean; dist: number }>({ moved: false, dist: 0 });
+  // ``pinch``: the two fingers' distance and middle at the last move, while two are down.
+  const gesture = useRef<{ moved: boolean; pinch: { dist: number; x: number; y: number } | null }>({ moved: false, pinch: null });
   const local = (e: React.PointerEvent) => {
     const box = stage.current!.getBoundingClientRect();
     return { x: e.clientX - box.left, y: e.clientY - box.top };
@@ -271,7 +285,7 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
   const down = (e: React.PointerEvent) => {
     if ((e.target as Element).closest(".fmap-pin, .fmap-zoom")) return;
     pointers.current.set(e.pointerId, local(e));
-    gesture.current = { moved: false, dist: 0 };
+    gesture.current = { moved: false, pinch: null };
   };
   const move = (e: React.PointerEvent) => {
     const before = pointers.current.get(e.pointerId);
@@ -280,12 +294,19 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
     pointers.current.set(e.pointerId, now);
     const all = [...pointers.current.values()];
     if (all.length === 2) {
-      const dist = Math.hypot(all[0]!.x - all[1]!.x, all[0]!.y - all[1]!.y);
-      if (gesture.current.dist) {
+      // Two fingers: the map under them follows them, closer or further apart and moving.
+      const [a, b] = all as [{ x: number; y: number }, { x: number; y: number }];
+      const now2 = { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const last = gesture.current.pinch;
+      if (last && last.dist > 0) {
+        const by = now2.dist / last.dist;
         stop();
-        setView((v) => zoomAt(v, dist / gesture.current.dist, (all[0]!.x + all[1]!.x) / 2, (all[0]!.y + all[1]!.y) / 2));
+        setView((v) => {
+          const z = zoomAt(v, by, last.x, last.y);
+          return clamp({ ...z, x: z.x + now2.x - last.x, y: z.y + now2.y - last.y });
+        });
       }
-      gesture.current = { moved: true, dist };
+      gesture.current = { moved: true, pinch: now2 };
       return;
     }
     const dx = now.x - before.x;
@@ -299,7 +320,7 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
   };
   const up = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) gesture.current.dist = 0;
+    if (pointers.current.size < 2) gesture.current.pinch = null;
   };
 
   const pick = (code: string | null) => {
@@ -356,6 +377,29 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
     if (picked) pick(null);
     else if (full && !document.fullscreenElement) setFull(false);
   };
+  // The ~240 shapes, drawn again only when what they show changes: zooming and panning just
+  // move the group they're in (smooth on phones, where redrawing them every frame isn't).
+  const handlers = useRef({ point, click });
+  handlers.current = { point, click };
+  const hoverCode = hover?.code;
+  const countryPaths = useMemo(
+    () =>
+      geo.all.map((g) => (
+        <path
+          key={g.key}
+          d={g.d}
+          className="fmap-country"
+          data-on={g.code === picked || g.code === hoverCode || undefined}
+          data-has={(places.get(g.code)?.allTime ?? 0) > 0 || undefined}
+          fill={colour(count(g.code))}
+          onPointerMove={(e) => handlers.current.point(e, g.code)}
+          onClick={() => handlers.current.click(g.code)}
+        />
+      )),
+    // colour and count only read places and max
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [geo, picked, hoverCode, places, max],
+  );
   const shown = hover ? (places.get(hover.code) ?? { name: atlasName.get(hover.code) ?? hover.code, fighters: [], allTime: 0 }) : null;
   const place = picked ? places.get(picked) : null;
   const ranking = [...places.values()].filter((p) => p.fighters.length).sort((a, b) => b.fighters.length - a.fighters.length);
@@ -366,6 +410,7 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
   return (
     <section className="fmap" ref={section} data-full={full || undefined} aria-label="UFC fighters on a world map">
       <header className="fmap-head">
+        {full && <p className="fmap-turn">↻ Turn your phone sideways: the map, and the country's fighters beside it</p>}
         <p>
           {placed} active fighters from {ranking.length} countries · today's champions on the map · pick a country
         </p>
@@ -393,18 +438,7 @@ export default function FighterMap({ predictor, mma }: { predictor: PredictorDat
       >
         <svg width={W} height={H} role="img" aria-label="Countries shaded by their number of active UFC fighters. The list beside it has the numbers.">
           <g className="fmap-world" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
-            {geo.all.map((g) => (
-              <path
-                key={g.key}
-                d={g.d}
-                className="fmap-country"
-                data-on={g.code === picked || g.code === hover?.code || undefined}
-                data-has={(places.get(g.code)?.allTime ?? 0) > 0 || undefined}
-                fill={colour(count(g.code))}
-                onPointerMove={(e) => point(e, g.code)}
-                onClick={() => click(g.code)}
-              />
-            ))}
+            {countryPaths}
             {[...geo.biggest.values()]
               .filter((g) => g.tiny && count(g.code))
               .map((g) => (
