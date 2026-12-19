@@ -748,14 +748,17 @@ html {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: calc(100svh - 56px - 2 * var(--mantine-spacing-md, 16px) - 40px);
   text-align: center;
 }
 .seo-finder-box {
   width: 100%;
   max-width: 640px;
-  margin: auto 0; /* the middle of what's left */
-  padding-block: 24px;
+  padding-block: 24px 8px;
+}
+/* The world map's room while it loads (FighterMap). */
+.fmap-wait {
+  aspect-ratio: 2.4 / 1;
+  margin-bottom: 40px;
 }
 .seo-finder-more {
   display: inline-flex;
@@ -781,11 +784,6 @@ html {
 }
 #all-fighters {
   scroll-margin-top: 72px;
-}
-@media (max-width: 48em) {
-  .seo-finder {
-    min-height: calc(100svh - 56px - 2 * var(--mantine-spacing-xs, 10px) - 40px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .seo-finder-more span {
@@ -1660,4 +1658,31 @@ html {
   font-size: 12px;
   color: var(--mantine-color-dimmed);
   text-align: center;
+}
+
+/* The fighters page without its search box: the title and a jump to the list, on one line. */
+.seo-fighters-head {
+  width: min(1400px, calc(100vw - 32px)); /* lined up with the map under it */
+  margin-left: calc(50% - min(700px, 50vw - 16px)) !important;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: -6px 0 2px;
+}
+.seo-fighters-head h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.seo-fighters-head a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed, #909296) !important;
+}
+.seo-fighters-head a:hover {
+  color: var(--mantine-color-bright, #fff) !important;
+  text-decoration: none;
 }

@@ -66,12 +66,12 @@ export default function SeoPage() {
     return () => window.removeEventListener("pageshow", back);
   }, []);
 
-  if (index) return <FightersIndex page={index} />;
+  if (index) return <FightersIndex page={index} predictor={predictor.data} mma={mma.data} />;
   if (!pages) {
     // Still loading: keep showing the static copy of this page, if that's what we have.
     return path === prerenderedPath && prerendered ? <div dangerouslySetInnerHTML={{ __html: prerendered }} /> : null;
   }
-  if (page?.kind === "index" && page.meta.path === "fighters") return <FightersIndex page={page} />;
+  if (page?.kind === "index" && page.meta.path === "fighters") return <FightersIndex page={page} predictor={predictor.data} mma={mma.data} />;
   // Keyed by the page (and each return to it): going from one fighter to another, or back,
   // mounts it fresh, so the radar draws itself and the numbers count up again, instead of
   // keeping the last visit's ended animations.

@@ -500,14 +500,24 @@ function Fight({ page }: { page: FightPage }) {
   );
 }
 
-function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
+/** The big search box at the top of the fighters page (FightersIndex). Off for now, with the
+ * world map in its place; the box's code stays, to bring back by setting this. */
+export const FIGHTER_SEARCH = false;
+
+function Index({ page, search, map }: { page: IndexPage; search?: ReactNode; map?: ReactNode }) {
   return (
     <>
       {page.meta.path !== "fighters" && <Crumbs trail={[{ name: page.heading, path: null }]} />}
       {page.meta.path === "fighters" ? (
         <>
-          {/* The search fills the first screen, in its middle; the full list waits below it. */}
-          <header className="seo-finder">
+          {/* Without the search: one compact line, so the world map fits the first screen. */}
+          {!FIGHTER_SEARCH && (
+            <header className="seo-fighters-head">
+              <h1>{page.heading}</h1>
+            </header>
+          )}
+          {/* With it: the search up top, the world map under it (in the app), then the full list. */}
+          {FIGHTER_SEARCH && <header className="seo-finder">
             <div className="seo-finder-box">
               {page.counts && (
                 <p className="seo-kicker">
@@ -519,13 +529,14 @@ function Index({ page, search }: { page: IndexPage; search?: ReactNode }) {
                 <b>Records</b>, <b>Elo ratings</b>, <b>fighting styles</b> and <b>next fights</b>, for every UFC fighter, past and present.
               </p>
               {/* Empty in the static page: the space is kept, so nothing jumps when the box arrives. */}
-              <div className="seo-search">{search}</div>
+              {FIGHTER_SEARCH && <div className="seo-search">{search}</div>}
             </div>
             <a className="seo-finder-more" href="#all-fighters">
               All {page.counts?.items ?? page.groups.reduce((n, g) => n + g.links.length, 0)} fighters, by division
               <span aria-hidden>↓</span>
             </a>
-          </header>
+          </header>}
+          {map}
           <h2 className="seo-list-heading" id="all-fighters">
             All fighters, by division
           </h2>
@@ -558,14 +569,14 @@ const fewFightsNote = (n: number | null | undefined) =>
   n == null ? null : n < 4 ? `From only ${n} UFC fight${n === 1 ? "" : "s"}, so the numbers lean toward average.` : `From ${n} UFC fights.`;
 
 /** Inside the app: ``card`` is the fighter's trading card, ``search`` the box on the fighters list. */
-export function SeoArticle({ page, card, search }: { page: SeoPageModel; card?: ReactNode; search?: ReactNode }) {
+export function SeoArticle({ page, card, search, map }: { page: SeoPageModel; card?: ReactNode; search?: ReactNode; map?: ReactNode }) {
   return (
     <article className={`seo-article seo-page-${page.kind}`} data-index={page.kind === "index" ? page.meta.path : undefined}>
       {page.kind === "fighter" && <Fighter page={page} card={card} />}
       {page.kind === "similar" && <Similar page={page} />}
       {page.kind === "card" && <Card page={page} />}
       {page.kind === "fight" && <Fight page={page} />}
-      {page.kind === "index" && <Index page={page} search={search} />}
+      {page.kind === "index" && <Index page={page} search={search} map={map} />}
       <footer>
         <a href={href("fighters")}>All UFC fighters</a> · <a href={href("cards")}>Upcoming UFC cards</a> · Unofficial fan project, not affiliated with the UFC.
       </footer>

@@ -1,13 +1,15 @@
 // The list of all fighters inside the app: a big search box up top that shows the best matches
-// with their photos as you type (Enter opens the first), and narrows the full list below. The
-// static copy of the page has the full list, for search engines.
+// with their photos as you type (Enter opens the first), and narrows the full list below; between
+// them, a world map of where the fighters come from (FighterMap, loaded on its own). The static
+// copy of the page has the full list, for search engines.
 
 import { Text, TextInput } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { SeoArticle } from "./Articles";
+import type { MmaMathData, PredictorData } from "../../data/types";
+import { FIGHTER_SEARCH, SeoArticle } from "./Articles";
 import { type IndexPage, nameMatches } from "./content";
 
 const QUICK = 8;
@@ -67,14 +69,15 @@ function useTypedPlaceholder(on: boolean): string {
   return on && !reduce && text ? text : PLACEHOLDER;
 }
 const base = import.meta.env.BASE_URL;
+const FighterMap = lazy(() => import("./FighterMap"));
 
-export function FightersIndex({ page }: { page: IndexPage }) {
+export function FightersIndex({ page, predictor, mma }: { page: IndexPage; predictor?: PredictorData; mma?: MmaMathData }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const [focused, setFocused] = useState(false);
   const reduce = useReducedMotion();
   // The fake typing runs only while the box is empty and not being used.
-  const placeholder = useTypedPlaceholder(query === "" && !focused);
+  const placeholder = useTypedPlaceholder(FIGHTER_SEARCH && query === "" && !focused);
   const groups = useMemo(
     () => page.groups.map((g) => ({ ...g, links: g.links.filter((l) => nameMatches(l.name, query)) })).filter((g) => g.links.length > 0),
     [page, query],
@@ -160,5 +163,9 @@ export function FightersIndex({ page }: { page: IndexPage }) {
       )}
     </>
   );
-  return <SeoArticle page={{ ...page, groups }} search={search} />;
+  // The map keeps its room while it loads, so the list below doesn't jump.
+  const map = (
+    <Suspense fallback={<div className="fmap-wait" />}>{predictor && mma ? <FighterMap predictor={predictor} mma={mma} /> : <div className="fmap-wait" />}</Suspense>
+  );
+  return <SeoArticle page={{ ...page, groups }} search={FIGHTER_SEARCH ? search : undefined} map={map} />;
 }

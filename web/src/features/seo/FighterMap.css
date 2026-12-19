@@ -1,0 +1,377 @@
+/* The fighters page's world map (FighterMap.tsx): wider than the text column on big screens. */
+.fmap {
+  width: min(1400px, calc(100vw - 32px));
+  margin: 0 0 40px calc(50% - min(700px, 50vw - 16px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto auto auto 1fr; /* a tall panel grows the last row, not the map's */
+  grid-template-areas:
+    "head head"
+    "stage panel"
+    "legend panel"
+    ". panel";
+  column-gap: 24px;
+  align-items: start;
+}
+.fmap-head {
+  grid-area: head;
+  margin-bottom: 8px;
+}
+.fmap-head h2 {
+  margin: 0;
+}
+.fmap-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+}
+.fmap-stage svg {
+  display: block;
+}
+.fmap-stage {
+  overflow: hidden;
+  border-radius: 4px;
+  touch-action: pan-y; /* one finger still scrolls the page; two zoom the map */
+  user-select: none;
+}
+.fmap-stage[data-zoomed] {
+  cursor: grab;
+  touch-action: none;
+}
+.fmap-stage[data-zoomed]:active {
+  cursor: grabbing;
+}
+.fmap-world {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* A picked country stands out: the rest step back. */
+.fmap-country {
+  transition: fill 0.15s, opacity 0.5s ease;
+}
+.fmap-stage[data-picked] .fmap-country:not([data-on]),
+.fmap-stage[data-picked] .fmap-dot {
+  opacity: 0.45;
+}
+.fmap-country {
+  stroke: #1a1b1e;
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+.fmap-country[data-has] {
+  cursor: pointer;
+}
+.fmap-country[data-on] {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.fmap-dot {
+  stroke: #1a1b1e;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+/* The champions: round photos in a gold ring, standing on their countries. */
+.fmap-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid #f2c94c;
+  background: #2c2e33;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  transition: transform 0.15s;
+  z-index: 1;
+}
+.fmap-pin:hover {
+  transform: translate(-50%, -50%) scale(1.25);
+  z-index: 2;
+}
+.fmap-pin img,
+.fmap-pin span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e9ecef;
+}
+.seo-article .fmap-pin:hover {
+  text-decoration: none;
+}
+
+.fmap-zoom {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 3;
+}
+.fmap-zoom button {
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(20, 21, 24, 0.85);
+  color: #e9ecef;
+  font: 700 17px/1 var(--mantine-font-family, system-ui, sans-serif);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+.fmap-zoom button:hover:not(:disabled) {
+  background: rgba(50, 52, 58, 0.95);
+}
+.fmap-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.fmap-tip {
+  position: absolute;
+  transform: translate(12px, -50%);
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  background: rgba(20, 21, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 3;
+}
+.fmap-tip[data-low] {
+  transform: translate(12px, 14px);
+}
+.fmap-tip[data-flip][data-low] {
+  transform: translate(calc(-100% - 12px), 14px);
+}
+.fmap-tip[data-flip] {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+.fmap-tip span {
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-legend {
+  grid-area: legend;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-hint {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.fmap-legend {
+  flex-wrap: wrap;
+}
+.fmap-ramp {
+  width: 120px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* Beside the map: the countries with the most fighters, or the picked country's fighters. */
+.fmap-panel {
+  grid-area: panel;
+  min-width: 0;
+  max-height: 720px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.fmap-panel h4 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed, #909296);
+}
+/* The country's average fighter (CountryStyle.tsx). */
+.fmap-style {
+  margin: 4px 0 6px;
+}
+.fmap-style svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.fmap-style-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-style-note b {
+  font-weight: 700;
+}
+.fmap-panel h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--mantine-color-bright, #fff);
+}
+.fmap-panel-head {
+  position: relative;
+  padding-right: 28px;
+  margin-bottom: 6px;
+}
+.fmap-panel-head h3 {
+  margin: 0;
+}
+.fmap-panel-head > span {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-panel button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fmap-panel-head button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px 6px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.fmap-ranking,
+.fmap-fighters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fmap-ranking button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 7.5em) 1fr 2.2em;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 3px;
+  font-size: 13px;
+  text-align: left;
+}
+.fmap-ranking button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.fmap-ranking b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fmap-ranking button > span:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.fmap-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+}
+.fmap-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+.fmap-fighters {
+  margin-bottom: 14px !important;
+}
+.fmap-fighters a {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  padding: 5px 4px;
+  border-radius: 3px;
+  color: inherit !important;
+  line-height: 1.3;
+}
+.fmap-fighters a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  text-decoration: none !important;
+}
+.fmap-fighters .seo-photo {
+  grid-row: span 2;
+}
+.fmap-fighters a[data-champ] .seo-photo {
+  box-shadow: 0 0 0 2px #f2c94c;
+}
+.fmap-fighters b {
+  font-size: 14px;
+}
+.fmap-fighters a > span {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+
+/* Narrow: the list under the map. */
+@media (max-width: 62em) {
+  .fmap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "head" "stage" "legend" "panel";
+  }
+  .fmap-panel {
+    margin-top: 16px;
+  }
+  .fmap-fighters {
+    max-height: none;
+  }
+}
+
+/* Full screen (the browser's, or covering the page where there is none): the map takes all the
+   room the panel leaves. */
+.fmap[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: auto;
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--mantine-color-body, #1a1b1e);
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.fmap[data-full] .fmap-stage {
+  height: 100%;
+}
+.fmap[data-full] .fmap-stage > svg {
+  position: absolute;
+  inset: 0;
+}
+.fmap[data-full] .fmap-panel {
+  grid-row: 2 / 4;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.fmap[data-full] .fmap-fighters {
+  max-height: none;
+}
+@media (max-width: 62em) {
+  .fmap[data-full] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding: 10px;
+  }
+  .fmap[data-full] .fmap-panel {
+    grid-row: auto;
+    max-height: 32vh;
+  }
+}

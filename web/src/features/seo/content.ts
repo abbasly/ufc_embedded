@@ -179,7 +179,7 @@ const recordText = (r: { wins: number; losses: number; draws: number }) => `${r.
 const METHOD_WORDS: Record<string, string> = { "KO/TKO": "KO/TKO", SUB: "submission", DEC: "decision" };
 const methodWord = (m: string) => METHOD_WORDS[m] ?? m;
 
-const fighterPath = (id: string) => `fighters/${id}`;
+export const fighterPath = (id: string) => `fighters/${id}`;
 export const similarPath = (id: string) => `fighters/${id}/similar`;
 const SIMILAR = 10; // fighters on a "fighters like X" page
 const SIMILAR_IN_DIVISION = 5;
