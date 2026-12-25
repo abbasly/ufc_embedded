@@ -79,9 +79,10 @@ jobs:
         run: |
           uv run python -m ufc_embedded.export
           # UFC.com headshots for new fighters (and, monthly, recent ones still without one),
-          # uploaded to R2; then the export again, with them. UFC.com or R2 being down never
-          # fails the refresh.
-          uv run python -m ufc_embedded.ufc_photos --retry-recent 400 --workers 3 --pause 1.5 || echo "couldn't fetch UFC photos"
+          # uploaded to R2; then the export again, with them. At most 150 a run (~10 min, the
+          # job has 30): a big backlog is fetched locally (see ufc_photos.py). UFC.com or R2
+          # being down never fails the refresh.
+          uv run python -m ufc_embedded.ufc_photos --retry-recent 400 --workers 3 --pause 1.5 --limit 150 || echo "couldn't fetch UFC photos"
           uv run python -m ufc_embedded.export
           uv run python -m ufc_embedded.train --wandb disabled
       - name: Check the new data

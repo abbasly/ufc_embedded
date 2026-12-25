@@ -7,9 +7,9 @@ import "./TradingCard.css";
 import { Box, Group, Stack, Text } from "@mantine/core";
 import { type PointerEvent, useState } from "react";
 
-import { Flag } from "../../components/Flag";
 import type { Country } from "../../data/countries";
 import type { Cluster, PredictorFighter } from "../../data/types";
+import { CardBackdrop } from "./CardBackdrop";
 import { CardSymbol, type SymbolName } from "./CardSymbols";
 import type { RecentResult } from "./model";
 
@@ -99,7 +99,7 @@ export const styleLabel = (clusterName: string | undefined) =>
  * owner's, features/seo/owner.ts) passes its own. */
 export interface CardContent {
   name: string;
-  country?: Country | null; // the flag before the name
+  country?: Country | null; // their flag, behind the photo
   hpLabel: string; // "ELO" where a card game has HP
   hp: string;
   type: Omit<CardType, "moves">;
@@ -258,11 +258,6 @@ export function TradingCard({ content: c, foil, still }: Props) {
           {/* Header: name, then "HP" (Elo) and the type icon */}
           <Group justify="space-between" wrap="nowrap" gap={u(4)}>
             <Text fw={800} fz={u(nameSize(c.name))} lh={1.1} lineClamp={1}>
-              {c.country && (
-                <>
-                  <Flag country={c.country} />{" "}
-                </>
-              )}
               {c.name}
             </Text>
             <Group gap={u(4)} wrap="nowrap">
@@ -287,12 +282,15 @@ export function TradingCard({ content: c, foil, still }: Props) {
               boxShadow: `0 ${u(2)} ${u(6)} rgba(0,0,0,0.3)`,
               background: "#2b2b2b",
               overflow: "hidden",
+              position: "relative",
             }}
           >
+            {/* Behind the photo: the UFC's headshots have no background of their own. */}
+            <CardBackdrop light={type.light} golden={golden} country={c.country} />
             {c.image ? (
-              <img src={c.image} alt={c.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 22%" }} />
+              <img src={c.image} alt={c.name} style={{ position: "relative", width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 22%" }} />
             ) : (
-              <Box h="100%" style={{ display: "grid", placeItems: "center", color: "#ddd", fontSize: u(48), fontWeight: 800 }}>
+              <Box h="100%" pos="relative" style={{ display: "grid", placeItems: "center", color: "#ddd", fontSize: u(48), fontWeight: 800 }}>
                 {initials}
               </Box>
             )}

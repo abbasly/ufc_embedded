@@ -208,3 +208,35 @@
     animation: none;
   }
 }
+
+/* ---- Behind the photo (CardBackdrop.tsx): the fighter's flag, blurred and darkened, with a
+   sheen; or, without a country, a dark backdrop with a glow in --bd-l (the card type's light). */
+.card-bd {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.card-bd-plain {
+  background:
+    radial-gradient(ellipse 50% 75% at 50% 0%, color-mix(in srgb, var(--bd-l) 55%, transparent), transparent 72%),
+    radial-gradient(ellipse at 50% 40%, #2a2d33, #0d0e11 80%);
+}
+.card-bd-flag {
+  background: #222;
+}
+.card-bd-flagimg {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  filter: blur(3px) saturate(1.1) brightness(0.7);
+}
+.card-bd-flag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.22), transparent 38%),
+    radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.55));
+}
