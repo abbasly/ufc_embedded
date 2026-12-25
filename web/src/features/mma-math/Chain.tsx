@@ -47,7 +47,7 @@ function FightArrow({ fight }: { fight: Fight }) {
     <Stack gap={0} align="center" w={56} pt={8}>
       <Text size="xs" c="dimmed">
         {fight.method}
-        {fight.title && " 🏆"}
+        {fight.title && " · title"}
       </Text>
       <Text size="lg" lh={1} c="red">
         ⟶
@@ -89,7 +89,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
           <RecordText record={fighter.record} size="xs" />
           {fighter.champion && (
             <Badge color="yellow" variant="filled" size="sm">
-              🏆 {fighter.champion} champion
+              {fighter.champion} champion
             </Badge>
           )}
           {style && cluster && lookup.styleMap ? (
@@ -140,7 +140,6 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
             {initials}
           </Avatar>
           <Text size="xs" ta="center" lh={1.2} lineClamp={2}>
-            {fighter.champion && "🏆 "}
             {fighter.name}
           </Text>
         </Stack>

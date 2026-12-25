@@ -612,7 +612,6 @@ function ChampionLabel({ fighter, onClick, selected, compact, placed, onHover }:
           style={{ width: photo, height: photo, borderRadius: 2, objectFit: "cover", objectPosition: "top" }}
         />
       )}
-      {fighter.champion ? "🏆 " : ""}
       {compact ? fighter.name.split(" ").at(-1) : fighter.name}
     </button>
   );

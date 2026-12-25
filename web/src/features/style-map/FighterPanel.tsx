@@ -214,7 +214,6 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
                       title={`Show ${f.name} on the map`}
                     >
                       <Text size="sm" fw={600} truncate>
-                        {f.champion && "🏆 "}
                         {f.name}
                       </Text>
                     </UnstyledButton>

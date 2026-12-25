@@ -384,9 +384,14 @@ function EloHover({ f, history, children }: { f: CellFighter; history: History; 
     <HoverCard openDelay={180} closeDelay={60} width={440} position="right" offset={14} shadow="md" onOpen={history.want} withinPortal>
       <HoverCard.Target>{children}</HoverCard.Target>
       <HoverCard.Dropdown className="elo-hover">
-        <Text size="sm" fw={700} mb={2}>
-          {f.name} <Text span size="xs" c="dimmed" fw={500}>· Elo over the years</Text>
-        </Text>
+        <Group gap={10} wrap="nowrap" mb={4}>
+          <Avatar src={f.image?.url} size={40} radius="xl" color="gray" style={{ border: f.champion ? `2px solid ${GOLD}` : undefined }}>
+            {f.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+          </Avatar>
+          <Text size="sm" fw={700}>
+            {f.name} <Text span size="xs" c="dimmed" fw={500}>· Elo over the years</Text>
+          </Text>
+        </Group>
         {points === null ? (
           <Text size="xs" c="dimmed" py="xl" ta="center">
             Loading…
@@ -412,7 +417,6 @@ function FighterCell({ f, history }: { f: CellFighter; history: History }) {
       </Avatar>
       <div>
         <Text size="sm" fw={600} lh={1.2}>
-          {f.champion && "🏆 "}
           {f.name} <Flag country={history.country(f.id)} />
         </Text>
         <Text size="xs" c="dimmed">

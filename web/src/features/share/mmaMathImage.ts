@@ -70,7 +70,7 @@ export async function mmaMathImage(fights: Fight[], nodes: ChainFighter[]): Prom
     const a = angle(i);
     const [x, y] = at(a);
     avatar(ctx, photos[i] ?? null, node.fighter.name, x, y, size, node.ring);
-    const name = `${node.fighter.champion ? "🏆 " : ""}${node.fighter.name}`;
+    const name = node.fighter.name;
     ctx.fillStyle = TEXT;
     ctx.font = `600 ${nameFont}px ${FONT}`;
     const lineHeight = nameFont * 1.15;

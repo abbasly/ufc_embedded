@@ -103,7 +103,7 @@ export function CircleChain({ fights, lookup, center }: Props) {
                 <Stack key={f.index} className="cc-after" gap={0} align="center" pos="absolute" left={x} top={y} style={{ transform: "translate(-50%, -50%)", ...timing(i) }}>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     {f.method}
-                    {f.title && " 🏆"}
+                    {f.title && " · title"}
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     {f.date.slice(0, 4)}
