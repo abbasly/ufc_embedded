@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { Fighter as StyleFighter, MmaFighter, StyleMapData } from "../../data/types";
 import { RecordText } from "../../components/RecordText";
+import { usePredictor } from "../../data/client";
 import { FighterTradingCard } from "../predictor/FighterTradingCard";
 import { FighterPageButton, useFighterPage } from "../seo/FighterPageLink";
 import { styleBlurb } from "../style-map/copy";
@@ -80,6 +81,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
   const color = cluster ? STYLE_COLORS[cluster.name] : undefined;
   const initials = fighter.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
   const page = useFighterPage(fighter.id);
+  const predictable = usePredictor().data?.fighters.some((f) => f.id === fighter.id) ?? false;
 
   // Shown instead of the trading card for fighters outside the predictor's data (legends).
   const details = (
@@ -145,7 +147,7 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
         </Stack>
       </HoverCard.Target>
       <HoverCard.Dropdown>
-        <FighterTradingCard id={fighter.id} fallback={details} />
+        <FighterTradingCard id={fighter.id} fallback={details} legend />
         <Group justify="center" gap={6} mt={8}>
           {style && (
             <Button component={Link} to={`/fighter-lab?fighter=${fighter.id}`} size="compact-xs" variant="default">
@@ -155,9 +157,12 @@ export function FighterChip({ fighter, lookup, faded }: { fighter: MmaFighter; l
           <FighterPageButton id={fighter.id} size="compact-xs">
             Fighter page
           </FighterPageButton>
-          <Button component={Link} to={`/predictor?a=${fighter.id}`} size="compact-xs" variant="default">
-            Predict a fight
-          </Button>
+          {/* The predictor knows the last few years' fighters only. */}
+          {predictable && (
+            <Button component={Link} to={`/predictor?a=${fighter.id}`} size="compact-xs" variant="default">
+              Predict a fight
+            </Button>
+          )}
         </Group>
       </HoverCard.Dropdown>
     </HoverCard>
