@@ -15,6 +15,7 @@ from typing import Any
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
+from ufc_embedded import ufc_photos
 from ufc_embedded.champions import Champion, current_champions, current_ranks
 from ufc_embedded.countries import fighter_countries
 from ufc_embedded.data import (
@@ -29,6 +30,7 @@ from ufc_embedded.data import (
     load_rankings,
     load_raw,
     public_ids,
+    slugify,
 )
 from ufc_embedded.mma_math import mma_math_payload, win_edges
 from ufc_embedded.style_map import (
@@ -54,6 +56,9 @@ SCHEMA_VERSION = 7
 OFF_MAP_SCHEMA_VERSION = 1  # fighter_styles.json
 # Fighters with a page on the site (and on the predictor): last fight within this many years.
 PAGE_YEARS = 5
+# The UFC's own headshots (ufc_photos.py) over Wikipedia's free photos, where a fighter has one.
+# They're the UFC's copyright: False goes back to Wikipedia's alone.
+UFC_PHOTOS = True
 WEB_DATA_DIR = PROJECT_ROOT / "web" / "public" / "data"
 
 ACTIVE_YEARS = 3
@@ -404,11 +409,17 @@ def write_json(payload: dict[str, Any], path: Path) -> None:
 def photos_by_id(
     profiles: pd.DataFrame, fighter_ids: list[str], search: bool = False
 ) -> dict[str, Photo]:
-    """Wikipedia photos per fighter id; skipped for namesakes, since we can't tell whose it is."""
+    """Photos per fighter id: the UFC's own headshot where we have one (``UFC_PHOTOS``), else
+    Wikipedia's. Skipped for namesakes, since we can't tell whose it is."""
     names = profiles.loc[fighter_ids, "name"].astype(str)
     unique = names[~profiles["name"].duplicated(keep=False).loc[fighter_ids]]
     by_name = fighter_photos(sorted(set(unique)), search=search)
-    return {str(i): by_name[n] for i, n in unique.items() if n in by_name}
+    photos = {str(i): by_name[n] for i, n in unique.items() if n in by_name}
+    if UFC_PHOTOS:
+        # Keyed by public id, which for anyone without a namesake is their name's slug.
+        ufc = ufc_photos.photos([slugify(n) for n in unique])
+        photos |= {str(i): ufc[slugify(n)] for i, n in unique.items() if slugify(n) in ufc}
+    return photos
 
 
 def main() -> None:

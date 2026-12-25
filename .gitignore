@@ -15,6 +15,9 @@ wheels/
 !/data/processed/fighter_photos_search.json
 # Fighter countries (Wikipedia + Wikidata, src/ufc_embedded/countries.py): kept so exports work offline.
 !/data/processed/fighter_countries.json
+# UFC.com headshots looked up and uploaded to R2 (src/ufc_embedded/ufc_photos.py); the photo
+# files themselves (data/processed/ufc_photos/) stay out of git.
+!/data/processed/ufc_photos.json
 .venv/
 __pycache__/
 *.ipynb_checkpoints

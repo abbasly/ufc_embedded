@@ -70,7 +70,18 @@ jobs:
               done
             }
       - name: Rebuild
+        env:
+          # Cloudflare R2, for the UFC headshots (photos.anarli.com). Without them, new photos
+          # just wait for a run that has them.
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
+          uv run python -m ufc_embedded.export
+          # UFC.com headshots for new fighters (and, monthly, recent ones still without one),
+          # uploaded to R2; then the export again, with them. UFC.com or R2 being down never
+          # fails the refresh.
+          uv run python -m ufc_embedded.ufc_photos --retry-recent 400 --workers 3 --pause 1.5 || echo "couldn't fetch UFC photos"
           uv run python -m ufc_embedded.export
           uv run python -m ufc_embedded.train --wandb disabled
       - name: Check the new data
@@ -93,11 +104,11 @@ jobs:
             --target "$TARGET" --title "Site data ($TARGET)" \
             --notes "The site's data, rebuilt by the Data refresh workflow. Builds download it (web/scripts/fetch-data.mjs); not for editing by hand."
           gh release upload "$TAG" web/public/data/style_map.json web/public/data/predictor.json web/public/data/mma_math.json web/public/data/fighter_styles.json --clobber
-      - name: Save the photo and country caches and deploy
+      - name: Save the photos and country caches and deploy
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/fighter_photos.json data/processed/fighter_photos_search.json data/processed/fighter_countries.json
+          git add data/processed/fighter_photos.json data/processed/fighter_photos_search.json data/processed/fighter_countries.json data/processed/ufc_photos.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): new fighter photos and countries"
           elif [ "$TARGET" = beta ]; then

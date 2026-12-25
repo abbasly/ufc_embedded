@@ -115,8 +115,9 @@ evaluated, how Pick'em runs, and where the data comes from.
    add up exactly. They show 3 of the 14 dimensions, so the answer can sit a little off the
    last arrow's tip. Each fighter or style can be in a sum once: adding the same style twice
    only pushes the sum off the map.
-9. Current champions and rankings come from the official rankings; fighter photos (free
-   licences only, about a third of fighters) from Wikipedia. Flags (the country a fighter
+9. Current champions and rankings come from the official rankings. Fighter photos are the UFC's
+   own headshots from UFC.com (`ufc_photos.py`, stored in Cloudflare R2 at photos.anarli.com),
+   else free-licence photos from Wikipedia. Flags (the country a fighter
    fights for, about 80% of fighters) come from Wikipedia's list of current UFC fighters,
    which follows the UFC's broadcasts, and from Wikidata for the rest (`countries.py`).
 
@@ -311,7 +312,11 @@ Wikipedia only fills in after its latest card.
 Fighter photos are cached in `data/processed/fighter_photos*.json` (committed, so a refresh
 only looks up new fighters); delete them to refresh them all. Country sources are cached in
 `data/processed/fighter_countries.json` (committed, fetched again when a week old);
-`data/fighter_countries_manual.json` (`{"Name": "BR"}`) overrides a wrong one.
+`data/fighter_countries_manual.json` (`{"Name": "BR"}`) overrides a wrong one. UFC headshots:
+`data/processed/ufc_photos.json` (committed) records which fighter has which, and what's been
+uploaded to R2; the files stay out of git. Each is uploaded once (R2's free tier counts writes),
+cached for a year, with a `?v=` date in its URL for a new one; `UFC_PHOTOS` in `export.py`
+switches back to Wikipedia's.
 Pick'em cards and results come from Wikipedia at sync time.
 
 ## Performance

@@ -118,7 +118,8 @@ export function PrivacyPage() {
             </List.Item>
           )}
           <List.Item>
-            <b>Wikimedia</b> serves the fighter photos directly to your browser (
+            <b>Wikimedia</b> serves the fighter photos that aren&apos;t the UFC&apos;s directly to your browser (the UFC&apos;s come
+            from this site&apos;s own photo server, photos.anarli.com) (
             <Anchor href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia privacy policy</Anchor>
             ).
           </List.Item>
