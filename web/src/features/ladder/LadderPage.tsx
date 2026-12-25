@@ -403,7 +403,7 @@ function FighterCell({ f, history }: { f: CellFighter; history: History }) {
   return (
     <EloHover f={f} history={history}>
     <Group gap="sm" wrap="nowrap">
-      <Avatar src={f.image?.url} size={32} radius="xl" color="gray" style={{ border: f.champion ? `2px solid ${GOLD}` : undefined }}>
+      <Avatar src={f.image?.url} size={40} radius="xl" color="gray" style={{ border: f.champion ? `2px solid ${GOLD}` : undefined }}>
         {f.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
       </Avatar>
       <div>
