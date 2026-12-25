@@ -86,8 +86,14 @@ export function MathBar({ data, terms, onTerms, best, onOpenFighter, onClose, an
               value={t.ref || null}
               onChange={(v) => set(i, { ref: v ?? "" })}
               leftSection={icon(t.ref)}
-              rightSection={terms.length > 1 ? <CloseButton size="sm" onClick={() => onTerms(terms.filter((_, k) => k !== i))} aria-label={`Remove term ${i + 1}`} /> : undefined}
-              rightSectionPointerEvents={terms.length > 1 ? "auto" : "none"}
+              // The first term always stays (there's always a fighter to start from); the rest can go.
+              rightSection={i > 0 ? <CloseButton size="sm" onClick={() => onTerms(terms.filter((_, k) => k !== i))} aria-label={`Remove term ${i + 1}`} /> : undefined}
+              rightSectionPointerEvents={i > 0 ? "auto" : "none"}
+              // Clicking a filled box selects its text, so typing starts afresh.
+              onFocus={(e) => {
+                const input = e.currentTarget;
+                requestAnimationFrame(() => input.select());
+              }}
               renderOption={({ option }) => (
                 <Group gap={8} wrap="nowrap">
                   {icon(option.value)}

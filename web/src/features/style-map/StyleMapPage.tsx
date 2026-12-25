@@ -137,7 +137,9 @@ export default function StyleMapPage() {
     ["m", () => (mathTerms ? changeTerms(null) : openMathRef.current())],
     ["2", () => setDims(2)],
     ["3", () => setDims(3)],
-  ] as [string, () => void][]).map(([key, run]) => [key, (e: KeyboardEvent) => !typing(e.target) && run()] as [string, (e: KeyboardEvent) => void]), []);
+    // Not cancelled by default (the library would, before our check): typed into a box, the key
+    // is just a letter ("M" in "Makhachev").
+  ] as [string, () => void][]).map(([key, run]) => [key, (e: KeyboardEvent) => !typing(e.target) && run(), { preventDefault: false }] as [string, (e: KeyboardEvent) => void, { preventDefault: boolean }]), []);
 
   const selected = data?.fighters.find((f) => f.id === selectedId) ?? null;
   // Worked out from the embedding (data/styleMap.ts); kept stable so the camera doesn't refly.
