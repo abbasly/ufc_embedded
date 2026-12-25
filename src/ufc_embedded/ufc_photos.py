@@ -114,10 +114,29 @@ def save_webp(url: str, path: Path) -> bool:
     body = get(url)
     if not body:
         return False
-    image = Image.open(io.BytesIO(body)).convert("RGBA")
+    image = fill_frame(Image.open(io.BytesIO(body)).convert("RGBA"))
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "WEBP", quality=82, method=6)
     return True
+
+
+def fill_frame(image: Any) -> Any:
+    """A headshot whose fighter stops short of the bottom (UFC's Jon Jones: shifted up, an empty
+    band below the shoulders) is cropped to the fighter and enlarged to fill the frame again,
+    so it sits like everyone else's on the card."""
+    from PIL import Image
+
+    box = image.getchannel("A").getbbox()
+    width, height = image.size
+    if not box or box[3] >= height - 4:
+        return image
+    bottom = box[3]
+    scale = height / bottom
+    grown = image.crop((0, 0, width, bottom)).resize(
+        (round(width * scale), height), Image.Resampling.LANCZOS
+    )
+    left = (grown.width - width) // 2
+    return grown.crop((left, 0, left + width, height))
 
 
 def candidates(fighters: list[dict[str, Any]]) -> dict[str, list[str]]:
