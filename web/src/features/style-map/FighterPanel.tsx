@@ -11,7 +11,7 @@ import { useFighterPage } from "../seo/FighterPageLink";
 import { styleStatGroups } from "../seo/content";
 import { StyleRadar } from "../seo/StyleRadar";
 import { styleBlurb } from "./copy";
-import { type Scope, colorOfGroup } from "./model";
+import { GOLD, type Scope, colorOfGroup } from "./model";
 import { isMouse } from "../../components/pointer";
 
 interface Props {
@@ -32,31 +32,33 @@ export function FighterPanel(props: Props) {
 
   const byId = new Map(data.fighters.map((f) => [f.id, f]));
   const country = countryOf(fighter.country, data.countries);
+  // A champion's division in gold (the site's champion colour) rather than "... champion", which
+  // doesn't fit on the line ("Women's Bantamweight champion").
+  const division = fighter.champion ? fighter.weight_class : fighter.rank !== null && fighter.rank > 0 ? `${fighter.weight_class} · #${fighter.rank}` : fighter.weight_class;
 
-  // Just who it is: photo, name (to their page) with their flag and record beside it, division
-  // and rank.
+  // Just who it is: photo, name (to their page), then flag, record, division and rank on one line.
+  // The close button sits in the corner, so the name starts at the top.
   const header = (
-    <Group wrap="nowrap" align="center" gap="sm">
-      <FighterAvatar fighter={fighter} size={52} />
+    <Group wrap="nowrap" align="center" gap={10} pos="relative">
+      <FighterAvatar fighter={fighter} size={48} />
       <div style={{ minWidth: 0 }}>
-        <Group gap={10} align="baseline" wrap="wrap">
+        <Box pr={30}>
           <FighterName fighter={fighter} />
+        </Box>
+        <Group gap={6} align="center" wrap="wrap" mt={2}>
           <Flag country={country} />
           <RecordText record={fighter.record} legend={false} />
+          <Text size="sm" c={fighter.champion ? GOLD : "dimmed"} title={fighter.champion ? `${fighter.weight_class} champion` : undefined}>
+            {division}
+          </Text>
         </Group>
-        <Text size="sm" c="dimmed">
-          {fighter.weight_class}
-          {fighter.rank !== null && fighter.rank > 0 && ` · #${fighter.rank}`}
-        </Text>
       </div>
+      <CloseButton onClick={() => onSelect(null)} aria-label="Clear selection" pos="absolute" top={-4} right={-6} />
     </Group>
   );
 
   return (
     <Stack gap="sm">
-      <Group justify="flex-end" mb={-8}>
-        <CloseButton onClick={() => onSelect(null)} aria-label="Clear selection" />
-      </Group>
       {/* The compact header for now, with the radar below doing the talking. To bring the card back:
           <Box maw={230} w="100%" mx="auto"><FighterTradingCard id={fighter.id} fallback={header} /></Box> */}
       {header}
@@ -96,7 +98,9 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
     <div>
       <Group justify="space-between" align="center" mt="xs" mb={4} gap="xs">
         <Group gap={6} align="center">
-          <Text fw={700}>Most similar fighters</Text>
+          <Text size="xs" fw={700} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.06em" }}>
+            Most similar fighters
+          </Text>
           <Tooltip label="Bigger" withArrow openDelay={300}>
             <ActionIcon variant="subtle" color="gray" size="sm" onClick={() => setBig(true)} aria-label="Show bigger">
               {expandIcon}
@@ -247,7 +251,8 @@ function SimilarFighters(props: Props & { fighter: Fighter; byId: Map<string, Fi
 function FighterName({ fighter }: { fighter: Fighter }) {
   const page = useFighterPage(fighter.id);
   return (
-    <Title order={3}>
+    // Long names a size down, so they fit on one line more often (and wrap tidily when not).
+    <Title order={3} fz={fighter.name.length > 17 ? 19 : 22} lh={1.15}>
       {page ? (
         <Anchor component={Link} to={page} inherit c="inherit" underline="hover" title={`${fighter.name}'s fighter page`}>
           {fighter.name}
