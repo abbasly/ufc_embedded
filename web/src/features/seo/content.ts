@@ -784,11 +784,11 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       facts: [
         { label: "Record", value: record },
         { label: "UFC record", value: ufc },
+        ...(titleFights.length ? [{ label: "UFC title fights", value: `${titleWins}-${titleFights.length - titleWins}` }] : []),
         { label: "Division", value: division },
         ...(born ? [{ label: "Born", value: short(f.born!) }] : []),
         ...(height ? [{ label: "Height", value: height }] : []),
         ...(reach ? [{ label: "Reach", value: reach }] : []),
-        ...(titleFights.length ? [{ label: "UFC title fights", value: `${titleWins}-${titleFights.length - titleWins}` }] : []),
         { label: "Final Elo", value: String(finalElo) },
         { label: "Peak Elo", value: String(peakElo) },
         ...(first ? [{ label: "First UFC fight", value: short(first) }] : []),

@@ -57,6 +57,16 @@ function RecordValue({ record }: { record: string }) {
   );
 }
 
+/** Which block of the profile a fact is in: the record, the body, Elo, the career's dates. The
+ * first of each block gets a divider above it. */
+const FACT_BLOCKS: Record<string, string> = {
+  Record: "record", "UFC record": "record", "UFC title fights": "record",
+  Division: "body", Age: "body", Born: "body", Height: "body", Reach: "body",
+  "Elo rating": "elo", "Final Elo": "elo", "Peak Elo": "elo",
+  "First UFC fight": "dates", "Last UFC fight": "dates", "Last fight": "dates",
+};
+const factBlock = (label: string) => FACT_BLOCKS[label] ?? "other";
+
 /** A small square photo, or an empty square of the same size. */
 function Photo({ url, size }: { url: string | null; size: number }) {
   return url ? <img className="seo-photo" src={url} alt="" width={size} height={size} loading="lazy" /> : <span className="seo-photo" style={{ width: size, height: size }} />;
@@ -89,7 +99,12 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
                 <h3>Profile</h3>
                 <ul>
                   {page.facts.map((f, i) => (
-                    <li key={f.label} className="seo-fact-in" style={{ "--i": i } as CSSProperties}>
+                    <li
+                      key={f.label}
+                      className="seo-fact-in"
+                      style={{ "--i": i } as CSSProperties}
+                      data-block-start={(i > 0 && factBlock(f.label) !== factBlock(page.facts[i - 1]!.label)) || undefined}
+                    >
                       <span className="seo-stat-label">{f.label}</span>
                       {page.owner && f.label === "Website" ? (
                         <b>

@@ -1165,6 +1165,12 @@ html {
 .seo-stats-profile h3 {
   animation: seo-fade 0.4s ease-out both;
 }
+/* The profile in blocks (record, body, Elo, dates), a hairline between them. */
+.seo-stats-profile li[data-block-start] {
+  margin-top: 6px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
 .seo-record,
 .seo-fact-in b {
   font-variant-numeric: tabular-nums;
