@@ -28,7 +28,8 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "ufcstats", title: "UFCStats", text: "Every fight since 1994, round by round" },
       { id: "odds", title: "Betting odds", text: "Past fights and upcoming cards" },
       { id: "rankings", title: "Official rankings", text: "Champions and top 15s" },
-      { id: "wikipedia", title: "Wikipedia", text: "Photos, events, fight cards and countries (with Wikidata)" },
+      { id: "wikipedia", title: "Wikipedia", text: "Events, fight cards and countries (with Wikidata)" },
+      { id: "ufcphotos", title: "UFC.com", text: "The UFC's own fighter headshots" },
     ],
   },
   {
@@ -40,6 +41,7 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "ratings", title: "Ratings", text: "Elo and Glicko, fight by fight" },
       { id: "models", title: "Fight models", text: "Who wins, and how" },
       { id: "graph", title: "Win graph", text: "Who beat whom" },
+      { id: "people", title: "Countries and photos", text: "A flag and a photo for every fighter we can" },
     ],
   },
   {
@@ -56,7 +58,8 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "predictor", title: "Fight Predictor", text: "Win chance and how it ends", to: "/predictor" },
       { id: "mmamath", title: "MMA Math", text: "Anyone beats anyone, in circles", to: "/mma-math" },
       { id: "lab", title: "Fighter Lab", text: "Fighter math, and every fighter in 3D by how they fight", to: "/fighter-lab" },
-      { id: "elo", title: "Elo", text: "Chess-style ratings vs official ranks", to: "/ladder" },
+      { id: "elo", title: "Elo", text: "Chess-style ratings vs official ranks, and the fans' GOAT vote", to: "/ladder" },
+      { id: "fighters", title: "Fighters", text: "Every fighter, and a world map of where they come from", to: "/fighters/" },
     ],
   },
 ];
@@ -80,6 +83,13 @@ const EDGES: [string, string][] = [
   ["ratings", "elo"],
   ["ratings", "predictor"],
   ["graph", "mmamath"],
+  ["wikipedia", "people"],
+  ["ufcphotos", "people"],
+  ["people", "fighters"],
+  ["people", "lab"],
+  ["people", "predictor"],
+  ["style", "fighters"],
+  ["ratings", "fighters"],
 ];
 
 /** Everything upstream and downstream of ``id`` (itself included), and the edges on those paths. */

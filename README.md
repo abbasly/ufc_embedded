@@ -56,6 +56,7 @@ flowchart LR
         data --> champs["champions.py<br/>champions + ranks"]
         wiki(["Wikipedia API"]) --> photos["wikipedia.py<br/>fighter photos"]
         wiki --> countries["countries.py<br/>fighter flags (+ Wikidata)"]
+        ufccom(["UFC.com"]) --> ufcph["ufc_photos.py<br/>UFC headshots"]
         data --> mma["mma_math.py<br/>win graph + cycles"]
         data --> pit["features.py + ratings.py<br/>point-in-time features, Elo, Glicko"]
         pit --> train["train.py + method.py<br/>win + method models, W&B"]
@@ -63,8 +64,10 @@ flowchart LR
         champs --> export
         photos --> export
         countries --> export
+        ufcph --> export
         mma --> export
     end
+    ufcph --> r2[("Cloudflare R2<br/>photos.anarli.com")]
 
     refresh(["Data refresh (GitHub Action)<br/>Mon + Thu"]) --> raw
     train --> check["check_data.py + tests<br/>refuse a bad refresh"]
@@ -75,15 +78,19 @@ flowchart LR
         client["data/client.ts + styleMap.ts<br/>fetch; work out neighbours,<br/>percentiles, Style axes"] --> lab["features/style-map<br/>Fighter Lab + fighter math, three.js"]
         client --> mmaui["features/mma-math<br/>chains + loops"]
         client --> predui["features/predictor<br/>cards + predictions"]
+        client --> seoui["features/seo<br/>fighter pages, world map,<br/>country averages"]
+        client --> eloui["features/ladder<br/>Elo + the fans' GOAT vote"]
         backend["backend/<br/>Supabase or demo"] --> pickui["features/pickem, collection, profile<br/>picks, leagues, cards"]
+        backend --> eloui
     end
+    r2 -->|"photos, in the browser"| web
 
     release -->|"fetch-data.mjs at build"| client
     web --> pages(["GitHub Pages<br/>ufc.anarli.com"])
     cron(["cron-job.org<br/>every 5 min on fight nights"]) --> sync["pickem_sync.py (GitHub Action)<br/>cards, results, live points,<br/>the model's picks"]
     wiki --> sync
     release -->|"predictor.json"| sync
-    sync --> supa[("Supabase Postgres<br/>accounts, picks, scores, leagues")]
+    sync --> supa[("Supabase Postgres<br/>accounts, picks, scores, leagues,<br/>GOAT votes")]
     supa --> mail["Edge Functions + Resend<br/>results emails"]
     supa <-->|"row-level security"| backend
     supa --> backup(["Weekly encrypted backup"])
@@ -94,9 +101,9 @@ flowchart LR
 | [Fighter Lab](https://ufc.anarli.com/fighter-lab) | Fighter math (A − B + C = ?), ~700 fighters in 3D, the 3 most similar to each | Style embedding (§3), t-SNE, k-means |
 | [Fight Predictor](https://ufc.anarli.com/predictor) | Win chance, method of victory, what drives the call | Win and method models (§4) |
 | [Pick'em](https://ufc.anarli.com/pickem) | Pick every fight on the next card; leagues, live scoring, the model as a player | Supabase, Wikipedia sync |
-| [Elo](https://ufc.anarli.com/ladder) | All-time and current ratings, the year's biggest movers | Elo over every UFC fight, forecast (§5.6) |
+| [Elo](https://ufc.anarli.com/ladder) | All-time and current ratings, the year's biggest movers, the fans' GOAT vote | Elo over every UFC fight, forecast (§5.6) |
 | [MMA Math](https://ufc.anarli.com/mma-math) | A chain of wins from any fighter to any other | Win graph, breadth-first search |
-| [Fighters](https://ufc.anarli.com/fighters/) | A page per fighter: style radar, Elo history, every UFC fight, fighters like them | Style embedding (§3), Elo |
+| [Fighters](https://ufc.anarli.com/fighters/) | A page per fighter: style radar, Elo history, every UFC fight, fighters like them; a world map of where fighters come from, with each country's average fighter | Style embedding (§3), Elo, Wikipedia/Wikidata countries |
 
 ## 2. Data
 
