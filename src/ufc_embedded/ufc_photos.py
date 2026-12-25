@@ -24,6 +24,7 @@ import io
 import json
 import os
 import re
+import socket
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -54,6 +55,9 @@ HEADSHOT = re.compile(
 )
 NAME = re.compile(r'<h1 class="hero-profile__name">([^<]+)</h1>')
 PAUSE_S = 2.0
+# Every network wait gives up after this (also looking up the address, which urlopen's own
+# timeout doesn't cover): a laptop going offline mid-request mustn't hang the run for hours.
+socket.setdefaulttimeout(30)
 RETRY_DAYS = 30
 
 
@@ -305,11 +309,17 @@ def main() -> None:
     )
     parser.add_argument("--workers", type=int, default=1, help="pages read at the same time")
     parser.add_argument("--upload-only", action="store_true", help="only upload what's pending")
+    parser.add_argument(
+        "--oldest-first",
+        action="store_true",
+        help="start from the longest-retired fighters (while a refresh takes the newest)",
+    )
     args = parser.parse_args()
     if not args.upload_only:
-        fetch_missing(
-            fighters_by_recency(), args.limit, args.pause, args.retry_recent, args.workers
-        )
+        order = fighters_by_recency()
+        if args.oldest_first:
+            order.reverse()
+        fetch_missing(order, args.limit, args.pause, args.retry_recent, args.workers)
     upload_pending()
 
 

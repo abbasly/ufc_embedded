@@ -1,4 +1,4 @@
-import { Avatar, Group, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Avatar, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 
 import type { StyleMapData } from "../../data/types";
 import { GOLD, WEIGHT_CLASSES } from "./model";
@@ -24,7 +24,8 @@ export function ChampionsStrip({ data, selectedId, onSelect }: Props) {
           </Text>
         )}
       </Text>
-      <Group gap={8}>
+      {/* Four to a row: the eight men's champions in two rows, the women's in the third. */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", justifyItems: "center", rowGap: 10 }}>
         {champs.map((c) => {
           const onMap = c.fighter_id !== null;
           return (
@@ -43,14 +44,14 @@ export function ChampionsStrip({ data, selectedId, onSelect }: Props) {
                   cursor: onMap ? "pointer" : "default",
                 }}
               >
-                <Avatar src={c.image?.url} alt={c.name} size={40} radius="xl" color="red">
+                <Avatar src={c.image?.url} alt={c.name} size={50} radius="xl" color="red">
                   {c.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                 </Avatar>
               </UnstyledButton>
             </Tooltip>
           );
         })}
-      </Group>
+      </div>
     </Stack>
   );
 }
