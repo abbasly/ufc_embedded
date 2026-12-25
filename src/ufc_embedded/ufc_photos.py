@@ -69,7 +69,7 @@ def get(url: str, retries: int = 3) -> bytes | None:
                 body: bytes = res.read()
                 return body
         except HTTPError as e:
-            if e.code == 404:
+            if e.code in (403, 404):  # no page, or one UFC.com has locked (long-retired fighters)
                 return None
             if attempt == retries - 1:
                 raise
