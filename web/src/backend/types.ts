@@ -316,6 +316,11 @@ export interface AdminReport {
 }
 
 /** Everything the app asks of a backend. One implementation today (Supabase, supabase.ts). */
+export interface GoatResults {
+  total: number; // votes in all
+  top: { fighter: string; votes: number }[];
+}
+
 export interface Backend {
   auth: {
     currentUser(): Promise<User | null>;
@@ -391,6 +396,15 @@ export interface Backend {
     /** Every pick on a fought bout that you may see: yours, friends', league-mates', the
      * model's (the database decides; nobody else's). */
     visiblePicks(): Promise<VisiblePick[]>;
+  };
+  /** The GOAT vote on the Elo page: one fighter per player, changeable; the totals are public. */
+  goat: {
+    /** The ``top`` fighters with the most votes, most first, and how many votes there are in all. */
+    results(top?: number): Promise<GoatResults>;
+    /** The signed-in player's vote (a fighter id), or null. */
+    mine(): Promise<string | null>;
+    /** Vote for a fighter, or take the vote back (null). Players only. */
+    vote(fighter: string | null): Promise<void>;
   };
   /** The owner's panel. Everything but ``isAdmin`` is refused unless you're an admin. */
   admin: {

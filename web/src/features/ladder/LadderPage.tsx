@@ -31,6 +31,7 @@ import type { PredictorFighter } from "../../data/types";
 import { GOLD, WEIGHT_CLASSES } from "../style-map/model";
 import "./Ladder.css";
 
+import { GoatVote } from "./GoatVote";
 import { ACTIVE_YEARS, type AllTimeRow, allTimeRanking, isActive, movers, yearChange } from "./ladder";
 import { PageLoader } from "../../components/LogoLoader";
 import { EloExplainer } from "./EloExplainer";
@@ -93,6 +94,8 @@ export default function LadderPage() {
       .filter((r) => !division || r.weight_class === division)
       .map((r, i) => ({ r, place: i + 1 }));
   }, [mma.data, division]);
+  // Everyone who fought in the UFC, best peak Elo first: who can be voted the GOAT.
+  const everyone = useMemo(() => (mma.data ? allTimeRanking(mma.data) : []), [mma.data]);
 
   if (isPending) return <PageLoader />;
   if (error) return <Alert color="red" title="Could not load the ladder">{error.message}</Alert>;
@@ -230,6 +233,7 @@ export default function LadderPage() {
           {/* The year's movers, set like a markets page: beside the ladder, or under it on phones. */}
           <Grid.Col span={{ base: 12, md: 4 }}>
             <Stack gap="md">
+              {everyone.length > 0 && <GoatVote fighters={everyone} />}
               <Movers title="Top gainers" fighters={movers(pool, 1)} history={history} />
               <Movers title="Top decliners" fighters={movers(pool, -1)} history={history} />
             </Stack>

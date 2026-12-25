@@ -243,6 +243,7 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
           db.rpc("pack_cards_of", { player: id }),
           db.from("seen").select("item, seen_at"),
         ]);
+        const goat = await db.rpc("my_goat_vote");
         return {
           exported_at: new Date().toISOString(),
           account: {
@@ -259,6 +260,7 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
           friends: friends.data ?? [],
           pack_cards: cards.data ?? [],
           seen: seen.data ?? [],
+          goat_vote: goat.data ?? null,
         };
       },
       async byName(displayName) {
@@ -510,6 +512,23 @@ export function supabaseBackend(url: string, anonKey: string): Backend {
       },
     },
 
+    goat: {
+      async results(top = 5) {
+        const { data, error } = await db.rpc("goat_results", { top });
+        if (error) throw friendly(error);
+        const rows = data as { fighter: string; votes: number; total: number }[];
+        return { total: Number(rows[0]?.total ?? 0), top: rows.map((r) => ({ fighter: r.fighter, votes: Number(r.votes) })) };
+      },
+      async mine() {
+        const { data, error } = await db.rpc("my_goat_vote");
+        if (error) throw friendly(error);
+        return (data as string | null) ?? null;
+      },
+      async vote(fighter) {
+        const { error } = await db.rpc("goat_vote", { fighter });
+        if (error) throw friendly(error);
+      },
+    },
     admin: {
       async isAdmin() {
         const id = await userId().catch(() => null);

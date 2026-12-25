@@ -17,7 +17,11 @@ interface Stored {
   picks: Pick[];
   leagues: League[];
   friends?: Friend[];
+  goat?: string | null; // your GOAT vote
 }
+
+// The demo's GOAT standings: a few made-up votes, plus yours.
+const DEMO_GOAT: Record<string, number> = { "jon-jones": 41, "georges-st-pierre": 33, "khabib-nurmagomedov": 29, "anderson-silva": 17, "islam-makhachev": 12, "demetrious-johnson": 9 };
 
 /** Demo friends to start with: one friend and one request waiting for you. */
 const DEMO_FRIENDS: Friend[] = [
@@ -314,6 +318,22 @@ export function demoBackend(): Backend {
       ],
     },
     // In the demo you're the admin, with made-up accounts.
+    goat: {
+      results: async (top = 5) => {
+        const mine = load().goat;
+        const votes = { ...DEMO_GOAT, ...(mine ? { [mine]: (DEMO_GOAT[mine] ?? 0) + 1 } : {}) };
+        const rows = Object.entries(votes)
+          .map(([fighter, n]) => ({ fighter, votes: n }))
+          .sort((a, b) => b.votes - a.votes);
+        return { total: rows.reduce((t, r) => t + r.votes, 0), top: rows.slice(0, top) };
+      },
+      mine: async () => load().goat ?? null,
+      vote: async (fighter) => {
+        const s = load();
+        if (!s.signedIn) throw new BackendError("Sign in first.");
+        save({ ...s, goat: fighter });
+      },
+    },
     admin: {
       isAdmin: async () => load().signedIn,
       overview: async () => [
