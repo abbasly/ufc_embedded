@@ -271,7 +271,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           <ul className="seo-similar">
             {page.similar.map((s) => (
               <li key={s.name}>
-                <Photo url={s.image} size={56} />
+                <Photo url={s.image} size={52} />
                 <Name link={s} />
                 <b>{s.similarity}</b>
               </li>
