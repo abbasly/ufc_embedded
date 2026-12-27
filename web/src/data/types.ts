@@ -197,6 +197,7 @@ export interface MmaFighter {
   height?: number; // cm
   reach?: number; // cm
   country?: string; // flag code ("BR", "GB-ENG") of the country they fight for, where known
+  video?: { id: string; title: string }; // a highlight video on the UFC's YouTube channel
 }
 
 // Compact row: [winner, loser, date, method, round, title, winnerOdds, weightClass]

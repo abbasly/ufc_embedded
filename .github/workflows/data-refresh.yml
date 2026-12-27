@@ -76,6 +76,8 @@ jobs:
           R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # YouTube Data API, for the fighters' highlight videos (highlights.py).
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
           uv run python -m ufc_embedded.export
           # UFC.com headshots for new fighters (and, monthly, recent ones still without one),
@@ -83,6 +85,8 @@ jobs:
           # job has 30): a big backlog is fetched locally (see ufc_photos.py). UFC.com or R2
           # being down never fails the refresh.
           uv run python -m ufc_embedded.ufc_photos --retry-recent 400 --workers 3 --pause 1.5 --limit 150 || echo "couldn't fetch UFC photos"
+          # Highlight videos for the next fighters (YouTube's free quota: ~90 searches a day).
+          uv run python -m ufc_embedded.highlights --limit 85 || echo "couldn't fetch highlight videos"
           uv run python -m ufc_embedded.export
           uv run python -m ufc_embedded.train --wandb disabled
       - name: Check the new data
@@ -109,7 +113,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/fighter_photos.json data/processed/fighter_photos_search.json data/processed/fighter_countries.json data/processed/ufc_photos.json
+          git add data/processed/fighter_photos.json data/processed/fighter_photos_search.json data/processed/fighter_countries.json data/processed/ufc_photos.json data/processed/fighter_videos.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(data): new fighter photos and countries"
           elif [ "$TARGET" = beta ]; then

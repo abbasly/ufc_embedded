@@ -1697,3 +1697,71 @@ html {
   color: var(--mantine-color-bright, #fff) !important;
   text-decoration: none;
 }
+
+/* A fighter's highlight video (Highlight.tsx): a 16:9 still with a play button until pressed. */
+.seo-video {
+  margin: 0;
+  max-width: 720px;
+}
+.seo-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+.seo-video-frame iframe,
+.seo-video-frame button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.seo-video-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* YouTube's still is 4:3 with black bars: cropped to the picture */
+  display: block;
+  transition: transform 0.4s ease, filter 0.3s;
+  filter: brightness(0.85);
+}
+.seo-video-frame button:hover img {
+  transform: scale(1.03);
+  filter: brightness(1);
+}
+.seo-video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(224, 49, 49, 0.92);
+  color: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s;
+}
+.seo-video-frame button:hover .seo-video-play {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.seo-video figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+
+/* The highlight video's own section: centred, the heading with it. */
+.seo-highlights {
+  text-align: center;
+}
+.seo-highlights .seo-video {
+  max-width: 760px;
+  margin-inline: auto;
+}

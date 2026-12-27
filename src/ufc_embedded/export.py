@@ -15,7 +15,7 @@ from typing import Any
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
-from ufc_embedded import ufc_photos
+from ufc_embedded import highlights, ufc_photos
 from ufc_embedded.champions import Champion, current_champions, current_ranks
 from ufc_embedded.countries import fighter_countries
 from ufc_embedded.data import (
@@ -344,6 +344,15 @@ def add_countries(
     payload["countries"] = {c: names[c] for c in sorted(used)}
 
 
+def add_videos(mma: dict[str, Any]) -> None:
+    """A YouTube highlight video ({"id", "title"}) on the fighters who have one (highlights.py)."""
+    found = highlights.videos()
+    for f in mma["fighters"]:
+        if video := found.get(f["id"]):
+            f["video"] = dict(video)
+    print(f"highlight videos for {sum('video' in f for f in mma['fighters'])} fighters")
+
+
 def off_map_fighters(
     fights: pd.DataFrame, history: pd.DataFrame, on_map: pd.DataFrame
 ) -> pd.DataFrame:
@@ -471,6 +480,7 @@ def main() -> None:
     mma = mma_math_payload(edges, profiles, ids, champions, photos_by_id(profiles, in_graph), ranks)
     add_bios(mma, bios, ids)
     add_countries(mma, countries, country_names)
+    add_videos(mma)
     write_json(mma, WEB_DATA_DIR / "mma_math.json")
     print(f"wrote {len(mma['cycles'])} MMA math cycles (giant loop: {mma['giant_loop_size']})")
 

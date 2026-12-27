@@ -18,6 +18,8 @@ wheels/
 # UFC.com headshots looked up and uploaded to R2 (src/ufc_embedded/ufc_photos.py); the photo
 # files themselves (data/processed/ufc_photos/) stay out of git.
 !/data/processed/ufc_photos.json
+# Highlight videos looked up on YouTube (src/ufc_embedded/highlights.py).
+!/data/processed/fighter_videos.json
 .venv/
 __pycache__/
 *.ipynb_checkpoints

@@ -12,6 +12,7 @@ import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
 import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
 import { Flag } from "../../components/Flag";
+import { Highlight } from "./Highlight";
 import { isMouse } from "../../components/pointer";
 import { matchBar } from "../../data/styleMap";
 
@@ -220,6 +221,12 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
             at {page.next.card}, {dateText(page.next.date)}.
             {page.next.chance !== null && ` Our model gives ${page.name} a ${page.next.chance}% chance.`}
           </p>
+        </section>
+      )}
+      {page.video && (
+        <section className="seo-highlights">
+          <h2>Highlights</h2>
+          <Highlight video={page.video} name={page.name} />
         </section>
       )}
       {page.elo.length > 1 && (

@@ -85,6 +85,7 @@ export interface FighterPage {
   explore: { href: string; title: string; text: string }[]; // the site's tools, about this fighter (href: no leading slash)
   next: { fight: string; opponent: string; card: string; date: string; chance: number | null } | null;
   country: Country | null; // the country they fight for, where known
+  video: { id: string; title: string } | null; // a highlight video (YouTube, the UFC's channel)
   id: string;
   owner?: { record: OwnerRow[]; site: string }; // the site's author (owner.ts), not a fighter
 }
@@ -595,6 +596,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       explore,
       next,
       country,
+      video: d.mma.fighters[mmaIndex.get(f.id) ?? -1]?.video ?? null,
       meta: {
         path,
         title,
@@ -808,6 +810,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       explore,
       next: null,
       country,
+      video: f.video ?? null,
       meta: {
         path,
         title,

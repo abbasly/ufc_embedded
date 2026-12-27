@@ -316,7 +316,10 @@ only looks up new fighters); delete them to refresh them all. Country sources ar
 `data/processed/ufc_photos.json` (committed) records which fighter has which, and what's been
 uploaded to R2; the files stay out of git. Each is uploaded once (R2's free tier counts writes),
 cached for a year, with a `?v=` date in its URL for a new one; `UFC_PHOTOS` in `export.py`
-switches back to Wikipedia's.
+switches back to Wikipedia's. Highlight videos: `highlights.py` searches the UFC's YouTube
+channel (the Data API's free quota allows ~90 searches a day; each refresh looks up the next 85,
+best-known first) and remembers its picks in `data/processed/fighter_videos.json`;
+`data/fighter_videos_manual.json` (`{"fighter-id": "videoId"}`, or `null`) overrides one.
 Pick'em cards and results come from Wikipedia at sync time.
 
 ## Performance

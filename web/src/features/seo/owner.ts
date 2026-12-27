@@ -104,6 +104,7 @@ export function ownerPage(siteUrl: string): FighterPage & { owner: { record: Own
     ],
     next: null,
     country: null,
+    video: null,
     owner: { record: RECORD, site: SITE_URL },
     meta: {
       path: PATH,

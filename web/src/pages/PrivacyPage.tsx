@@ -124,6 +124,12 @@ export function PrivacyPage() {
             ).
           </List.Item>
           <List.Item>
+            <b>YouTube</b> shows the highlight videos on fighter pages. Until you press play, only the video&apos;s still
+            image comes from YouTube; the player itself loads when you press play, from youtube-nocookie.com (
+            <Anchor href="https://policies.google.com/privacy">Google privacy policy</Anchor>
+            ).
+          </List.Item>
+          <List.Item>
             <b>Google AdSense</b> shows ads. Google and its partners use cookies to serve ads, measure them and, if you
             agree, personalise them based on your visits to this and other sites. Visitors from the EEA, the UK and
             Switzerland are asked for consent first, and can change their choice at any time from the privacy link
