@@ -5,7 +5,7 @@ import "./FighterSearch.css";
 
 import { ActionIcon, Avatar, Modal, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Flag } from "../components/Flag";
@@ -16,6 +16,60 @@ import { nameMatches } from "../features/seo/content";
 import { OWNER_ID, OWNER_NAME } from "../features/seo/owner";
 
 const SHOWN = 8;
+
+// The "press /" hint: on computers with a keyboard only, a few seconds after a page opens, at
+// most HINT_TIMES times, HINT_GAP_DAYS apart, and never again once the search has been used.
+const HINT_KEY = "fighter-search-hint";
+const HINT_TIMES = 3;
+const HINT_GAP_DAYS = 3;
+const HINT_DELAY_MS = 3500;
+const HINT_FOR_MS = 8000;
+
+interface HintState {
+  times: number;
+  last: number; // when it was last shown (ms)
+  used: boolean; // they've opened the search: no more hints
+}
+function readHint(): HintState {
+  try {
+    return { times: 0, last: 0, used: false, ...JSON.parse(localStorage.getItem(HINT_KEY) ?? "{}") };
+  } catch {
+    return { times: 0, last: 0, used: false };
+  }
+}
+const writeHint = (s: HintState) => {
+  try {
+    localStorage.setItem(HINT_KEY, JSON.stringify(s));
+  } catch {
+    // private mode: the hint just isn't remembered
+  }
+};
+
+function useSearchHint() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const s = readHint();
+    const keyboard = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!keyboard || s.used || s.times >= HINT_TIMES || Date.now() - s.last < HINT_GAP_DAYS * 864e5) return;
+    const on = setTimeout(() => {
+      setShown(true);
+      writeHint({ ...readHint(), times: s.times + 1, last: Date.now() });
+    }, HINT_DELAY_MS);
+    const off = setTimeout(() => setShown(false), HINT_DELAY_MS + HINT_FOR_MS);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, []);
+  return {
+    shown,
+    used: () => {
+      writeHint({ ...readHint(), used: true });
+      setShown(false);
+    },
+    dismiss: () => setShown(false),
+  };
+}
 
 const searchIcon = (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
@@ -47,7 +101,9 @@ export function FighterSearch() {
       .map(({ f, steps }) => ({ id: f.id, name: f.name, image: f.image?.url, meta: `Former UFC fighter · until ${steps.at(-1)!.date.slice(0, 4)}` }));
   }, [data, mma]);
 
+  const hint = useSearchHint();
   const show = () => {
+    hint.used();
     setWanted(true);
     setQuery("");
     setActive(0);
@@ -75,12 +131,22 @@ export function FighterSearch() {
   };
 
   return (
-    <>
+    <span className="fs-anchor">
       <Tooltip label="Find a fighter  ( / )" withArrow openDelay={400}>
-        <ActionIcon variant="subtle" color="gray" size="lg" onClick={show} aria-label="Find a fighter">
+        <ActionIcon variant="subtle" color="gray" size="lg" onClick={show} aria-label="Find a fighter" className="fs-icon" data-hinting={hint.shown || undefined}>
           {searchIcon}
         </ActionIcon>
       </Tooltip>
+      {hint.shown && (
+        <div className="fs-hint" role="status">
+          <button type="button" className="fs-hint-body" onClick={show}>
+            Find any fighter in a second: press <kbd>/</kbd>
+          </button>
+          <button type="button" className="fs-hint-close" onClick={hint.dismiss} aria-label="Got it">
+            ×
+          </button>
+        </div>
+      )}
       <Modal
         opened={open}
         onClose={() => setOpen(false)}
@@ -150,6 +216,6 @@ export function FighterSearch() {
           </span>
         </div>
       </Modal>
-    </>
+    </span>
   );
 }
