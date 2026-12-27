@@ -44,7 +44,7 @@ with its source and figure scripts in [paper/](paper).
 
 ## 1. System architecture
 
-A Python pipeline rebuilds the data and models twice a week and publishes versioned JSON; the
+A Python pipeline rebuilds the data and models four times a week and publishes versioned JSON; the
 static web app evaluates the models in the browser. Pick'em runs on Supabase, synced from
 Wikipedia every 5 minutes on fight nights.
 
@@ -57,6 +57,7 @@ flowchart LR
         wiki(["Wikipedia API"]) --> photos["wikipedia.py<br/>fighter photos"]
         wiki --> countries["countries.py<br/>fighter flags (+ Wikidata)"]
         ufccom(["UFC.com"]) --> ufcph["ufc_photos.py<br/>UFC headshots"]
+        yt(["YouTube Data API<br/>(UFC channel)"]) --> hl["highlights.py<br/>highlight videos"]
         data --> mma["mma_math.py<br/>win graph + cycles"]
         data --> pit["features.py + ratings.py<br/>point-in-time features, Elo, Glicko"]
         pit --> train["train.py + method.py<br/>win + method models, W&B"]
@@ -65,11 +66,12 @@ flowchart LR
         photos --> export
         countries --> export
         ufcph --> export
+        hl --> export
         mma --> export
     end
     ufcph --> r2[("Cloudflare R2<br/>photos.anarli.com")]
 
-    refresh(["Data refresh (GitHub Action)<br/>Mon + Thu"]) --> raw
+    refresh(["Data refresh (GitHub Action)<br/>Sun, Mon, Thu, Fri"]) --> raw
     train --> check["check_data.py + tests<br/>refuse a bad refresh"]
     export --> check
     check --> release[("GitHub Release<br/>(versioned JSON contracts)")]
@@ -78,7 +80,7 @@ flowchart LR
         client["data/client.ts + styleMap.ts<br/>fetch; work out neighbours,<br/>percentiles, Style axes"] --> lab["features/style-map<br/>Fighter Lab + fighter math, three.js"]
         client --> mmaui["features/mma-math<br/>chains + loops"]
         client --> predui["features/predictor<br/>cards + predictions"]
-        client --> seoui["features/seo<br/>fighter pages, world map,<br/>country averages"]
+        client --> seoui["features/seo<br/>fighter pages, world map,<br/>country averages, highlights"]
         client --> eloui["features/ladder<br/>Elo + the fans' GOAT vote"]
         backend["backend/<br/>Supabase or demo"] --> pickui["features/pickem, collection, profile<br/>picks, leagues, cards"]
         backend --> eloui
@@ -103,7 +105,7 @@ flowchart LR
 | [Pick'em](https://ufc.anarli.com/pickem) | Pick every fight on the next card; leagues, live scoring, the model as a player | Supabase, Wikipedia sync |
 | [Elo](https://ufc.anarli.com/ladder) | All-time and current ratings, the year's biggest movers, the fans' GOAT vote | Elo over every UFC fight, forecast (§5.6) |
 | [MMA Math](https://ufc.anarli.com/mma-math) | A chain of wins from any fighter to any other | Win graph, breadth-first search |
-| [Fighters](https://ufc.anarli.com/fighters/) | A page per fighter: style radar, Elo history, every UFC fight, fighters like them; a world map of where fighters come from, with each country's average fighter | Style embedding (§3), Elo, Wikipedia/Wikidata countries |
+| [Fighters](https://ufc.anarli.com/fighters/) | A page per fighter: style radar, Elo history, every UFC fight, fighters like them, a highlight video; a world map of where fighters come from, with each country's average fighter | Style embedding (§3), Elo, Wikipedia/Wikidata countries, UFC on YouTube |
 
 ## 2. Data
 

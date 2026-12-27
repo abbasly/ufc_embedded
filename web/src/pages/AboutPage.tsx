@@ -29,7 +29,7 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "odds", title: "Betting odds", text: "Past fights and upcoming cards" },
       { id: "rankings", title: "Official rankings", text: "Champions and top 15s" },
       { id: "wikipedia", title: "Wikipedia", text: "Events, fight cards and countries (with Wikidata)" },
-      { id: "ufcphotos", title: "UFC.com", text: "The UFC's own fighter headshots" },
+      { id: "ufcphotos", title: "UFC.com and YouTube", text: "The UFC's own headshots and highlight videos" },
     ],
   },
   {
@@ -41,7 +41,7 @@ const FLOW: { label: string; hint?: string; core?: boolean; items: FlowItem[] }[
       { id: "ratings", title: "Ratings", text: "Elo and Glicko, fight by fight" },
       { id: "models", title: "Fight models", text: "Who wins, and how" },
       { id: "graph", title: "Win graph", text: "Who beat whom" },
-      { id: "people", title: "Countries and photos", text: "A flag and a photo for every fighter we can" },
+      { id: "people", title: "Countries, photos, videos", text: "A flag, a photo and highlights for every fighter we can" },
     ],
   },
   {
