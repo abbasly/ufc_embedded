@@ -70,6 +70,7 @@ from ufc_embedded.features import (
     priors,
     with_upcoming,
 )
+from ufc_embedded.full_cards import full_cards
 from ufc_embedded.method import (
     EXTRA_INPUTS,
     LOSER_INPUTS,
@@ -710,6 +711,9 @@ def export_predictor(
         scheduled_events(),
         last_fought=data.fights["date"].max(),
     )
+    # Every scheduled event, each with its whole card from Wikipedia (full_cards.py): the
+    # bookmakers list only some cards, and only some of their fights.
+    cards = full_cards(cards, scheduled_events(), known, today.date())
     rankings, rankings_date = load_rankings()
     ranks = current_ranks(rankings, data.profiles)
     belt = {

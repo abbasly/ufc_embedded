@@ -1765,3 +1765,164 @@ html {
   max-width: 760px;
   margin-inline: auto;
 }
+
+/* A card's fights (Articles.tsx, Card): the two fighters facing each other, the call between
+   them; the picked side lit up, the other dimmed. */
+.seo-bouts {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.seo-bouts li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.seo-article a.seo-bout,
+.seo-bout[data-big] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-radius: 6px;
+  color: inherit;
+}
+.seo-article a.seo-bout:hover {
+  background: rgba(255, 255, 255, 0.04);
+  text-decoration: none;
+}
+.seo-corner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  transition: opacity 0.2s;
+}
+.seo-corner[data-side="b"] {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.seo-corner[data-picked="no"] {
+  opacity: 0.55;
+}
+.seo-corner-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  background: #2c2e33;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  color: #c1c2c5;
+  box-shadow: 0 0 0 2px transparent;
+}
+.seo-corner[data-picked="yes"] .seo-corner-photo {
+  box-shadow: 0 0 0 2px #e03131;
+}
+.seo-corner-name {
+  min-width: 0;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--mantine-color-bright, #fff);
+}
+.seo-bout-call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.2;
+}
+.seo-bout-call b {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ff8787;
+  font-variant-numeric: tabular-nums;
+}
+.seo-bout-call > span:not(.seo-bout-tags) {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+.seo-bout-tags {
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f2c94c;
+}
+.seo-note {
+  font-size: 12.5px;
+  color: var(--mantine-color-dimmed, #909296);
+}
+@media (max-width: 560px) {
+  .seo-article a.seo-bout {
+    grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 2px;
+  }
+  .seo-corner {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 6px;
+  }
+  .seo-corner-photo {
+    width: 48px;
+    height: 48px;
+  }
+  .seo-corner-name {
+    font-size: 13px;
+  }
+}
+
+/* /cards/: each card's main event under its name, then the links. */
+.seo-index-bout {
+  margin: 4px 0 10px;
+  max-width: 760px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* A fight's own page: the face-off, larger, at the top. */
+.seo-faceoff {
+  margin: 4px 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(224, 49, 49, 0.08), transparent 70%);
+}
+.seo-bout[data-big] {
+  grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr);
+  padding: 22px 18px;
+}
+.seo-bout[data-big] .seo-corner-photo {
+  width: 104px;
+  height: 104px;
+  font-size: 24px;
+}
+.seo-bout[data-big] .seo-corner-name {
+  font-size: 19px;
+}
+.seo-bout[data-big] .seo-bout-call b {
+  font-size: 30px;
+}
+@media (max-width: 560px) {
+  .seo-bout[data-big] {
+    grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+    padding: 16px 6px;
+  }
+  .seo-bout[data-big] .seo-corner-photo {
+    width: 76px;
+    height: 76px;
+  }
+  .seo-bout[data-big] .seo-corner-name {
+    font-size: 15px;
+  }
+  .seo-bout[data-big] .seo-bout-call b {
+    font-size: 24px;
+  }
+}

@@ -268,6 +268,8 @@ export interface UpcomingFight {
   b_name: string;
   p_market: number | null; // bookmakers' vig-free P(A wins)
   main?: boolean; // the bout the event is named after
+  segment?: "main" | "prelims" | "early"; // where on the card (from Wikipedia's card)
+  title?: boolean; // a championship fight
 }
 
 export interface UpcomingCard {

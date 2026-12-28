@@ -44,8 +44,15 @@ export interface FightSummary {
   path: string;
   a: Link;
   b: Link;
+  aImage: string | null;
+  bImage: string | null;
+  aCountry: Country | null;
+  bCountry: Country | null;
   main: boolean;
+  segment: "main" | "prelims" | "early";
+  title: boolean;
   pick: { name: string; pct: number; source: "model" | "bookies"; method: string | null } | null;
+  favourite: "a" | "b" | null; // whose side the pick is on
 }
 
 export interface RecentRow {
@@ -121,6 +128,7 @@ export interface CardPage {
   city: string | null;
   intro: string;
   fights: FightSummary[];
+  pickemEvent: string; // its card in Pick'em
 }
 
 export interface FightPage {
@@ -137,6 +145,8 @@ export interface FightPage {
   tape: { label: string; a: string; b: string }[];
   history: { winner: string; method: string; date: string }[];
   predictorHref: string | null;
+  pickemEvent: string; // its card in Pick'em
+  bout: FightSummary; // the two of them face to face, with the pick (as on the card's page)
   /** "How the fight looks": a few sentences written from the data (form, styles, ratings, MMA
    * math, model against bookmakers), so each fight's page says something of its own. */
   breakdown: string[];
@@ -147,7 +157,7 @@ export interface IndexPage {
   meta: Meta;
   heading: string;
   intro: string;
-  groups: { heading: string; links: { path: string; name: string; note?: string; image?: string | null }[] }[];
+  groups: { heading: string; links: { path: string; name: string; note?: string; image?: string | null }[]; bout?: FightSummary }[];
   counts?: { items: number; groups: number }; // the whole list's size (it stays put while a search narrows the groups)
 }
 
@@ -219,18 +229,43 @@ function predict(d: SeoData, byId: Map<string, PredictorFighter>, f: UpcomingFig
   return { a, b, pA, method: top?.method ?? null };
 }
 
-function summarise(d: SeoData, byId: Map<string, PredictorFighter>, f: UpcomingFight): FightSummary {
+/** Photos and flags for a card's fighters (they may be on the map, the predictor or MMA math). */
+interface Faces {
+  photo: (id: string) => string | null;
+  country: (id: string) => Country | null;
+}
+
+function summarise(d: SeoData, byId: Map<string, PredictorFighter>, f: UpcomingFight, faces: Faces): FightSummary {
   const { pA, method } = predict(d, byId, f);
   const a: Link = { path: f.a && byId.has(f.a) ? fighterPath(f.a) : null, name: f.a_name };
   const b: Link = { path: f.b && byId.has(f.b) ? fighterPath(f.b) : null, name: f.b_name };
   let pick: FightSummary["pick"] = null;
+  let p: number | null = null;
   if (pA !== null) {
+    p = pA;
     pick = { name: pA >= 0.5 ? f.a_name : f.b_name, pct: pct(Math.max(pA, 1 - pA)), source: "model", method };
   } else if (f.p_market !== null) {
+    p = f.p_market;
     pick = { name: f.p_market >= 0.5 ? f.a_name : f.b_name, pct: pct(Math.max(f.p_market, 1 - f.p_market)), source: "bookies", method: null };
   }
-  return { path: fightPath(f), a, b, main: !!f.main, pick };
+  return {
+    path: fightPath(f),
+    a,
+    b,
+    aImage: f.a ? faces.photo(f.a) : null,
+    bImage: f.b ? faces.photo(f.b) : null,
+    aCountry: f.a ? faces.country(f.a) : null,
+    bCountry: f.b ? faces.country(f.b) : null,
+    main: !!f.main,
+    segment: f.segment ?? "main",
+    title: !!f.title,
+    pick,
+    favourite: p === null ? null : p >= 0.5 ? "a" : "b",
+  };
 }
+
+/** The card's id in Pick'em (ufc_embedded/pickem_sync.py's event_id): "2027-01-30-ufc-336". */
+const pickemEvent = (card: UpcomingCard) => `${card.date}-${slug(card.name ? card.name.split(":")[0]! : "ufc")}`;
 
 function rankText(f: PredictorFighter): string | null {
   if (f.champion) return `${f.champion} champion`;
@@ -843,7 +878,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     const name = cardName(card);
     const short = shortCard(name);
     const path = cardPath(card);
-    const fights = card.fights.map((f) => summarise(d, byId, f));
+    const fights = card.fights.map((f) => summarise(d, byId, f, { photo: photoOf, country: countryOfId }));
     const headline = fights.find((f) => f.main) ?? fights[0];
     const intro = [
       `Predictions for every announced fight at ${name}, on ${longDate(card.date)}${card.city ? ` in ${card.city}` : ""}.`,
@@ -859,6 +894,7 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
       city: card.city ?? null,
       intro,
       fights,
+      pickemEvent: pickemEvent(card),
       meta: {
         path,
         title: `${short} predictions and picks: ${name.includes(":") ? `${name.split(": ")[1]}, ` : ""}full card | ${SITE}`,
@@ -930,6 +966,8 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
         tape,
         history: history.map((h) => ({ winner: h.winnerId === a?.id ? f.a_name : f.b_name, method: h.method, date: h.date })),
         predictorHref: a && b ? `predictor?a=${a.id}&b=${b.id}` : null,
+        pickemEvent: pickemEvent(card),
+        bout: summarise(d, byId, f, { photo: photoOf, country: countryOfId }),
         breakdown: a && b ? breakdown(d, wins, a, b, pA, f.p_market) : [],
         meta: {
           path: fPath,
@@ -972,7 +1010,11 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
     intro: `Predictions for every announced fight on the next UFC cards. ${NOT_ADVICE}`,
     groups: cards.map((card) => ({
       heading: `${cardName(card)} · ${longDate(card.date)}`,
-      links: [{ path: cardPath(card), name: `${shortCard(cardName(card))} full card predictions` }, ...card.fights.map((f) => ({ path: fightPath(f), name: `${f.a_name} vs ${f.b_name}` }))],
+      // The main event, face to face with the model's pick, under the card's name.
+      ...(card.fights[0] ? { bout: summarise(d, byId, card.fights[0], { photo: photoOf, country: countryOfId }) } : {}),
+      // The card and its next fights after the main event, which is shown face to face above
+      // (the card's own page has them all).
+      links: [{ path: cardPath(card), name: `${shortCard(cardName(card))}: all ${card.fights.length} fights` }, ...card.fights.slice(1, 4).map((f) => ({ path: fightPath(f), name: `${f.a_name} vs ${f.b_name}` }))],
     })),
     meta: {
       path: "cards",

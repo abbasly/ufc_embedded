@@ -32,6 +32,7 @@ CACHE = PROCESSED_DIR / "fighter_videos.json"
 MANUAL = PROCESSED_DIR.parent / "fighter_videos_manual.json"
 LOCAL_KEYS = Path.home() / ".config" / "ufc-embedded" / "r2.env"
 SEARCH = "https://www.googleapis.com/youtube/v3/search"
+VIDEOS = "https://www.googleapis.com/youtube/v3/videos"
 UFC_CHANNEL = "UCvgfXK4nTYKudb0rFR6noLA"  # "UFC - Ultimate Fighting Championship"
 # Highlight packages first ("Top 5 Finishes", "Every ... Knockout"), then a single fight.
 GOOD = (
@@ -160,12 +161,41 @@ def fighters_by_fame() -> list[dict[str, Any]]:
     return [mma["fighters"][i] for i in order]
 
 
+def still_there(ids: list[str], key: str) -> set[str]:
+    """Which of these videos are still public and embeddable (50 a request, 1 quota unit each:
+    checking every saved video costs next to nothing)."""
+    ok: set[str] = set()
+    for start in range(0, len(ids), 50):
+        query = {"part": "status", "id": ",".join(ids[start : start + 50]), "key": key}
+        with urlopen(Request(f"{VIDEOS}?{urlencode(query)}"), timeout=30) as res:
+            for item in json.load(res).get("items", []):
+                status = item.get("status", {})
+                if status.get("privacyStatus") == "public" and status.get("embeddable", True):
+                    ok.add(item["id"])
+    return ok
+
+
+def drop_gone(cache: dict[str, dict[str, str]], key: str) -> None:
+    """Forget the videos the UFC has deleted, hidden or stopped embedding, so those fighters are
+    searched again (and get the video back if it returns, or a newer one)."""
+    saved = {fid: hit["id"] for fid, hit in cache.items() if hit.get("id")}
+    alive = still_there(sorted(set(saved.values())), key)
+    gone = [fid for fid, vid in saved.items() if vid not in alive]
+    for fid in gone:
+        del cache[fid]
+    print(f"{len(saved) - len(gone)} saved videos still up, {len(gone)} gone: looked up again")
+
+
 def fetch_missing(limit: int) -> None:
     key = api_key()
     if not key:
         print("no YOUTUBE_API_KEY: skipped")
         return
     cache = load()
+    try:
+        drop_gone(cache, key)
+    except HTTPError as e:
+        print(f"couldn't check the saved videos: YouTube said {e.code}")
     names: dict[str, int] = {}
     everyone = fighters_by_fame()
     for f in everyone:

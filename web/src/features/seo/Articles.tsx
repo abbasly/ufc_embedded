@@ -10,7 +10,9 @@ import { useMediaQuery } from "@mantine/hooks";
 
 import { EloChart } from "./EloChart";
 import { StyleRadar } from "./StyleRadar";
-import type { CardPage, FighterPage, FightPage, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
+import type { CardPage, FighterPage, FightPage, FightSummary, IndexPage, Link, SeoPageModel, SimilarPage } from "./content";
+
+const NOT_ADVICE_TEXT = "Predictions are for fun, not betting advice.";
 import { Flag } from "../../components/Flag";
 import { Highlight } from "./Highlight";
 import { isMouse } from "../../components/pointer";
@@ -223,12 +225,7 @@ function Fighter({ page, card }: { page: FighterPage; card?: ReactNode }) {
           </p>
         </section>
       )}
-      {page.video && (
-        <section className="seo-highlights">
-          <h2>Highlights</h2>
-          <Highlight video={page.video} name={page.name} />
-        </section>
-      )}
+      {page.video && <Highlight video={page.video} name={page.name} />}
       {page.elo.length > 1 && (
         <section>
           <h2>Elo over the years</h2>
@@ -395,6 +392,47 @@ function Similar({ page }: { page: SimilarPage }) {
   );
 }
 
+const SEGMENTS: { key: FightSummary["segment"]; name: string }[] = [
+  { key: "main", name: "Main card" },
+  { key: "prelims", name: "Prelims" },
+  { key: "early", name: "Early prelims" },
+];
+
+/** One side of a bout: photo (or initials), name and flag; the picked side lit up. */
+function Corner({ name, image, country, picked, side }: { name: string; image: string | null; country: FightSummary["aCountry"]; picked: boolean | null; side: "a" | "b" }) {
+  return (
+    <span className="seo-corner" data-side={side} data-picked={picked === null ? undefined : picked ? "yes" : "no"}>
+      {image ? <img className="seo-corner-photo" src={image} alt="" width={56} height={56} loading="lazy" /> : <span className="seo-corner-photo">{name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>}
+      <span className="seo-corner-name">
+        {name} <Flag country={country} />
+      </span>
+    </span>
+  );
+}
+
+/** A bout, face to face: both fighters, the model's call between them; a link to the fight's
+ * page, or (``big``, on that page itself) a larger face-off that links nowhere. */
+function Bout({ f, big = false }: { f: FightSummary; big?: boolean }) {
+  const Box = big ? "div" : "a";
+  return (
+    <Box className="seo-bout" data-big={big || undefined} {...(big ? {} : { href: href(f.path) })}>
+      <Corner side="a" name={f.a.name} image={f.aImage} country={f.aCountry} picked={f.favourite && f.favourite === "a"} />
+      <span className="seo-bout-call">
+        {(f.main || f.title) && <span className="seo-bout-tags">{[f.main && "Main event", f.title && "Title"].filter(Boolean).join(" · ")}</span>}
+        {f.pick ? (
+          <>
+            <b>{f.pick.pct}%</b>
+            <span>{f.pick.method ? `by ${f.pick.method}` : f.pick.source === "bookies" ? "the odds" : ""}</span>
+          </>
+        ) : (
+          <span>No pick yet</span>
+        )}
+      </span>
+      <Corner side="b" name={f.b.name} image={f.bImage} country={f.bCountry} picked={f.favourite && f.favourite === "b"} />
+    </Box>
+  );
+}
+
 function Card({ page }: { page: CardPage }) {
   return (
     <>
@@ -403,31 +441,26 @@ function Card({ page }: { page: CardPage }) {
         <h1>{page.name} predictions</h1>
         <p>{page.intro}</p>
       </header>
-      <section>
-        <h2>The fights</h2>
-        <ul className="seo-fights">
-          {page.fights.map((f) => (
-            <li key={f.path}>
-              <a className="seo-fight-title" href={href(f.path)}>
-                {f.a.name} vs {f.b.name}
-              </a>
-              {f.main && <span className="seo-main">Main event</span>}
-              <p>
-                {f.pick ? (
-                  <>
-                    <b>{f.pick.name}</b> {f.pick.pct}%{f.pick.method ? `, most likely by ${f.pick.method}` : ""} ({f.pick.source === "model" ? "our model" : "bookmakers"})
-                  </>
-                ) : (
-                  "No prediction yet."
-                )}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {SEGMENTS.map(({ key, name }) => {
+        const fights = page.fights.filter((f) => f.segment === key);
+        if (!fights.length) return null;
+        return (
+          <section key={key}>
+            <h2>{name}</h2>
+            <ul className="seo-bouts">
+              {fights.map((f) => (
+                <li key={f.path}>
+                  <Bout f={f} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       <p className="seo-links">
-        <a href={base}>Play Pick'em on this card</a>
+        <a href={`${base}pickem?event=${page.pickemEvent}`}>Play Pick&apos;em on this card</a>
       </p>
+      <p className="seo-note">The highlighted fighter is our model&apos;s pick (the bookmakers&apos; favourite where the model doesn&apos;t know both fighters yet, such as UFC debutants). {NOT_ADVICE_TEXT}</p>
     </>
   );
 }
@@ -449,8 +482,11 @@ function Fight({ page }: { page: FightPage }) {
       <Crumbs trail={[{ name: "UFC cards", path: "cards" }, { name: page.card.name, path: page.card.path }, { name: page.title, path: null }]} />
       <header>
         <h1>{page.title} prediction</h1>
-        <p>{page.intro}</p>
       </header>
+      <div className="seo-faceoff">
+        <Bout f={page.bout} big />
+      </div>
+      <p>{page.intro}</p>
       <section className="seo-odds-row">
         {page.model && <Odds label="Our model" a={page.a.name} b={page.b.name} aPct={page.model.aPct} bPct={page.model.bPct} />}
         {page.market && <Odds label="Bookmakers" a={page.a.name} b={page.b.name} aPct={page.market.aPct} bPct={page.market.bPct} />}
@@ -516,7 +552,7 @@ function Fight({ page }: { page: FightPage }) {
       )}
       <p className="seo-links">
         {page.predictorHref && <a href={`${base}${page.predictorHref}`}>Full prediction</a>}
-        <a href={base}>Play Pick'em on this card</a>
+        <a href={`${base}pickem?event=${page.pickemEvent}`}>Play Pick&apos;em on this card</a>
       </p>
     </>
   );
@@ -572,6 +608,11 @@ function Index({ page, search, map }: { page: IndexPage; search?: ReactNode; map
       {page.groups.map((g) => (
         <section key={g.heading}>
           <h2>{g.heading}</h2>
+          {g.bout && (
+            <div className="seo-index-bout">
+              <Bout f={g.bout} />
+            </div>
+          )}
           <ul className="seo-index">
             {g.links.map((l) => (
               <li key={l.path}>
