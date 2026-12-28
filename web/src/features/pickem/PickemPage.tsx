@@ -738,16 +738,16 @@ function Side({ id, name, fighter, chance, underdog, bonus, chosen, winner, disa
               </Text>
               <Text size="xs" c="dimmed" truncate>
                 {chance !== null ? `Model ${Math.round(chance * 100)}%` : fighter ? fighter.weight_class : "UFC newcomer"}
-                {underdog !== null && (
-                  <>
-                    {" · "}
-                    {/* The model's number and the bookies' can disagree: say whose underdog this is. */}
-                    <Tooltip label={`Bookies give them ${Math.round(underdog * 100)}%${bonus ? `: a win is worth +${POINTS.underdog}` : ""}`} withArrow events={{ hover: true, focus: false, touch: true }}>
-                      <span className="pickem-bonus">underdog</span>
-                    </Tooltip>
-                  </>
-                )}
               </Text>
+              {/* On its own line: the model's number and the bookies' can disagree, so it says whose
+                  underdog this is. */}
+              {underdog !== null && (
+                <Tooltip label={`Bookies give them ${Math.round(underdog * 100)}%${bonus ? `: a win is worth +${POINTS.underdog}` : ""}`} withArrow events={{ hover: true, focus: false, touch: true }}>
+                  <Text size="xs" c="dimmed" truncate>
+                    Bookies&apos; <span className="pickem-bonus">underdog</span>
+                  </Text>
+                </Tooltip>
+              )}
             </div>
             {/* Once decided, each side says what it was: the winner, and your pick (right or not). */}
             {result !== null && (result || chosen) && (
