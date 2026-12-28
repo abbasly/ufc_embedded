@@ -648,6 +648,8 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             jobTitle: "Mixed martial artist",
             ...(country ? { nationality: { "@type": "Country", name: country.name } } : {}),
             ...(f.image ? { image: f.image.url } : {}),
+            // Their official UFC.com profile (where their photo comes from): the same person.
+            ...(f.image?.credit_url.includes("ufc.com/athlete") ? { sameAs: [f.image.credit_url] } : {}),
           },
           breadcrumbs(siteUrl, [
             { name: "Fighters", path: "fighters" },
@@ -864,6 +866,8 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
             ...(f.born ? { birthDate: f.born } : {}),
             ...(country ? { nationality: { "@type": "Country", name: country.name } } : {}),
             ...(f.image ? { image: f.image.url } : {}),
+            // Their official UFC.com profile (where their photo comes from): the same person.
+            ...(f.image?.credit_url.includes("ufc.com/athlete") ? { sameAs: [f.image.credit_url] } : {}),
           },
           breadcrumbs(siteUrl, [
             { name: "Fighters", path: "fighters" },
@@ -985,10 +989,12 @@ export function buildPages(d: SeoData, siteUrl: string, only?: string): Map<stri
               eventStatus: "https://schema.org/EventScheduled",
               url: `${siteUrl}${fPath}/`,
               description: fIntro,
+              // Each fighter, linked to their page here; and the card the fight is on.
               competitor: [
-                { "@type": "Person", name: f.a_name },
-                { "@type": "Person", name: f.b_name },
+                { "@type": "Person", name: f.a_name, ...(a ? { url: `${siteUrl}${fighterPath(a.id)}/` } : {}) },
+                { "@type": "Person", name: f.b_name, ...(b ? { url: `${siteUrl}${fighterPath(b.id)}/` } : {}) },
               ],
+              superEvent: { "@type": "SportsEvent", name, startDate: card.date, url: `${siteUrl}${path}/` },
               ...(card.city ? { location: { "@type": "Place", name: card.city, address: card.city } } : {}),
             },
             breadcrumbs(siteUrl, [
